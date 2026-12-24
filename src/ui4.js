@@ -43,7 +43,7 @@ function basketHTML(){ const w=ui.look||(isTable()?V.on:me())||V.on, a=mineNow()
   return `<div class="basket ${on.length?'ask':''}">${[...E.FOODS,...(V.x&2?['h']:[])].map(k => `<button class="fb ${on.includes('f'+k)?'can':''}" data-act="code" data-k="f${k}" ${on.includes('f'+k)?'':'aria-disabled="true"'} aria-label="${p.food[k]} ${FOOD[k]}">${fd(k)}<b>${p.food[k]}</b></button>`).join('')}</div>`; }
 function branchList(){ const w=me(); if(!w||isTable()||gate()||!sees(w)||V.over) return null; const p=V.P[w], a=mineNow()?S.ask:null, L=a?legalNow():[], k=ui.keep; return p.hand.map((c,j) => ({c,can:!a||(a.k==='keep'?true:a.k==='turn'||a.k==='more'?L.some(x => x.startsWith('i'+c)):a.k==='hand'||a.k==='toss'?L.includes('h'+c):true),sel:a&&a.k==='keep'?!!(k&&k.m>>j&1):ui.sel===c||!!(ui.peek&&ui.peek.c===c)})); }
 // A question about the garden doesn't need the hand: the words go down into the branch's place and leave every bird free to touch
-let low=false; function setLow(){ const a=mineNow()?S.ask:null; if(!playing) low=!!a&&['lay','unlay','again','move'].includes(a.k); document.body.classList.toggle('q-low',low); return low; }
+let low=false; function setLow(){ const a=mineNow()?S.ask:null; if(!playing) low=!!a&&['lay','unlay','again','move','climb'].includes(a.k); document.body.classList.toggle('q-low',low); return low; }
 function renderValley(){ const dq=mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq); document.body.classList.toggle('k-keep',!!(mineNow()&&S.ask.k==='keep'&&!gate()));
   put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div><div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o); drawTags(); aimView(); fitValley(); pointOut();
 }
@@ -57,7 +57,7 @@ let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top
 // ---------- labels that stay on their places while the view moves ----------
 let tagL=[];
 function drawTags(){ const L=[], a=mineNow()?S.ask:null, p=a&&S.P[a.w], say=(k,t,cls,act,x='') => L.push({k,h:`<button class="pin ${cls}" data-act="${act}" ${x}>${t}</button>`});
-  if(a&&!playing){ if(ui.sel){ for(const b of [0,1,2]) if(offMap.has('bed:'+b)){ const j=p.beds[b].length, n=E.EGGCOST[j]; say(['spot',b,j],n?`${n}${ic('egg')}`:'Here','price','into',`data-b="${b}" aria-label="${HAB[b]}, ${n?sN(n,'egg'):'no eggs'}"`); } }
+  if(a&&!playing&&!ui.pay){ if(ui.sel){ for(const b of [0,1,2]) if(offMap.has('bed:'+b)){ const j=p.beds[b].length, n=E.EGGCOST[j]; say(['spot',b,j],n?`${n}${ic('egg')}`:'Here','price','into',`data-b="${b}" aria-label="${HAB[b]}, ${n?sN(n,'egg'):'no eggs'}"`); } }
     else if(a.k==='turn') for(const b of [0,1,2]) say(['sign',b],`<b>${HAB[b]}</b><span>${E.POWER[b][p.beds[b].length]}${b===0?fd('*'):ic(b===1?'egg':'card')}</span>`,'sign h'+b,'visit',`data-b="${b}"`);
     else if(a.k==='move') for(const b of [0,1,2]){ if(offMap.has('bed:'+b)) say(['sign',b],`<b>${HAB[b]}</b>`,'sign h'+b,'code',`data-k="m${b}"`); }
     else if(a.k==='lay'||a.k==='unlay'||a.k==='again') offMap.forEach((c,k) => { if(k.startsWith('bird:')){ const q=birdAt(S,+k.slice(5))[0]; say(['bird',q.i],a.k==='again'?'Again':`${q.e}/${C[q.c].eggs}${ic('egg')}`,'egg','code',`data-k="${c}" aria-label="${esc(C[q.c].name)}, ${q.e} of ${C[q.c].eggs} eggs"`); } });
