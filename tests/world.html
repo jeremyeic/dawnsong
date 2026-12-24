@@ -5,14 +5,17 @@
 <script type="module">
 import * as T3 from '../src/vendor/three.module.min.js'; self.THREE = {...T3};
 const q = new URLSearchParams(location.search), load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../src/' + f; s.onload = ok; s.onerror = no; document.head.append(s); });
-for (const f of ['cards.js', 'engine.js', 'art.js']) await load(f); if (q.get('birds') !== '0') await load('birds.js').catch(() => {}); await load('world.js');
-const s = document.createElement('script'); s.textContent = 'self.W=WORLD;self.CD=CARDS;self.CC=C;self.EN=E;self.AR=ART;'; document.head.append(s);
+for (const f of ['cards.js', 'engine.js', 'art.js']) await load(f); if (q.get('birds') !== '0') await load('birds.js').catch(() => {}); self.SHEETS = {}; await load('paint.js').catch(() => {}); await load('world.js');
+const s = document.createElement('script'); s.textContent = 'self.W=WORLD;self.CD=CARDS;self.CC=C;self.EN=E;self.AR=ART;self.BR=typeof BIRDS==="undefined"?null:BIRDS;self.PA=typeof PAINT==="undefined"?null:PAINT;'; document.head.append(s);
 // a garden from the address: season, birds (full | half | none | list of ids per bed), x (expansion bits), seat
 const FULL = [['0o', '0l', '0c', '0a', '07'], ['0u', '0r', '09', '0b', '0f'], ['0e', '05', '0s', '0q', '0t']], HALF = [['08', '07', '0c'], ['06', '0d', '09'], ['05', '0q']];
 self.MODEL = o => { const x = o.x | 0, S = EN.newGame({gid: 'bench', n: o.n || 3, x}); let i = 1; const sets = o.birds === 'none' ? [[], [], []] : o.birds === 'half' ? HALF : Array.isArray(o.birds) ? o.birds : FULL;
   const beds = sets.map((b, k) => b.map((c, j) => ({c, i: i++, e: o.eggs == null ? Math.min(CC[c] ? CC[c].eggs : 2, (j * 2 + k) % 4) : Math.min(o.eggs, CC[c] ? CC[c].eggs : 9), s: j === 1 ? 2 : j === 3 ? 1 : 0, u: j === 2 ? 3 : 0}))), se = o.season | 0;
   return {seat: 'A', colour: '#e8b04a', first: true, x, season: se, lamp: x & 1 ? (o.lamp == null ? 1 : o.lamp) : null, beds, tray: o.tray || (x & 8 ? ['s', 'b', 'g', 'f', 'n', 'gs', 's'] : ['s', 'b', 'gs', 'f', 'n']), show: ['05', '0q', '0e'], deck: 40, basket: {s: 1, b: 2, g: 0, f: 1, n: 1, h: 1}, goals: [0, 1, 2, 3].map(k => ({state: k < se ? 'past' : k === se ? 'now' : 'next'})), trellis: S.trellis || null}; };
 const model = MODEL({season: +q.get('season') || 0, birds: q.get('birds') || 'full', x: +q.get('x') || 0, lamp: q.has('lamp') ? +q.get('lamp') : null, n: +q.get('n') || 3}); self.NOW = model;
+// painted sheets for the birds in view: from shots/sheets if they were painted before, else painted now (slow, a second or so each)
+self.NEED = async ids => { if (!BR || !PA || !PA.sheet) return; BR.made = BR.made || {}; for (const id of new Set(ids)) { if (!id || BR.made[id] || !CC[id]) continue; const j = q.has('repaint') ? null : await fetch('../shots/sheets/' + id + '.json').then(r => r.ok ? r.json() : null).catch(() => null); if (j) { const im = new Image(); im.src = '../shots/sheets/' + id + '.png'; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); BR.made[id] = {canvas: c, at: j}; } else BR.made[id] = PA.sheet(id); } };
+self.IDS = m => ['06', ...m.beds.flat().map(b => b.c), ...m.show]; if (!q.has('plain')) await NEED(IDS(model));
 const view = q.get('view') || 'board', num = v => /^\d+$/.test(v) ? +v : v; self.GO = (v, ms = 0) => v === 'home' ? W.home(ms) : v === 'board' ? W.board(ms) : v.startsWith('bird') ? W.bird(+v.slice(4), ms) : W.look(num(v), ms);
 self.INIT = W.init(document.getElementById('world'), {gfx: q.get('gfx') || 'auto', still: q.has('still'), onMove: () => self.PLAIN && PLAIN()}); W.sync(model, {quiet: true}); GO(view);
 if (q.has('plain')) { const c = document.getElementById('over'), d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; const g = c.getContext('2d'); g.scale(d, d); const im = {};
@@ -20,5 +23,8 @@ if (q.has('plain')) { const c = document.getElementById('over'), d = devicePixel
   self.PLAIN = () => { g.clearRect(0, 0, 9999, 9999); const A = W._t.region(); g.fillStyle = '#ffffff10'; g.fillRect(A.x, A.y, A.w, A.h); const cam = W._t.camNow(); ['#4b7a3a55', '#b98a3a55', '#3a7fa655'].forEach((f, b) => { g.fillStyle = f; W._t.SPOT[b].forEach(s => { const p = W._t.project(cam, s); g.beginPath(); g.ellipse(p.x, p.y, p.s * .62, p.s * .25, 0, 0, 7); g.fill(); }); });
     const all = NOW.beds.flatMap((bed, b) => bed.map((q1, j) => ({q1, p: W._t.project(cam, W._t.SPOT[b][j])}))).sort((a, b) => b.p.d - a.p.d); for (const {q1, p} of all) { const m = im[q1.c], z = W._t.sizeOf(q1.c).k * p.s; if (m) g.drawImage(m.i, p.x - (m.b.left + 4) * z, p.y - (m.b.top + 3) * z, m.w * z, m.h * z); }
     g.font = '9px system-ui'; g.textAlign = 'center'; for (const t of W._t.targets()) { if (!t.on) continue; g.strokeStyle = t.kind === 'bird' ? '#ffe08a' : t.kind === 'spot' ? '#fff' : '#9fe8ff'; g.beginPath(); g.arc(t.x, t.y, t.r, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.fillText(t.kind === 'bird' ? Math.round(t.r) : t.kind[0] + (t.k ?? ''), t.x, t.y + 3); } }; PLAIN(); }
+// a hand on the branch: ?hand=06,0k,05 (the third is chosen, every fourth can't be invited)
+self.HAND = async (ids, a) => { await NEED(ids); W.frame2(a || (innerWidth > innerHeight ? {x: innerWidth * .56, y: innerHeight * .72, w: innerWidth * .42, h: innerHeight * .26} : {x: 6, y: innerHeight * .66, w: innerWidth - 12, h: innerHeight * .2})); W.branch(ids.map((c, k) => ({c, can: k % 4 !== 3, sel: k === 2}))); };
+if (q.get('hand')) await HAND(q.get('hand').split(','));
 self.READY = true;
 </script></body></html>

@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Pictures of the valley into shots/. world_shots.py name:WxH[@dpr]:query ... or no arguments for the usual set."""
+import functools, http.server, os, sys, threading
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'shots'); os.makedirs(OUT, exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/tests/world.html'
+USUAL = [f'{b}-s{s}:{z}:view=board&season={s}&birds={b}' for z in ('393x852', '1180x820') for s in range(4) for b in ('full',)] + [f'empty-s0:{z}:view=board&birds=none' for z in ('393x852', '360x640', '852x393', '820x1180', '1180x820')] + ['full:360x640:view=board', 'full:852x393:view=board', 'full:820x1180:view=board', 'home:393x852:view=home']
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal', '--enable-gpu'])
+    for a in sys.argv[1:] or USUAL:
+        name, size, q = a.split(':', 2); size, _, d = size.partition('@'); w, h = map(int, size.split('x')); c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=float(d or 2)); pg = c.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text[:1500]) if m.type in ('error', 'warning') and '404' not in m.text and 'GPU stall' not in m.text else None)
+        pg.goto(URL + '?gfx=high&' + q); pg.wait_for_function('self.READY', timeout=60000); pg.evaluate('W._t.done'); pg.wait_for_timeout(int(os.environ.get('WAIT', 700))); f = os.path.join(OUT, f'world-{name}-{w}x{h}.png'); pg.screenshot(path=f); print(f, pg.evaluate("[W._t.err || '', Math.round(W._t.X.slow || 0), JSON.stringify(W._t.step(.016))]"), errs[:3] or ''); c.close()
+    b.close()
