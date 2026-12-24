@@ -65,3 +65,42 @@ Say "device", not "phone". Text is short, plain and says what to do.
 
 `build.py` folds it all into one page: plain scripts in one scope, no imports, and never the text `</script`.
 NET, NEAR, SYNC and SND are shared with the other games: change their masters, not this copy.
+
+## Contracts between the files
+Plain scripts sharing one scope. Names taken: CARDS, C, GOALS, AIMS, E, P, AI, NET, NEAR, SYNC, SND, ALERT, THREE, ART, WORLD, SFX,
+GUIDE, LESSONS, DEEP, $, esc, ic, ui, G, S, V. Wrap each file as `const NAME = (() => {...})();`. No network, no imports.
+
+### State, as the others read it (`src/engine.js`)
+`S = {n, x, season 0-3, phase 'setup'|'turn'|'over', on (whose turn), cur (who decides), ask {k, w, ...}, P:{A:{hand, aims, food:{s,b,g,f,n,h},
+beds:[canopy, meadow, shore], left, goal}}, show[3], tray[], goals[4], lamp, fx[], over}`. A bird living somewhere is `{c card id, i its own number,
+e eggs, s stored food, u flocked cards}`. `E.legal(S)` lists the move codes, `E.apply(S, code)` returns a new state, `E.score(S, w)` the points.
+`S.fx` says what just happened, in order: `{k, w, ...}` with k one of `keep visit{b,n} wake{i} food{f,n,tray} pay{f} egg{i,n} unlay{i} draw{from,c} store{i,f}
+flock as swarm{i,n} hunt{i,c,ok} invite{c,i,b} move{i,b} toss{c} brew roll goal{s,pts} season{s} over`.
+
+### CARDS and ART (`src/cards.js`, `src/art.js`)
+Every card needs an entry in `ART.SP`. `ART.picture(id, habitat)` is a card's picture as SVG text, `ART.bird(id)` the bird alone, standing at 0,0.
+Powers use only the engine's effects. A new effect is a request to the main session, not an edit.
+
+### WORLD (`src/world.js`; THREE is r170, a global)
+The valley, on `#world`, a full-screen canvas behind the page. The page's hand and buttons cover about the bottom 40% on a phone, so frame the upper part.
+- `init(canvas, {gfx:'auto'|'low'|'high', still:bool})`, `gfx(level)`, `resize()`, `pause(bool)`
+- `sync(model, {quiet})`: show this. model = `{seat, x, season, lamp, tray:[], beds:[[bird, ...] x3], first, colour}` for the garden being looked at
+- `play(fx) -> Promise`: act out one fx, at most 1.2 s each, 3 s for `season` and `over`; `rush()` finishes at once
+- `home(ms)` the title view, `board(ms)` the whole garden, `look(b, ms)` one habitat, `bird(i, ms)` one bird close up
+- `at(kind, a, b) -> {x, y, r}` in page pixels: `('spot', b, j)`, `('bird', i)`, `('tray', k)`, for labels and touch areas
+- `pick(x, y) -> {kind, b, j, i} | null`: what is under a finger. `lift(i|null)`: a bird looks up when touched
+- Birds are 3D, built from the same descriptions as the cards (`ART.SP`), and fly in when invited, sing when woken, sit when they have eggs.
+### SFX (`src/sfx.js`; WebAudio, made in code)
+`init()`, `unlock()`, `play(name, {v, pan})`, `song(cardId, {v, pan, when}) -> seconds`, `music('home'|'dawn'|'day'|'late'|null)`, `on(bool)`, `musicOn(bool)`, `hold(bool)`.
+Every bird has its own song, after the real one's shape: pitch, rhythm, trill, rasp, whistle. Songs in one habitat sit in one key so a chorus is lovely.
+Names: tap, no, turn, join, food, pay, egg, unlay, draw, store, flock, hunt, miss, invite, move, brew, roll, goal, season, over, page.
+### AI (`src/ai.js`)
+`AI.view(S, w)`: what that seat may know (others' hands and aims, the deck and its order hidden). `AI.move(view, level 0-2, budgetMs) -> code`, always legal, the same for the
+same view when `budgetMs` is null. `AI.advice(view) -> [{code, why}]`, up to three. It plays by calling E, never by its own copy of the rules.
+### GUIDE, LESSONS, DEEP
+`GUIDE.html({x, n})`, `GUIDE.toc`, `GUIDE.card(id)`: built from the data, so a changed number changes the words. `LESSONS = [{id, title, gid, n, x, steps:[{say, at, want, reply}]}]`.
+`DEEP.power(pw)` a power in plain words, `DEEP.can(S, w)` what each action does now, `DEEP.why(S, code)` why something isn't possible, `DEEP.did(S, fx)` what just happened.
+
+## Working together
+Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.
+Don't push. Don't open the Browser pane; use Playwright from `../games-ios/.venv/bin/python` with `channel='chrome'`, headless, and look at your own pictures in `shots/`.

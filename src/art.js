@@ -19,7 +19,7 @@ const SP = {
  '0e':{b:[41,20,14],n:[29,31,-7,11],h:12,k:['up',41,'#1b1c1f'],t:[20,10,'square'],l:50,lc:'#8fa9ba',c:{k:'#f7f7f4',y:'#ffffff',r:'#fbfbf8',h:'#fafaf6',w:'#f2f2ee',e:'#1f2125',t:'#f3f3ef'},m:[['cap','#1b1c1f'],['nape','#1b1c1f'],['band','#1f2125']]},
  '0f':{b:[40,25,30],n:[26,25,0,18],h:17,k:['stout',18,'#1b1c20'],t:[74,13,'wedge'],l:25,lc:'#1f2024',c:{k:'#1d2026',y:'#fbfaf6',r:'#1b1e24',h:'#1b1e24',w:'#1f3d63',e:'#f8f7f2',t:'#1c5a57'},m:[['shoulder','#fbfaf6'],['chest','#1b1e24']]},
  '0g':{b:[36,23,48],n:[18,31,0,20],h:18,k:['parrot',14,'#f0502c'],t:[46,11,'wedge'],l:10,lc:'#77716a',c:{k:'#3da24a',y:'#2f4fc2',r:'#f2672a',h:'#2b58cf',w:'#2f9645',e:'#8fd64a',t:'#49b04c'},m:[['collar','#c9e04a'],['scales','#e33b2c']],i:'#d8331f'},
- '0h':{b:[33,23,34],n:[21,24,0,17],h:15,k:['stout',10,'#2b2726'],t:[27,10,'tip'],l:12,lc:'#3b3634',c:{k:'#b8917a',y:'#d6b7a2',r:'#c69c84',h:'#c98f6d',w:'#57505a',e:'#f4d649',t:'#6c6670'},m:[['crest','#c98f6d'],['mask','#221e1f'],['bib2','#221e1f'],['wax','#e2382f']]},
+ '0h':{b:[33,23,34],n:[21,24,0,17],h:15,k:['stout',10,'#2b2726'],t:[27,10,'tip'],l:12,lc:'#3b3634',c:{k:'#b8917a',y:'#d6b7a2',r:'#c69c84',h:'#c98f6d',w:'#57505a',e:'#f4d649',t:'#6c6670'},tip:'#f6d63e',m:[['crest','#c98f6d'],['mask','#221e1f'],['bib2','#221e1f'],['wax','#e2382f']]},
  '0i':{b:[31,20,-20],n:[24,2,0,16],h:15,k:['dagger',17,'#4d5a66'],t:[17,10,'square'],l:13,lc:'#a98a68',c:{k:'#6f8fae',y:'#e8b489',r:'#f0c9a2',h:'#6f8fae',w:'#5f7f9e',e:'#93aec7',t:'#4b6480'},m:[['stripe','#1f2429'],['throat','#fbf5ea']]},
  '0j':{b:[49,31,22],n:[29,31,0,17],h:15,k:['stout',11,'#ec9a4b'],t:[44,16,'tip'],l:17,lc:'#cf5a62',c:{k:'#8795a5',y:'#d2cfd4',r:'#c99aa6',h:'#8697a8',w:'#7b8a9a',e:'#f4f3ef',t:'#6f7d8b'},m:[['neckpatch','#f7f5ef'],['bar','#f4f3ef'],['sheen','#5faa8c']],i:'#efe08a'},
  '0k':{b:[42,20,20],n:[25,23,0,14],h:14,k:['thin',14,'#4c4a44'],t:[56,12,'tip'],l:11,lc:'#e6b730',c:{k:'#7c8b9a',y:'#f6f4ee',r:'#93a1ae',h:'#8392a1',w:'#6a7988',e:'#93a1ae',t:'#4b5763'},m:[['barred','#5a6672'],['ring','#f0c93c']],i:'#efc43a'},
@@ -47,7 +47,7 @@ let uid=0;
 function bird(id){                                          // the bird alone, facing right, standing at 0,0
   const s=SP[id]; if(!s) return ''; const u='a'+(++uid), c=s.c, M=Object.fromEntries(s.m), [L,D,lean]=s.b, a=-lean*R, ca=Math.cos(a), sa=Math.sin(a);
   const T=(x,y) => [x*ca-y*sa, x*sa+y*ca], cy=-s.l-D*.93, at=(x,y) => { const [p,q]=T(x,y); return [p,q+cy]; }, pt=(x,y) => at(x,y).map(f).join(' ');
-  const sh=at(L*.36,0), H=[sh[0]+s.n[0]*.72, sh[1]-s.n[1]], N=8, chain=[];
+  const sh=at(L*.36,0), H=[sh[0]+s.n[0]*.72, sh[1]-s.n[1]], N=24, chain=[];
   for(let i=0;i<=N;i++){ const t=i/N, bx=(sh[0]+H[0])/2+s.n[2]*2, by=(sh[1]+H[1])/2, r=D*.9+(s.n[3]*.8-D*.9)*Math.min(1,t*1.7), x=(1-t)**2*sh[0]+2*t*(1-t)*bx+t*t*H[0], y=(1-t)**2*sh[1]+2*t*(1-t)*by+t*t*H[1]; chain.push([x,y,t>.86?Math.max(r,s.h*.86):r]); }
   const body=[[...at(-L*.62,D*.02),D*.56],[...at(-L*.24,0),D*.92],[...at(L*.16,0),D],[...sh,D*.9]], sk=[...body,...chain,[...H,s.h]];
   const skin=sk.map(circ).join('')+sk.slice(1).map((q,i) => hull(sk[i],q)).join(''), [hx,hy]=H, h=s.h;
@@ -55,14 +55,14 @@ function bird(id){                                          // the bird alone, f
   const [tl,tw,tk]=s.t, up=tk==='cock'?1.15:0, tb=at(-L*.72,-D*.05), td=(l,w) => { const g=Math.PI-(-a)+up, x=tb[0]+l*Math.cos(g), y=tb[1]+l*Math.sin(g)*-1*(up?1:-1)*(up?1:1); return up?[tb[0]-l*.45+w*.6,tb[1]-l*.95+w*.3]:[tb[0]-l*ca-w*sa*-1, tb[1]-l*sa+w*ca]; };
   const feather=(l,w0,w1,col) => { const e=td(l,w1), r=td(0,w0), r2=td(0,w0+tw*.7), e2=td(l*.94,w1+tw*.42); return `<path d="M${r.map(f).join(' ')}Q${td(l*.6,w1-tw*.16).map(f).join(' ')} ${e.map(f).join(' ')}Q${td(l*1.03,w1+tw*.22).map(f).join(' ')} ${e2.map(f).join(' ')}Q${td(l*.5,w1+tw*.7).map(f).join(' ')} ${r2.map(f).join(' ')}Z" fill="${col}" stroke="${mix(col,'#000000',.32)}" stroke-width=".6"/>`; };
   let tail=''; const nF=5; for(let i=0;i<nF;i++){ const o=(i-2)/2, len=tl*({fork:.8+.2*Math.abs(o),stream:Math.abs(o)===1?1:.42,wedge:1-.2*Math.abs(o),plume:Math.abs(o)<.6?1-.1*Math.abs(o):.34,round:1-.08*Math.abs(o)}[tk]||1); tail+=feather(len,o*tw*.3-tw*.3,o*tw*(tk==='stream'||tk==='fork'?1:tk==='bustle'?1.2:.6)-tw*.2,mix(c.t,i%2?'#ffffff':'#000000',.07)); }
-  if(tk==='tip') tail+=`<path d="M${td(tl*.86,-tw).map(f).join(' ')}L${td(tl*.86,tw).map(f).join(' ')}" stroke="${id==='0h'?'#f6d63e':'#f3efe6'}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+  if(tk==='tip') for(let i=0;i<5;i++){ const o=(i-2)/2, y=o*tw*.6-tw*.2+tw*.1; tail+=`<path d="M${td(tl*.84,y).map(f).join(' ')}L${td(tl*.97,y).map(f).join(' ')}" stroke="${s.tip||'#f3efe6'}" stroke-width="${f(tw*.36)}" stroke-linecap="round"/>`; }
   // folded wing: coverts, then long feathers toward the tail
   const wp=[[L*.5,-D*.5],[-L*.1,-D*.98],[-L*1.02,-D*.34],[-L*1.16,D*.04],[-L*.36,D*.52],[L*.36,D*.36]].map(([x,y]) => pt(x,y)), wing=`M${wp[0]}C${wp[1]} ${pt(-L*.7,-D*.7)} ${wp[2]}L${wp[3]}C${pt(-L*.7,D*.34)} ${wp[4]} ${pt(0,D*.6)}C${pt(L*.3,D*.6)} ${pt(L*.58,D*.12)} ${wp[0]}Z`;
   let fe=''; for(let i=0;i<7;i++){ const y=D*(-.34+.13*i); fe+=`<path d="M${pt(L*(.02-.03*i),y+D*.04)}Q${pt(-L*.5,y+D*.06)} ${pt(-L*(1.14-.09*i),-D*.12+D*.075*i)}" fill="none" stroke="${i%2?mix(c.w,'#000000',.4):c.e}" stroke-width="${i%2?1:1.3}" opacity="${i%2?.75:.65}"/>`; }
   let sc=''; for(let r=0;r<4;r++) for(let j=0;j<6;j++) sc+=`<path d="M${pt(L*(.44-.15*r),D*(-.5+.19*j))}q-3.500 1.300 -4 4.600" fill="none" stroke="${mix(c.w,'#ffffff',.42)}" stroke-width=".9" opacity=".5"/>`;
   const has=k => M[k], hp=(x,y) => f(hx+x*h)+' '+f(hy+y*h); let head='', on='', wg='', late='';
-  if(has('blackneck')||has('blackneck2')) on+=chain.slice(has('blackneck')?0:3,8).map(q => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(q[2]+1)}" fill="${M.blackneck||M.blackneck2}"/>`).join('');
-  if(has('collar')){ const q=chain[5]; on+=`<path d="M${f(q[0]-q[2])} ${f(q[1]-2)}Q${f(q[0])} ${f(q[1]+7)} ${f(q[0]+q[2]+3)} ${f(q[1]+1)}" stroke="${M.collar}" stroke-width="5" fill="none"/>`; }
+  if(has('blackneck')||has('blackneck2')) on+=chain.slice(has('blackneck')?0:9,24).map(q => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(q[2]+1)}" fill="${M.blackneck||M.blackneck2}"/>`).join('');
+  if(has('collar')){ const q=chain[15]; on+=`<path d="M${f(q[0]-q[2])} ${f(q[1]-2)}Q${f(q[0])} ${f(q[1]+7)} ${f(q[0]+q[2]+3)} ${f(q[1]+1)}" stroke="${M.collar}" stroke-width="5" fill="none"/>`; }
   if(has('bib')) on+=`<path d="M${hp(.2,-.62)}Q${hp(1.4,-.3)} ${hp(1.2,.6)}L${pt(L*1.05,D*.7)}Q${pt(L*.6,D*.98)} ${pt(L*.42,D*.42)}Q${hp(-.7,1.2)} ${hp(-.12,.1)}Z" fill="${M.bib}"/>`;
   if(has('open')) late+=`<path d="M${hp(.86,.02)}l9 -4.500l-3 5.500l2 5z" fill="${M.open}"/>`;
   if(has('chest')) on+=`<path d="M${hp(-.4,.9)}L${hp(1.2,.6)}L${pt(L*1.25,-D*.1)}Q${pt(L*1.02,D*.72)} ${pt(L*.5,D*.5)}Z" fill="${M.chest}"/>`;
@@ -77,7 +77,7 @@ function bird(id){                                          // the bird alone, f
   if(has('nape')) head+=`<path d="M${hp(-.3,-.95)}Q${hp(-1.5,-.3)} ${hp(-1.1,1.3)}L${hp(-.5,1.2)}Q${hp(-.8,.1)} ${hp(-.1,-.6)}Z" fill="${M.nape}"/>`;
   if(has('crown')) head+=`<ellipse cx="${f(hx)}" cy="${f(hy-h*.8)}" rx="${f(h*.55)}" ry="${f(h*.26)}" fill="${M.crown}"/>`;
   if(has('streakcap')) for(let i=0;i<5;i++) head+=`<path d="M${hp(.4-.24*i,-.92)}l-2 5" stroke="${M.streakcap}" stroke-width="1.300"/>`;
-  if(has('neckpatch')){ const q=chain[4]; on+=`<ellipse cx="${f(q[0]-q[2]*.4)}" cy="${f(q[1])}" rx="7" ry="4.500" fill="${M.neckpatch}" transform="rotate(-50 ${f(q[0])} ${f(q[1])})"/>`; }
+  if(has('neckpatch')){ const q=chain[12]; on+=`<ellipse cx="${f(q[0]-q[2]*.4)}" cy="${f(q[1])}" rx="7" ry="4.500" fill="${M.neckpatch}" transform="rotate(-50 ${f(q[0])} ${f(q[1])})"/>`; }
   let seed=7; const rn=() => (seed=(seed*16807)%2147483647)/2147483647, dots=(col,n,r,op) => Array.from({length:n},() => { const [x,y]=at(L*(rn()*1.7-.95),D*(rn()*1.7-.85)); return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r*(.6+rn()*.7))}" fill="${col}" opacity="${op}"/>`; }).join('');
   if(has('barred')) for(let i=0;i<8;i++) on+=`<path d="M${pt(L*(.7-.2*i),D*.34)}Q${pt(L*(.66-.2*i),D*.8)} ${pt(L*(.5-.2*i),D*1.05)}" stroke="${M.barred}" stroke-width="1.500" fill="none" opacity=".6"/>`;
   if(has('streaks')) for(let i=0;i<26;i++){ const [x,y]=at(L*(rn()*1.7-.9),D*(rn()*1.6-.8)); wg+=`<path d="M${f(x)} ${f(y)}l-4.500 1.800" stroke="${M.streaks}" stroke-width="1.700" stroke-linecap="round" opacity=".7"/>`; }
@@ -95,10 +95,10 @@ function bird(id){                                          // the bird alone, f
   if(has('fluff')) back+=`<path d="M${hp(1.05,-.2)}Q${hp(1,-1.5)} ${hp(-.1,-1.35)}Q${hp(-1.3,-1.2)} ${hp(-1,.1)}Z" fill="${M.fluff}"/>`;
   if(has('fan')) for(let i=0;i<7;i++){ const g=(-62-i*17)*R, x=hx+Math.cos(g)*h*2.5, y=hy+Math.sin(g)*h*2.5; back+=`<path d="M${hp(-.1,-.2)}L${f(x)} ${f(y)}" stroke="${M.fan}" stroke-width="6" stroke-linecap="round"/><circle cx="${f(x)}" cy="${f(y)}" r="3.200" fill="#231d1b"/>`; }
   // beak
-  const [bk,bl,bc]=s.k, bx=hx+h*.8, by=hy+h*.1, bd=mix(bc,'#000000',.35), P=d => `<path d="${d}" fill="${bc}" stroke="${bd}" stroke-width=".7" stroke-linejoin="round"/>`, bw={cone:h*.42,stout:h*.34,thin:h*.2,dagger:h*.27,duck:h*.34,hook:h*.42,parrot:h*.52,tiny:h*.2,up:h*.16,curve:h*.17}[bk];
+  const [bk,bl,bc]=s.k, bx=hx+h*.62, by=hy+h*.1, bd=mix(bc,'#000000',.35), P=d => `<path d="${d}" fill="${bc}" stroke="${bd}" stroke-width=".7" stroke-linejoin="round"/>`, bw={cone:h*.42,stout:h*.34,thin:h*.2,dagger:h*.27,duck:h*.34,hook:h*.42,parrot:h*.52,tiny:h*.2,up:h*.16,curve:h*.17}[bk];
   let beak = bk==='curve' ? P(`M${f(bx)} ${f(by-bw)}Q${f(bx+bl*.6)} ${f(by-bw)} ${f(bx+bl)} ${f(by+bl*.36)}Q${f(bx+bl*.5)} ${f(by+bw*1.4)} ${f(bx)} ${f(by+bw)}Z`)
     : bk==='up' ? P(`M${f(bx)} ${f(by-bw)}Q${f(bx+bl*.6)} ${f(by+bw)} ${f(bx+bl)} ${f(by-bl*.2)}Q${f(bx+bl*.6)} ${f(by+bw*2.6)} ${f(bx)} ${f(by+bw)}Z`)
-    : bk==='hook'||bk==='parrot' ? P(`M${f(bx-2)} ${f(by-bw)}Q${f(bx+bl*1.1)} ${f(by-bw)} ${f(bx+bl*.9)} ${f(by+bw*1.5)}Q${f(bx+bl*.6)} ${f(by+bw*.5)} ${f(bx-2)} ${f(by+bw*.7)}Z`)
+    : bk==='hook'||bk==='parrot' ? P(`M${f(bx-2)} ${f(by-bw)}Q${f(bx+bl*1.3)} ${f(by-bw)} ${f(bx+bl*1.15)} ${f(by+bw*1.5)}Q${f(bx+bl*.6)} ${f(by+bw*.5)} ${f(bx-2)} ${f(by+bw*.7)}Z`)
     : bk==='duck' ? P(`M${f(bx-3)} ${f(by-bw)}Q${f(bx+bl*.4)} ${f(by-bw*.1)} ${f(bx+bl)} ${f(by+bw*.1)}Q${f(bx+bl*1.12)} ${f(by+bw)} ${f(bx+bl*.8)} ${f(by+bw*1.1)}L${f(bx-3)} ${f(by+bw)}Z`)
     : P(`M${f(bx-1)} ${f(by-bw)}Q${f(bx+bl*.5)} ${f(by-bw*.7)} ${f(bx+bl)} ${f(by+bw*.2)}Q${f(bx+bl*.5)} ${f(by+bw*.9)} ${f(bx-1)} ${f(by+bw)}Z`)+(bk==='tiny'?'':`<path d="M${f(bx)} ${f(by+.5)}L${f(bx+bl*.86)} ${f(by+bw*.2)}" stroke="${bd}" stroke-width=".8"/>`);
   // eyes
@@ -110,11 +110,11 @@ function bird(id){                                          // the bird alone, f
   const sheen=['sheen','sheen2'].filter(has).map((k,i) => `<ellipse cx="${f(i?sh[0]:hx)}" cy="${f(i?sh[1]:hy+h*.7)}" rx="${f(D*.8)}" ry="${f(D*.6)}" fill="${M[k]}" opacity=".45" filter="url(#${u}b)"/>`).join('');
   return `<defs><clipPath id="${u}c"><path d="${skin}"/></clipPath><clipPath id="${u}w"><path d="${wing}"/></clipPath><filter id="${u}b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
 <linearGradient id="${u}s" x1=".3" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#fff3d0" stop-opacity=".42"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1b1038" stop-opacity=".42"/></linearGradient></defs>
-${tail}${leg(-L*.02,.28)}${leg(L*.2,0)}${back}<path d="${skin}" fill="${c.k}" stroke="${mix(c.k,'#0a0614',.5)}" stroke-width="1.600"/>
+${tail}${leg(-L*.02,.28)}${leg(L*.2,0)}${back}${has('disc')?'':beak}<path d="${skin}" fill="${c.k}" stroke="${mix(c.k,'#0a0614',.5)}" stroke-width="1.600"/>
 <g clip-path="url(#${u}c)"><path d="M${pt(-L*1.3,D*.24)}Q${pt(L*.1,D*.1)} ${pt(L*1.5,-D*.5)}L${pt(L*1.7,D*2)}L${pt(-L*1.3,D*1.6)}Z" fill="${c.y}"/><ellipse cx="${pt(L*.72,D*.16).split(' ')[0]}" cy="${pt(L*.72,D*.16).split(' ')[1]}" rx="${f(D*.86)}" ry="${f(D*.9)}" fill="${c.r}" filter="url(#${u}b)"/>
 ${on}<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(h*1.02)}" fill="${c.h}"/>${head}${sheen}</g>
 <path d="${wing}" fill="${c.w}" stroke="${mix(c.w,'#000000',.45)}" stroke-width="1"/><g clip-path="url(#${u}w)">${sc}${wg}${fe}</g>
-<g clip-path="url(#${u}c)"><path d="${skin}" fill="url(#${u}s)"/></g>${beak}${late}${eyes}`;
+<g clip-path="url(#${u}c)"><path d="${skin}" fill="url(#${u}s)"/></g>${has('disc')?beak:''}${late}${eyes}`;
 }
 // how much room a bird takes, so every one fills its picture
 function box(id){ const s=SP[id], [L,D]=s.b, a=s.b[2]*R, top=s.l+D*.93+L*.36*Math.sin(a)+s.n[1]+s.h*(s.m.some(q => q[0]==='fan')?2.7:1.25), right=L*.36*Math.cos(a)+s.n[0]*.72+s.h*.8+s.k[1], left=L*.72*Math.cos(a)+Math.max(D*.6,s.t[0]*Math.cos(a)), below=Math.max(4,s.t[0]*Math.sin(a)-s.l-D*.93+L*.72*Math.sin(a)); return {top,right,left,below}; }
