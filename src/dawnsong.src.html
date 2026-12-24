@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<!-- Dawnsong. The page's frame and the links between devices; everything else is in the files next to it. build.py folds it all into one index.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dawnsong</title>
+<meta name="description" content="Dawnsong: invite birds to your corner of a hidden valley and wake the dawn chorus. An engine-building card game for one to five players, or seven with an expansion. With computer players, on one device, online, or nearby.">
+<meta name="theme-color" content="#16232f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dawnsong">
+<meta name="build" content="@@VERSION@@">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*@@INCLUDE style.css@@*/
+</style>
+</head>
+<body class="in-home">
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="g"><header id="top"></header><main id="board"></main><div id="say" role="status"></div><section id="deck"></section></div>
+<div id="home"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="layer"><div id="lbase"></div><div id="lsheet"></div><div id="ltoast" role="status"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js" integrity="sha384-Z08g0if/ofBBnqD1tu9zVGV6b7eQlOKZ8isQ5WYoAFKD7hfw94w6HUbaXk8lgioE" crossorigin="anonymous"></script>
+<script>/*@@THREE@@*/</script>
+<script>
+/*@@ENGINE-BEGIN@@*/
+/*@@INCLUDE cards.js@@*/
+/*@@INCLUDE engine.js@@*/
+/*@@ENGINE-END@@*/
+/*@@PROTO-BEGIN@@*/
+/*@@INCLUDE proto.js@@*/
+/*@@PROTO-END@@*/
+/*@@NET-BEGIN@@*/
+// ===== TRANSPORTS: internet relay (the game relay, a small Cloudflare Worker) and sound (ggwave) =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Moves go to the game relay (Games/relay/worker.js): POST to send, a WebSocket to receive, the same message shape as
+// ntfy. It keeps a game's messages for 30 days after its last one and has no daily limit. Turn alerts go to ntfy.sh
+// through the relay's /alert (the ALERT block below); turnAlert skips one when NET.here(seat) says that player is looking at the game.
+const NET = (() => {
+  const BASE = (typeof self !== 'undefined' && self.__RELAY) || 'https://game-relay.jeremyeichhorn.workers.dev';
+  const WSBASE = BASE.replace(/^http/, 'ws');
+  const topicOf = gid => 'dawnsong-' + gid + '-' + P.shortHash(gid);
+  const BEAT_MS = 15000, HERE_MS = 35000;
+  let ws = null, wsGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  let lastId = 0, tries = 0, timer = 0, beat = 0, here = {}, me = () => '';
+  let onText = () => {}, onStatus = () => {};
+  const emit = () => onStatus();
+  const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  const say = t => { if (ws && ws.readyState === 1) try { ws.send(t); } catch (_) {} };
+  const hello = () => say((shown() ? 'h' : 'g') + (me() || ''));
+  function connect(gid){
+    if (wsGid === gid && (ws || timer)) return;
+    disconnect(); wsGid = gid; lastId = 0; tries = 0; open();
+  }
+  function open(){
+    clearTimeout(timer); timer = 0;
+    if (!wsGid || ws) return;
+    status = 'connecting'; emit();
+    let s;
+    try { s = new WebSocket(WSBASE + '/' + topicOf(wsGid) + '/ws?since=' + (lastId || 'all')); }
+    catch (e) { lastErr = e.message || String(e); later(); return; }
+    ws = s;
+    s.onopen = () => { if (ws !== s) return; tries = 0; status = 'online'; lastErr = ''; emit(); hello(); flush(); };
+    s.onmessage = ev => {
+      if (ws !== s) return;
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }      // 'pong'
+      if (d.p) { if (d.s) { if (d.p === 'h') here[d.s] = Date.now(); else delete here[d.s]; } return; }
+      if (typeof d.message !== 'string') return;
+      if (d.id) { if (d.id > lastId) lastId = d.id; const k = wsGid + ':' + d.id; if (seen.has(k)) return; seen.add(k); }
+      const own = sent.has(d.message);              // our own message, back with its place in the log: SYNC wants its moves
+      onText('=', 'internet', d.time);              // a new message begins (SYNC reads what it says about itself)
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', d.time); });
+    };
+    s.onclose = () => { if (ws !== s) return; ws = null; here = {}; if (!wsGid) return; status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); later(); };
+    s.onerror = () => {};                             // onclose follows
+  }
+  // reconnect with backoff (1 s, 2 s, 4 s ... 30 s), but not while hidden or offline: showing the page or coming back
+  // online reconnects at once, and since=<last id> fetches only what was missed
+  function later(){
+    clearTimeout(timer); timer = 0;
+    if (!wsGid || ws || !shown() || navigator.onLine === false) return;
+    timer = setTimeout(open, Math.min(30000, 1000 * 2 ** tries++));
+  }
+  function disconnect(){ clearTimeout(timer); timer = 0; const s = ws; ws = null; here = {}; if (s) { try { s.close(); } catch (_) {} } wsGid = null; status = 'off'; emit(); }
+  // Batch lines into as few POSTs as possible (each up to ~3500 chars)
+  function publish(gid, lines){
+    hello();
+    let cur = [], len = 0;
+    const push = () => { if (cur.length) outbox.push({gid, body: cur.join('\n')}); cur = []; len = 0; };
+    for (const l of lines) { if (len + l.length + 1 > 3500) push(); cur.push(l); len += l.length + 1; }
+    push(); flush();
+  }
+  async function flush(){
+    if (flushing) return; flushing = true;
+    let wait = 5000;
+    while (outbox.length) {
+      const o = outbox[0]; sent.add(o.body);
+      try {
+        const r = await fetch(BASE + '/' + topicOf(o.gid), {method: 'POST', body: o.body});
+        if (r.ok) { outbox.shift(); lastErr = ''; wait = 5000; continue; }
+        // refused for good (not a game topic, too long): drop it rather than retry forever
+        if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) { outbox.shift(); lastErr = 'relay refused a message (' + r.status + ')'; emit(); continue; }
+        throw new Error('relay said ' + r.status);
+      } catch (e) {
+        lastErr = e.message || String(e); emit();
+        await sleep(wait); wait = Math.min(60000, wait * 2);
+        if (navigator.onLine === false) break;
+      }
+    }
+    flushing = false; emit();
+  }
+  addEventListener('online', () => { flush(); tries = 0; later(); });
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    hello();
+    if (shown()) { tries = 0; if (!ws) later(); }
+  });
+  beat = setInterval(() => { if (ws && ws.readyState === 1) say(shown() ? 'h' + (me() || '') : 'ping'); }, BEAT_MS);
+  // is that seat's phone looking at this game right now? (when unsure: no, so the alert goes)
+  const isHere = seat => !!(seat && ws && here[seat] && Date.now() - here[seat] < HERE_MS);
+  // Everything the relay holds for a game, oldest first, as [{time, lines}]; null if the relay can't be reached
+  async function history(gid){
+    try {
+      const r = await fetch(BASE + '/' + topicOf(gid) + '/json?since=all', {cache: 'no-store'});
+      if (!r.ok) return null;
+      return (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (_) { return null; } })
+        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: ['=', ...d.message.split('\n').map(t => t.trim()).filter(Boolean)]}));
+    } catch (_) { return null; }
+  }
+  return { connect, disconnect, publish, topicOf, history, here: isHere, BASE,
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set me(f){ me = f || (() => ''); },
+    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return wsGid; } };
+})();
+
+// Turn alerts: a push through ntfy to the other player's own alert topic (they subscribe in the ntfy app).
+const ALERT = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topic = id => 'dawnsong-turn-' + id;
+  async function push(id, title, message, click){
+    if (NEAR.has(NET.gid)) return NEAR.alert({topic: topic(id), title, message, click});
+    // JSON as text/plain (a "simple" request, no CORS preflight) to the game relay, which passes it on to ntfy.sh:
+    // ntfy.sh refuses posts sent straight from a web page (403). BASE stays ntfy.sh for the subscribe links.
+    const body = JSON.stringify({topic: topic(id), title, message, click, tags: ['bird'], priority: 4});
+    for (let k = 0; k < 3; k++) {
+      try { const r = await fetch(NET.BASE + '/alert', {method: 'POST', body}); if (r.ok) return true; if (r.status === 400 || r.status === 403 || r.status === 413) return false; } catch (_) {}
+      await new Promise(r => setTimeout(r, 4000));
+    }
+    return false;
+  }
+  return {topic, push, BASE};
+})();
+
+// Sound transport: speaker -> mic chirps (ggwave).
+const SND = (() => {
+  const RATE = 48000;
+  const PROTOS = [
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (default, near-silent)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (try if ultrasonic misses)'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FASTEST', 'Audible, fastest'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)']
+  ];
+  let opt = {proto: 'GGWAVE_PROTOCOL_ULTRASOUND_FAST', vol: 50, v: 2};
+  try { const sv = JSON.parse(localStorage.getItem('ds.snd') || '{}'); if (sv.v !== 2) delete sv.proto; Object.assign(opt, sv, {v: 2}); } catch (_) {}
+  const saveOpt = () => { try { localStorage.setItem('ds.snd', JSON.stringify(opt)); } catch (_) {} };
+  let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
+  let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
+  let onText = () => {}, onStatus = () => {}, onLevel = () => {};
+  // Taking turns on the air. A phone can't hear while it chirps, and needs about a second to reopen its microphone
+  // afterwards, so every chirp waits until the air has been quiet for GAP ms: nothing heard, and no high-pitched energy
+  // on the microphone (someone else's chirp in progress). Polite chirps (automatic lobby messages) then wait a random
+  // whole number of SLOTs (up to jitter ms) and check again, so phones that were all waiting don't start together. A
+  // slot is longer than the time from deciding to chirp until the sound starts (PREROLL + LEAD + the player's start-up),
+  // so a phone in a later slot always hears an earlier one; only two phones in the same slot collide. Slots count from
+  // the moment the air went quiet, the same moment on every phone, so phones that got ready at different times still
+  // share one grid. Seated phones at a table can take fixed slots in seat order instead (o.slot, o.frame) and never
+  // collide. A longer gap lets the host's reply (short gap) go before new requests. Other chirps (a move someone just
+  // tapped) stop waiting after BUSY_MAX without a chirp heard, in case the room's noise looks like a chirp; polite ones
+  // keep waiting while the air is busy (chirps that collide can't be decoded, but they are real traffic). Nothing waits
+  // longer than HARD_MAX in all, so a phone that hears chirps all the time (a stuck phone, another table) gets its turn.
+  const GAP = 1200, BUSY_MAX = 4000, HARD_MAX = 30000, PREROLL = 700, LEAD = 0.25, SLOT = 1400;
+  let lastHeardAt = 0, lastBusyAt = 0, lastSentAt = 0, floor = Infinity;
+  // Tests replace the speaker and microphone with a simulated room (window.__AIR, see the e2e tests).
+  const AIR = typeof window !== 'undefined' && window.__AIR || null;
+  const emit = () => onStatus();
+  const available = () => !!AIR || typeof ggwave_factory === 'function';
+  // <audio> plays through the loudspeaker even with the iPhone silent switch on
+  const player = new Audio(); player.playsInline = true; player.preload = 'auto';
+  let unlocked = false;
+  function wavBlob(f){
+    const n = f.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true);
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+  async function unlock(){                      // call from a tap: plays a silent clip
+    if (unlocked) return;
+    try { const u = URL.createObjectURL(wavBlob(new Float32Array(2400))); player.src = u; player.volume = 1; await player.play(); unlocked = true; }
+    catch (e) { err = 'Speaker unlock: ' + (e.message || e); }
+  }
+  async function play(f0){
+    const f = new Float32Array(f0.length + Math.round(LEAD * RATE)); f.set(f0, f.length - f0.length);
+    const secs = f.length / RATE;
+    try {
+      const u = URL.createObjectURL(wavBlob(f)); player.src = u; player.currentTime = 0;
+      await player.play();
+      await new Promise(res => { player.onended = res; setTimeout(res, secs * 1000 + 1500); });
+      URL.revokeObjectURL(u);
+    } catch (e) {
+      err = 'Audio element failed, used Web Audio';
+      await ctx.resume();
+      const b = ctx.createBuffer(1, f.length, RATE); b.getChannelData(0).set(f);
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+      await new Promise(res => { s.onended = res; s.start(); setTimeout(res, secs * 1000 + 800); });
+    }
+  }
+  async function engine(){
+    if (inst !== null) return;                  // instance 0 is valid: never test with !inst
+    if (!available()) throw new Error('Sound library did not load. Open the game once with internet, then try again.');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({sampleRate: RATE}); } catch (_) { ctx = new AC(); }
+    gg = await ggwave_factory(); if (gg.disableLog) gg.disableLog();
+    const p = gg.getDefaultParameters(); p.sampleRateInp = RATE; p.sampleRateOut = RATE;
+    inst = gg.init(p);
+  }
+  const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
+  function decodeChunk(c){
+    const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
+    if (r && r.length) heard(new TextDecoder('utf-8').decode(r));
+  }
+  // a chirp's end as the microphone sensed it, when it did: decoding finishes a little later and not at the same moment
+  // on every phone, and the slots count from here
+  function heard(t){ lastHeardAt = Date.now() - lastBusyAt < 1000 ? lastBusyAt : Date.now(); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  // High-pitched energy (second difference: strong above ~10 kHz, weak for voices) ten times the room's usual level
+  // means a chirp is on the air. The floor follows the quietest recent level and rises about 60% a second. Blocks of
+  // digital silence and the first blocks after the microphone opens (a click) are ignored.
+  let skip = 0;
+  function sense(d){
+    if (skip > 0){ skip--; return; }
+    let h = 0; for (let i = 2; i < d.length; i++){ const x = d[i] - 2 * d[i - 1] + d[i - 2]; h += x * x; } h /= d.length;
+    if (h < 1e-12) return;
+    floor = Math.min(floor * 1.01, h);
+    if (h > floor * 10) lastBusyAt = Date.now();
+  }
+  function feeder(inRate){                      // decode at 48 kHz, resampling other mic rates
+    if (inRate === RATE) return decodeChunk;
+    const step = inRate / RATE, acc = new Float32Array(1024); let pos = 0, prev = 0, n = 0;
+    return d => { const L = d.length;
+      while (pos < L) { const i = Math.floor(pos), t = pos - i, a = i === 0 ? prev : d[i - 1], b = d[i];
+        acc[n++] = a + (b - a) * t; if (n === 1024) { decodeChunk(acc); n = 0; } pos += step; }
+      pos -= L; prev = d[L - 1]; };
+  }
+  async function openMic(){
+    if (AIR){ AIR.mic(true); listening = true; emit(); return; }
+    feed = feeder(ctx.sampleRate);
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(1024, 1, 1);
+    proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
+      level = Math.sqrt(s / (d.length / 4)); onLevel(level); sense(d); feed(d); };
+    src.connect(proc); proc.connect(ctx.destination);
+    skip = 4; listening = true; emit();
+  }
+  function closeMic(){
+    if (AIR) AIR.mic(false);
+    try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    proc = src = stream = null; listening = false; level = 0; onLevel(0); emit();
+  }
+  async function start(){                       // must be called from a tap
+    if (started) return true;
+    try {
+      if (AIR){ AIR.attach({hear:heard, busy:() => { lastBusyAt = Date.now(); }}); await openMic(); started = true; err = ''; emit(); pump(); return true; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No microphone access here. Open the game in Safari or Chrome over https.');
+      await unlock(); await engine();
+      // iPhone: listening needs 'play-and-record', which sends any sound to the quiet earpiece. Saying so explicitly
+      // and switching to 'playback' before each chirp is what brings the loudspeaker back (WebKit bugs 218012, 295889).
+      session('play-and-record');
+      await ctx.resume(); await openMic();
+      started = true; err = ''; emit(); pump(); return true;
+    } catch (e) {
+      err = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings.' : (e.message || String(e));
+      emit(); return false;
+    }
+  }
+  function stop(){ closeMic(); started = false; queue = []; session('auto'); try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
+  // o.polite: keep waiting while the air is busy (up to HARD_MAX); o.gap: how long the air must have been quiet (ms);
+  // o.jitter: then take one of the next jitter/SLOT + 1 slots at random; o.slot, o.frame: or always slot o.slot of every
+  // o.frame slots (a seat's place at the table; a function is asked again each time the air goes quiet); o.still():
+  // checked when its turn comes, false drops the chirp (a seat request that the start of the game made pointless).
+  function send(text, o){ o = o || {}; queue.push({text, polite:!!o.polite, jitter:o.jitter || 0, gap:o.gap || GAP,
+    slot:o.slot == null ? null : o.slot, frame:o.frame || 1, still:o.still || null}); pump(); }
+  async function waitTurn(it){
+    const t0 = Date.now();
+    // the air's last sign of life: a chirp heard, high-pitched energy, or the end of my own chirp
+    const last = () => Math.max(lastHeardAt, lastBusyAt, lastSentAt);
+    // BUSY_MAX counts from the last chirp heard: real traffic keeps a move waiting, a noise that never decodes doesn't
+    const over = () => !started || (!it.polite && Date.now() - Math.max(t0, lastHeardAt) > BUSY_MAX) || Date.now() - t0 > HARD_MAX;
+    for (;;){
+      while (Date.now() - last() < it.gap && !over()) await sleep(Math.min(300, it.gap - (Date.now() - last()) + 30));
+      if (over() || (!it.jitter && it.slot === null)) return;
+      // the first slot still open (one that began under 100 ms ago counts: the loop above notices the quiet a moment late)
+      const ref = last(), base = ref + it.gap, next = Math.max(0, Math.ceil((Date.now() - base - 100) / SLOT)), n = it.frame;
+      const s = typeof it.slot === 'function' ? it.slot() : it.slot;
+      const k = s !== null ? next + ((s - next) % n + n) % n : next + Math.floor(Math.random() * (Math.round(it.jitter / SLOT) + 1));
+      const at = base + k * SLOT;
+      while (Date.now() < at && last() === ref && !over()) await sleep(Math.min(100, at - Date.now()));
+      if (over() || last() === ref) return;     // nothing on the air until my slot: my turn
+    }
+  }
+  async function pump(){
+    if (sending || !started || !queue.length) return;
+    sending = true; emit();
+    while (queue.length && started) {
+      const it = queue[0];
+      await waitTurn(it);
+      if (!started || queue[0] !== it) continue;
+      queue.shift(); const text = it.text;
+      if (it.still && !it.still()) continue;
+      try {
+        closeMic(); try { if (ctx) await ctx.suspend(); } catch (_) {}
+        session('playback'); await sleep(PREROLL);  // let the phone move its output back to the loudspeaker
+        if (AIR) await AIR.tx(text);
+        else {
+          const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
+          await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
+        }
+        lastSent = text.replace(/\n/g, ' | '); lastSentAt = Date.now();
+        try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
+      } catch (e) { err = 'Send failed: ' + (e.message || e); }
+      session('play-and-record'); await sleep(150);
+      try { if (ctx) await ctx.resume(); if (started) await openMic(); }
+      catch (e) { err = 'Mic did not restart. Turn sound off and on.'; started = false; }
+      emit();
+    }
+    sending = false; emit();
+  }
+  async function test(){ if (!started) return; send('speaker test'); }
+  function diag(extra){
+    return 'audio ' + (ctx ? ctx.state + ' @ ' + ctx.sampleRate + ' Hz' : 'off') + ' · mic ' + (listening ? 'on' : sending ? 'paused (sending)' : 'off') +
+      ' · session ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · decoder ' + (inst !== null ? 'ready' : available() ? 'not started' : 'missing') +
+      (extra || '') + ' · heard: ' + (lastHeard || '—') + (lastSent ? ' · sent: ' + lastSent : '') + (err ? ' · ' + err : '');
+  }
+  return { PROTOS, available, start, stop, send, test, diag, unlock, turns: true, GAP, SLOT,
+    get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
+    get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
+    get lastSentAt(){ return lastSentAt; },
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set onLevel(f){ onLevel = f; } };
+})();
+/*@@NEAR-BEGIN@@*/
+// ===== NEARBY (only inside the iPhone app): play with devices in the same room, no internet needed =====
+// The app (games-ios: App/Sources/Nearby.swift) finds nearby devices over Apple peer-to-peer Wi-Fi, keeps each nearby
+// game's message log and passes it between devices, the way the relay does online. NEAR takes over NET's calls for
+// the games marked nearby, so the rest of the game code is the same as for online play. On the website there is no
+// app bridge: NEAR.on is false and nothing changes.
+// Master copy: games-ios/nearby/near.js. It goes at the end of the NET block, after NET.
+const NEAR = (() => {
+  const W = typeof window !== 'undefined' ? window : {};
+  const H = W.webkit && W.webkit.messageHandlers;
+  const bridge = H && H.nearby, app = H && H.app;
+  const on = !!bridge;
+  // The nearby games on this device, and those it hosts (the host's device keeps each game's message order).
+  const KEY = 'near.gids', HKEY = 'near.hosts';
+  let gids = new Set(), hosts = new Set();
+  try { gids = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); hosts = new Set(JSON.parse(localStorage.getItem(HKEY) || '[]')); } catch (_) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...gids])); localStorage.setItem(HKEY, JSON.stringify([...hosts])); } catch (_) {} };
+  let verOf = () => '000000', onRelog = () => {}, onVer = () => {};      // SYNC's: the version of a game's log (it changes when a game is switched)
+  const post = o => { try { if (o.gid){ if (hosts.has(o.gid)) o.host = true; o.ver = verOf(o.gid); } bridge.postMessage(o); } catch (_) {} };
+  let cur = null, curVer = '', hosting = false, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
+  const last = {}, own = {};   // per game: the newest message id this page has had, and the ids of its own sends
+  let onlineHistory = () => Promise.resolve(null);
+  let onText = () => {}, onStatus = () => {}, me = () => '', describe = () => '';
+  const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  const hello = () => { if (cur) post({op: 'here', gid: cur, p: shown() ? 'h' : 'g', s: me() || ''}); };
+  function open(gid){
+    if (cur === gid && curVer === verOf(gid)) return;
+    if (cur !== gid) close();
+    cur = gid; curVer = verOf(gid); hosting = hosts.has(gid); status = 'connecting'; peers = 0; here = {};
+    post({op: 'open', gid, label: describe(gid) || ''});
+    onStatus(); hello();
+  }
+  function close(){
+    if (!cur) return;
+    post({op: 'close', gid: cur}); cur = null; status = 'off'; peers = 0; here = {}; onStatus();
+  }
+  // Lines go out in batches of up to ~3500 characters, like the relay's posts.
+  function publish(gid, lines){
+    hello();
+    let chunk = [], len = 0;
+    const push = () => { if (chunk.length) post({op: 'send', gid, body: chunk.join('\n')}); chunk = []; len = 0; };
+    for (const l of lines) { if (len + l.length + 1 > 3500) push(); chunk.push(l); len += l.length + 1; }
+    push();
+  }
+  // Everything the nearby devices hold for a game, oldest first, as [{time, lines}] (null if the app didn't answer).
+  function history(gid){
+    return new Promise(res => {
+      const id = ++req; waits[id] = res; post({op: 'history', gid, req: id});
+      setTimeout(() => { if (waits[id]) { delete waits[id]; res(null); } }, 12000);
+    });
+  }
+  const emit = (text, time, own) => { onText('=', 'internet', time); text.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', time); }); };
+  // The app calls these.
+  // v: the version of the log. A new one (the game was switched) counts from 1 again.
+  const logs = {};
+  let onLeft = () => {};
+  function newLog(gid, v){ if (!v || logs[gid] === v) return; if (logs[gid]){ last[gid] = 0; own[gid] = new Set(); onRelog(gid); } logs[gid] = v; }
+  W.__near = {
+    msgs(gid, list, v){
+      if (gid !== cur) return;
+      newLog(gid, v);
+      for (const d of list) {
+        if (d.id <= (last[gid] || 0) || (own[gid] && own[gid].has(d.id))) continue;   // like NET: each message once per page
+        last[gid] = d.id;
+        emit(d.message, d.time);
+      }
+    },
+    status(gid, s, n, own, v){ if (gid !== cur) return; if (v && v > verOf(gid)) onVer(gid, v); status = s; peers = n; hosting = !!own; onStatus(); },
+    here(gid, seat, p){ if (gid !== cur || !seat) return; if (p === 'h') here[seat] = 1; else delete here[seat]; },
+    // One of this page's own messages has its place in the log now: SYNC needs to see it there, like NET's echoes.
+    sent(gid, id, text, time, v){ if (gid !== cur) return; newLog(gid, v); const s = own[gid] = own[gid] || new Set(); if (s.has(id) || id <= (last[gid] || 0)) return; s.add(id); if (text) emit(text, time, true); },
+    reply(id, v){ const w = waits[id]; delete waits[id]; if (w) w(v); },
+    rooms(list){ rooms = list || []; if (onRooms) onRooms(rooms); },
+    left(gid, v){ onLeft(gid, v); },                                       // the others have taken this game online
+    shown(){ hello(); },
+    alerts(st){ alertState = st || alertState; note = ''; drawAlerts(); }
+  };
+  if (on && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { hello(); if (shown()) tellAlerts(false); });
+
+  // ----- Turn alerts in the app: iPhone notifications, no ntfy app needed -----
+  // The game says where its alerts go (alertTopic: its own alert topic, or '' when they're off). The app registers this
+  // device for that topic with the relay, which then sends the other player's alert here as a push. A nearby game's
+  // alert goes straight to the other device while it's connected (which shows it unless the game is on its screen),
+  // and through the relay when it isn't (NEAR.alert).
+  let noAsk = () => false;             // a game this device should never ask about notifications for (it's only the table)
+  let alertTopic = () => '', alertState = {perm: 'ask'}, note = '';
+  // ask: this is a good moment for iOS's "Allow notifications?" question (a two-device game opened, or alerts turned on)
+  function tellAlerts(ask){
+    if (!on || !app) return;
+    try { app.postMessage({op: 'alerts', topic: alertTopic() || '', gid: NET.gid || '', ask: !!ask && !noAsk(NET.gid)}); } catch (_) {}
+  }
+  function alertsInner(){
+    if (!alertTopic()) return '';
+    const btn = (k, t) => `<div class="actions"><button class="btn alt" data-near="${k}">${t}</button></div>`;
+    if (alertState.perm === 'denied') return '<p class="sub" style="margin:0">Notifications are off for Pocket Table on this device.</p>' + btn('settings', 'Open Settings');
+    if (alertState.perm !== 'granted') return '<p class="sub" style="margin:0">This device hasn’t allowed notifications yet.</p>' + btn('ask', 'Allow notifications');
+    return `<p class="sub" style="margin:0">${note || 'Alerts need internet. A nearby game can also reach you without it, but only for about half a minute after you leave the app.'}</p>` + btn('test', 'Send a test');
+  }
+  function drawAlerts(){ if (typeof document !== 'undefined') document.querySelectorAll('.nearalerts').forEach(e => { e.innerHTML = alertsInner(); }); }
+  async function testAlert(){
+    note = 'Sending…'; drawAlerts();
+    let ok = false, why = 'Check the internet connection and try again.';
+    try {
+      const r = await fetch(NET.BASE + '/alert', {method: 'POST', body: JSON.stringify({topic: alertTopic(), title: 'Turn alerts work', message: 'You’ll get one like this when it’s your turn.'})});
+      const d = await r.json().catch(() => ({}));
+      ok = r.ok && d.via === 'push'; if (!ok && r.ok) { why = 'This device isn’t registered yet. Try again in a minute.'; tellAlerts(false); }
+    } catch (_) {}
+    note = ok ? 'Sent. It should arrive in a few seconds.' : 'That didn’t work. ' + why; drawAlerts();
+  }
+  if (on && typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-near]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    if (b.dataset.near === 'test') testAlert();
+    else if (b.dataset.near === 'ask') tellAlerts(true);
+    else if (b.dataset.near === 'settings') { try { app.postMessage({op: 'settings'}); } catch (_) {} }
+  }, true);
+  if (on) {
+    // NET sends each call on: a nearby game's to the app, any other game's to the relay as before.
+    const d = k => Object.getOwnPropertyDescriptor(NET, k);
+    const R = {connect: NET.connect, disconnect: NET.disconnect, publish: NET.publish, history: NET.history, here: NET.here,
+      status: d('status').get, pending: d('pending').get, lastErr: d('lastErr').get, gid: d('gid').get,
+      onText: d('onText').set, onStatus: d('onStatus').set, me: d('me').set};
+    onlineHistory = R.history;
+    Object.defineProperties(NET, {
+      connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } tellAlerts(true); }},
+      disconnect: {value: () => { close(); R.disconnect(); tellAlerts(false); }},
+      publish: {value: (gid, lines) => gids.has(gid) ? publish(gid, lines) : R.publish(gid, lines)},
+      history: {value: gid => gids.has(gid) ? history(gid) : R.history(gid)},
+      // The games ask this only to skip an alert to someone who's looking. For a nearby game, never skip: the other device
+      // gets every alert at no cost, and it alone knows whether the game is on its screen this instant.
+      here: {value: seat => cur ? false : R.here(seat)},
+      status: {get: () => cur ? status : R.status()},
+      pending: {get: () => cur ? 0 : R.pending()},
+      lastErr: {get: () => cur ? '' : R.lastErr()},
+      gid: {get: () => cur || R.gid()},
+      onText: {set: f => { onText = f; R.onText(f); }},
+      onStatus: {set: f => { onStatus = f; R.onStatus(f); }},
+      me: {set: f => { me = f || (() => ''); R.me(f); }}
+    });
+  }
+  return {
+    on,
+    has: gid => on && gids.has(gid),
+    // Call before NET.connect / publish for a game played nearby: mark(gid, true) when this device hosts it
+    // (it made the game: Host nearby, a rematch, one device to two), mark(gid) when it joins.
+    // again: the game was switched to a new log, so who hosts is decided afresh.
+    mark(gid, host, again){ gids.add(gid); if (host) hosts.add(gid); else if (again) hosts.delete(gid); save(); },
+    // The game has gone online: tell the devices nearby, now and when they come by later.
+    // Forget the nearby games this device no longer has (deleted ones), without telling anyone.
+    keep(f){ let n = 0; for (const x of [...gids, ...hosts]) if (!f(x)) { gids.delete(x); hosts.delete(x); n++; } if (n) save(); },
+    unmark(gid){ if (on && gids.has(gid)) post({op: 'left', gid}); gids.delete(gid); hosts.delete(gid); save(); },
+    // f(list) gets [{gid, label}]: the games of this kind other devices nearby have open now. NEAR.browse(null) stops.
+    browse(f){ onRooms = f; post({op: 'browse', on: !!f}); },
+    get rooms(){ return rooms; },
+    get peers(){ return peers; },
+    here: seat => !!here[seat],     // is that seat's player looking at the open nearby game, as last heard (tests)
+    get status(){ return status; },
+    get hosting(){ return hosting; },                  // does this device keep the open game's order?
+    set verOf(f){ verOf = f; }, set onRelog(f){ onRelog = f; }, set onVer(f){ onVer = f; }, set onLeft(f){ onLeft = f; }, set noAsk(f){ noAsk = f; },
+    onlineHistory: gid => onlineHistory(gid),
+    awake(on){ try { app.postMessage({op: 'awake', on: !!on}); } catch (_) {} },
+    // describe(gid) -> the label other devices see in their Join nearby list, e.g. "Ana vs Guest"
+    set describe(f){ describe = f || (() => ''); },
+    relabel(){ if (cur) post({op: 'label', gid: cur, label: describe(cur) || ''}); },
+    home(){ try { app.postMessage({op: 'home'}); } catch (_) {} },
+    // Turn alerts (above). alertsDefault() is true once, the first time this game runs in the app: alerts start on there.
+    alertsDefault(){ if (!on) return false; try { if (localStorage.getItem('near.alerts')) return false; localStorage.setItem('near.alerts', '1'); return true; } catch (_) { return false; } },
+    set alertTopic(f){ alertTopic = f || (() => ''); tellAlerts(false); },
+    alertsChanged(){ note = ''; tellAlerts(true); },
+    alertsBox: () => `<div class="nearalerts">${alertsInner()}</div>`,
+    // Send a nearby game's turn alert: o is the relay's alert shape {topic, title, message, click}
+    alert(o){ if (cur) post({op: 'alert', gid: cur, alert: o}); return Promise.resolve(true); },
+    // Words for the game's status lines
+    word: gid => on && gids.has(gid) ? 'Nearby' : 'Online',
+    short(){ return status === 'online' ? 'Nearby' : status === 'denied' ? 'Nearby off' : 'Waiting'; },
+    line(){
+      return status === 'online' ? (peers === 1 ? 'Connected to 1 device nearby' : `Connected to ${peers} devices nearby`)
+        : status === 'denied' ? 'Local Network is off for this app. Turn it on in Settings › Apps.'
+        : 'Waiting for the other devices. Keep the game open on them.';
+    }
+  };
+})();
+/*@@NEAR-END@@*/
+/*@@SYNC-BEGIN@@*/
+// ===== SYNC: one order of moves for every device, switching between online and nearby, and table devices =====
+// Master copy: games-ios/nearby/sync.js (tools/near_copy.py copies it into each game, right after the NEAR block).
+//
+// Every message of a game goes through one log: the relay's online, the hosting device's nearby. All devices read it
+// in the same order, their own messages included (NET and NEAR hand those back too), so they can all follow one rule:
+// THE FIRST MOVE IN THE LOG THAT FITS COUNTS. A device plays its own move at once and takes it back if the log had
+// another one first. So two devices may play for the same player (a phone and the table device) with no conflict.
+//
+//   settled   the first r.ok moves of g.moves are in the log; anything after them was made here and is on its way
+//   B line    'B' gid index hash     sent before each move: the state the move was made on. A move made on another
+//                                    state (its maker had missed something) never fits by accident
+//   T line    'T' gid mode version   first in every message once a game has been switched. A game's version goes up each
+//                                    time it moves between online ('o') and nearby ('n'), or to a new hosting device.
+//                                    Messages of an older version are ignored, so nothing late gets in after a switch.
+//                                    Version: 2 base-36 digits that count up, then 4 random ones (two devices that
+//                                    switch at the same moment without hearing each other: the higher one wins)
+// Older copies of the games ignore both lines.
+const SYNC = (() => {
+  let o = null;                        // the game's hooks, from setup()
+  const recs = new Map();              // gid -> what this page knows about the log
+  const V0 = '000000', now = () => Date.now();
+  const b36 = (n, w) => n.toString(36).padStart(w, '0');
+  const fresh = () => ({ok: 0, buf: {}, tries: 0, last: now(), stuck: 0, asked: 0, st: null});
+  const rec = g => { let r = recs.get(g.gid); if (!r) recs.set(g.gid, r = fresh()); return r; };
+  const ver = g => g.ver || V0;
+  const mode = g => NEAR.has(g.gid) ? 'n' : 'o';
+  const cur = () => o && o.cur();
+  const two = g => !!(g && g.role !== 'local' && g.net && g.net.internet);
+
+  // ---- the state after the first i moves of g, kept so that a normal move costs one step
+  function at(g, i){
+    const r = rec(g), c = r.st;
+    let k = 0;
+    if (c && c.codes.length <= i){ while (k < c.codes.length && c.codes[k] === g.moves[k]) k++; if (k < c.codes.length) k = -1; } else k = -1;
+    let x = k < 0 ? {codes: [], s: o.start(g), h: null} : c;
+    if (x.codes.length < i){ let s = x.s; const codes = x.codes.slice(); for (let j = codes.length; j < i; j++){ s = o.step(s, g.moves[j]); codes.push(g.moves[j]); } x = {codes, s, h: null}; }
+    r.st = x;
+    return x;
+  }
+  const hashAt = (g, i) => { const x = at(g, i); return x.h || (x.h = o.hash(x.s)); };
+  // does this move fit the state after k moves? (made on that state, and legal there)
+  function fits(g, k, e){
+    try { if (e.base && e.base !== hashAt(g, k)) return false; o.step(at(g, k).s, e.code); return true; } catch (_) { return false; }
+  }
+
+  // ---- reading the log
+  let ctx = {gid: '', ver: V0, base: null};      // what the message being read said about itself
+  // First thing in the game's onText. True: nothing more to do with this line.
+  function line(text){
+    const t = String(text || '').trim();
+    if (t === '='){ ctx = {gid: '', ver: V0, base: null}; return true; }     // a new message begins
+    const k = t[0], gid = t.slice(1, 6), g = o.games()[gid];
+    if (k === 'T'){
+      const m = /^T([0-9a-z]{5})([no])([0-9a-z]{6})$/.exec(t);
+      if (m){ ctx.gid = gid; ctx.ver = m[3]; if (g) heard(g, m[2], m[3]); }
+      return true;
+    }
+    if (k === 'B'){ const m = /^B([0-9a-z]{5})([0-9a-z]{2})([0-9A-Z]{4})$/.exec(t); ctx.base = m ? {gid, i: parseInt(m[2], 36), h: m[3]} : null; return true; }
+    if (g && 'MXY'.includes(k) && old(g, k)) { ctx.base = null; return true; }
+    return false;
+  }
+  // From before the game's last switch? (An older copy of the game never says; it can only be playing the current one.)
+  function old(g, k){
+    const v = ctx.gid === g.gid ? ctx.ver : V0;
+    if (v >= ver(g)) return false;
+    return !(v === V0 && k === 'M' && !(ctx.base && ctx.base.gid === g.gid));
+  }
+
+  // A move line. Null when nothing changes; otherwise {rewrite, newMoves, lost, mine}: g.moves has changed, and the game
+  // brings its state up to date (rewrite: moves were replaced, so from the start). lost: moves that weren't in the log
+  // and gave way; mine: one of them was made on this device (g.mineAt, if the game keeps it), so say so there; crossed: a
+  // take-back gave way. (Neither while the log is being read again after opening a game.)
+  function move(g, m, via){
+    const e = {code: m.code, chk: m.chk, base: ctx.base && ctx.base.gid === g.gid && ctx.base.i === m.i ? ctx.base.h : null}; ctx.base = null;
+    g.exp = g.exp || {};
+    if (via === 'sound') return heardMove(g, m, e);
+    const r = rec(g); if (r.ok > g.moves.length) r.ok = g.moves.length;
+    if (m.i === r.ok - 1 && o.undo(g.moves[m.i]) && !o.undo(m.code) && fits(g, m.i, e)){
+      // a take-back that crossed with the next player's move: the move stands
+      const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null;
+      const mine = g.mineAt >= m.i && !o.busy(g); drain(g, r); return {rewrite: true, newMoves: true, lost, crossed: !o.busy(g), mine};
+    }
+    if (m.i < r.ok) return null;                                             // that place is taken
+    const list = r.buf[m.i] = r.buf[m.i] || [];
+    if (list.length < 8 && !list.some(x => x.code === e.code && x.base === e.base)) list.push(e);
+    return drain(g, r);
+  }
+  // Settle as much as the log allows, strictly in order. (A log that has forgotten how the game began, after 30 quiet days,
+  // gets the moves again from a device that still has them: they count as unsent there.)
+  function drain(g, r){
+    let res = null;
+    for (;;){
+      const k = r.ok, hit = (r.buf[k] || []).find(e => fits(g, k, e));
+      if (!hit) break;
+      for (const j of Object.keys(r.buf)) if (+j <= k) delete r.buf[j];
+      r.ok = k + 1;
+      if (g.moves[k] === hit.code) continue;                                 // as we had it
+      res = res || {rewrite: false, newMoves: true, lost: []};
+      if (k < g.moves.length){ res.rewrite = true; if (g.mineAt >= k && !o.busy(g)) res.mine = true; res.lost.push(...g.moves.slice(k)); g.moves.length = k; r.st = null; for (const j of Object.keys(g.exp)) if (+j >= k) delete g.exp[j]; }
+      g.moves.push(hit.code); if (hit.chk) g.exp[k] = hit.chk;
+    }
+    r.stuck = Object.keys(r.buf).length ? r.stuck || now() : 0;
+    if (r.ok >= g.moves.length) r.tries = 0;
+    return res;
+  }
+  // By sound there is no log: phones hear each other directly, and only the player whose turn it is moves.
+  function heardMove(g, m, e){
+    const n = g.moves.length, r = rec(g);
+    if (m.i < n){
+      const mine = g.moves[m.i]; if (mine === m.code) return null;
+      if (o.undo(mine) && !o.undo(m.code)){ const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null; return {rewrite: true, newMoves: true, lost, crossed: true}; }
+      if (o.undo(m.code)) return null;
+      return {disagree: m.i};
+    }
+    g.buf = g.buf || {}; g.buf[m.i] = {code: m.code, chk: m.chk};
+    let res = null;
+    while (g.buf[g.moves.length]){ const k = g.moves.length, b = g.buf[k]; g.exp[k] = b.chk; g.moves.push(b.code); delete g.buf[k]; res = {rewrite: false, newMoves: true, lost: []}; }
+    return res;
+  }
+
+  // ---- sending: every message says its version first, and each move says what it was made on
+  const rawPublish = NET.publish;
+  function publish(gid, lines){
+    const g = o && o.games()[gid], head = g && ver(g) !== V0 ? 'T' + gid + mode(g) + ver(g) : '';
+    let body = [], len = 0;
+    const flush = () => { if (body.length) rawPublish(gid, head ? [head, ...body] : body); body = []; len = 0; };
+    for (const l of lines || []){
+      if (!l) continue;
+      const add = [];
+      if (g && l[0] === 'M' && l.slice(1, 6) === gid && (!o.base || o.base(g))){ const i = parseInt(l.slice(6, 8), 36); try { if (i < g.moves.length) add.push('B' + gid + b36(i, 2) + hashAt(g, i)); } catch (_) {} }
+      add.push(l);
+      const n = add.reduce((a, x) => a + x.length + 1, 0);
+      if (len + n > 3300) flush();                                           // under NET's own limit, so it never splits one of ours
+      body.push(...add); len += n;
+    }
+    flush();
+  }
+  NET.publish = publish;
+
+  // ---- switching
+  // Start a switch from this device: to 'n' or 'o', or to the same mode with this device hosting ("carry on without
+  // the host's device"). If the log can be reached, the switch happens when our T line comes back in it: by then this
+  // device has everything that came before, and so will every other device when it gets there. If not, right away.
+  function go(g, to){
+    if (!two(g) || (to === 'n' && !NEAR.on)) return;
+    const t = parseInt(ver(g).slice(0, 2), 36) + (to === mode(g) ? 2 : 1);
+    if (g.want || t > 1295) return;
+    const v = b36(t, 2) + b36(Math.floor(Math.random() * 1679616), 4);
+    g.want = {ver: v, to}; o.save();                       // saved: the switch is finished even if the app closes right now
+    go2(g);
+  }
+  let going = '';                      // the version this page is switching to
+  function go2(g){
+    const {ver: v, to} = g.want; if (v <= ver(g)){ g.want = null; return; }
+    going = v;
+    if (NET.status === 'online' && NET.gid === g.gid) { rawPublish(g.gid, ['T' + g.gid + to + v]); setTimeout(() => { if (g.want && g.want.ver === v) heard(g, to, v); }, 4000); if (o.refresh) o.refresh(); }
+    else heard(g, to, v);
+  }
+  // The game has moved on to another version (from the log, or our own switch when the log can't be reached).
+  function heard(g, to, v){
+    if (v <= ver(g)){ if (g.want && g.want.ver <= ver(g)) g.want = null; return; }
+    const mine = !!(g.want && g.want.ver === v), was = mode(g);
+    g.ver = v; g.want = null; recs.set(g.gid, fresh());
+    g.moved = false;
+    if (to === 'n'){ if (NEAR.on) NEAR.mark(g.gid, mine, true); else g.moved = true; }   // a web page can't play nearby: say where the game went
+    else NEAR.unmark(g.gid);
+    if (o.renew) o.renew(g);
+    o.save();
+    if (g !== cur()) return;
+    const changed = was !== to && !g.moved;
+    setTimeout(() => {
+      if (g !== cur() || ver(g) !== v) return;
+      if (changed || (to === 'n' && NEAR.on)) o.connect(g);                  // (re)connect: a new log, or a new host for it
+      if (mine) publish(g.gid, o.full(g));
+      if (was !== to) o.toast(g.moved ? 'Moved to nearby play' : to === 'n' ? 'Playing nearby now' : 'Playing online now',
+        g.moved ? 'The players carry on nearby in the Pocket Table app.' : to === 'n' ? 'No internet needed. Keep the devices close.' : 'Everyone in the game needs internet now.');
+      o.refresh();
+    }, 0);
+  }
+  NEAR.verOf = gid => { const g = o && o.games()[gid]; return g ? ver(g) : V0; };
+  NEAR.noAsk = gid => { const g = o && o.games()[gid]; return !!(g && g.table); };
+  NEAR.onRelog = gid => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) recs.set(gid, fresh()); };
+  NEAR.onVer = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'n', v); };     // the log on this device is newer than the page knew
+  NEAR.onLeft = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'o', v); };
+
+  // ---- once a second, for the game on screen
+  let seenGid = '', seenAt = 0;
+  const openedAt = g => { if (seenGid !== g.gid){ seenGid = g.gid; seenAt = now(); } return seenAt; };
+  let downAt = 0, downGid = '', polled = 0, hostedAt = 0, shownState = '';
+  const down = () => downAt ? now() - downAt : 0;
+  function tick(){
+    if (NEAR.on) NEAR.keep(gid => !!o.games()[gid]);
+    const g = cur();
+    if (!g || !two(g) || g.moved){ downAt = 0; return; }
+    // a switch this device had begun when the app closed
+    if (g.want && going !== g.want.ver && now() - openedAt(g) > 3000) go2(g);
+    const r = rec(g), up = NET.status === 'online' && NET.gid === g.gid;
+    if (up || downGid !== g.gid) downAt = 0;
+    if (!up && !downAt){ downAt = now(); downGid = g.gid; }
+    if (up && !o.busy(g)){
+      // moves made here that the log still doesn't have: send them again (they may have been made offline)
+      if (g.moves.length > r.ok && !NET.pending && now() - r.last > Math.min(60000, 4000 * 2 ** r.tries)){
+        r.last = now(); r.tries++;
+        publish(g.gid, o.moves(g, r.ok));
+      }
+      // moves in the log that don't join on to ours: ask for the whole game
+      if (r.stuck && now() - r.stuck > 3000 && now() - r.asked > 20000){ r.asked = now(); publish(g.gid, [o.ask(g)]); }
+    }
+    if (mode(g) === 'n' && !up){
+      // The table device is always on, so it takes over by itself when the hosting phone has gone to sleep.
+      if (g.table && !NEAR.hosting && down() > 4000 && now() - hostedAt > 30000){ hostedAt = now(); go(g, 'n'); }
+      // Perhaps the others have gone back online: the relay would have the switch.
+      if (down() > 8000 && now() - polled > 45000 && (typeof navigator === 'undefined' || navigator.onLine !== false)){ polled = now(); lookOnline(g); }
+    }
+    const s = g.gid + mode(g) + (up ? 1 : 0) + (down() > 6000 ? 1 : 0) + (g.want ? 1 : 0); if (s !== shownState){ shownState = s; o.refresh(); }
+  }
+  async function lookOnline(g){
+    const h = await NEAR.onlineHistory(g.gid); if (!h || g !== cur() || mode(g) !== 'n') return;
+    let best = null;
+    h.forEach(x => x.lines.forEach(l => { const m = /^T([0-9a-z]{5})o([0-9a-z]{6})$/.exec(l); if (m && m[1] === g.gid && m[2] > ver(g) && (!best || m[2] > best)) best = m[2]; }));
+    if (best) heard(g, 'o', best);
+  }
+
+  // Two players may tap "Rematch" at the same moment and each start a new game. The first invite in the old game's log
+  // counts: a device whose own invite came second joins the other game. take(line) gets that invite. (Only invites from
+  // just before our own: an older one was there to be seen, and this player didn't take it.)
+  async function rematch(oldGid, gid, take){
+    for (const ms of [1200, 3000]){
+      await new Promise(r => setTimeout(r, ms));
+      const g = o.games()[gid]; if (!g || g !== cur() || g.moves.length) return;
+      const inv = [];
+      for (const x of await NET.history(oldGid) || []) for (const l of x.lines) if (/^[NL][0-9a-z]{5}/.test(l) && l.slice(1, 6) !== oldGid) inv.push({l, gid: l.slice(1, 6), t: x.time});
+      const ours = inv.find(x => x.gid === gid); if (!ours) continue;
+      const first = inv.find(x => x.t > ours.t - 20 && (x.gid === gid || !o.games()[x.gid]));
+      if (first.gid !== gid && cur() === g && !g.moves.length) return take(first.l);
+    }
+  }
+
+  // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
+  function banner(bar){
+    const g = cur(); if (!g || !two(g)) return '';
+    if (g.moved) return bar('This game is being played nearby in the Pocket Table app.', 'data-sync="o"', 'Bring it back online');
+    if (g.want) return bar('Switching…', '', '');
+    if (down() < 6000) return '';
+    if (mode(g) === 'o') return NEAR.on ? bar('No connection. Are you together?', 'data-sync="n"', 'Play nearby') : '';
+    return NEAR.hosting ? bar('Nobody else is connected. Are you apart?', 'data-sync="o"', 'Play online')
+      : bar('The device that hosts this game is away.', 'data-sync="n"', 'Carry on without it') + bar('Are you apart?', 'data-sync="o"', 'Play online');
+  }
+  // For the connection sheet (in the app): where this game is played
+  function modeRow(){
+    const g = cur(); if (!NEAR.on || !g || !two(g)) return '';
+    const m = mode(g), b = (k, t) => `<button ${k === m ? '' : `data-sync="${k}"`} class="${k === m ? 'on' : ''}">${t}</button>`;
+    return `<h3>Play this game</h3><div class="seg">${b('o', 'Online')}${b('n', 'Nearby')}</div><p class="sub">Every device in the game switches with you.</p>`;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-sync]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault(); const g = cur(); if (g) go(g, b.dataset.sync);
+  }, true);
+
+  // A table device keeps its screen on while its game is open.
+  let lock = null, awake = false;
+  function stayAwake(on){
+    if (on === awake) return; awake = on;
+    if (NEAR.on) return NEAR.awake(on);
+    try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (awake) lock = l; else l.release(); }, () => {}); else if (lock) { lock.release(); lock = null; } } catch (_) {}
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && awake && !NEAR.on){ awake = false; stayAwake(true); } });
+
+  return {
+    // Hooks: games() cur() | base(g): false for a table whose moves aren't one list (Marvels' grand table)
+    // start(g) step(state, code) hash(state) undo(code): the rules, step must not change `state`
+    // moves(g, from): move lines | full(g): everything another device needs | ask(g): "send me the game" line
+    // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
+    // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
+    setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
+    line, move, go, rematch, banner, modeRow, tick, ver, mode,
+    // the game's setup changed (options learnt from the host's invite): work the states out again
+    // (and read the moves that couldn't be placed before; the game rebuilds its state after this)
+    reset(g){ const r = rec(g); r.st = null; g.exp = g.exp || {}; drain(g, r); },
+    settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,
+    // "Resend everything": everyone takes this device's copy of the game
+    force(g){ if (two(g)) go(g, mode(g)); }
+  };
+})();
+/*@@SYNC-END@@*/
+/*@@NET-END@@*/
+/*@@UI-BEGIN@@*/
+/*@@INCLUDE ai.js@@*/
+/*@@INCLUDE art.js@@*/
+/*@@INCLUDE world.js@@*/
+/*@@INCLUDE sfx.js@@*/
+/*@@INCLUDE deep.js@@*/
+/*@@INCLUDE guide.js@@*/
+/*@@INCLUDE lessons.js@@*/
+{
+/*@@INCLUDE ui1.js@@*/
+/*@@INCLUDE ui2.js@@*/
+/*@@INCLUDE ui3.js@@*/
+}
+/*@@UI-END@@*/
+</script>
+</body>
+</html>

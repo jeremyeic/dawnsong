@@ -18,15 +18,16 @@ function step(stack,code){
   return [...stack.slice(-UNDO_DEPTH),E.apply(top,code)];
 }
 function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto; for(let i=0;i<n;i++) st=step(st,G.moves[i]); return st; }
-// ---- messages: one line each, at most 20 characters, except the internet-only snapshot S
+// ---- messages: one line each, at most 20 characters, except the internet-only snapshot S. Move numbers have two base-36 digits
+// (1295 at most): the shared SYNC block reads them that way.
 const X1 = x => (x|0).toString(16), bots = G => Object.keys(G.bots||{}).sort().map(s => s+G.bots[s]).join('');
 const msgN = G => 'N'+G.gid+SET+(G.n||2)+X1(G.x)+G.hostSeat+cleanName(G.names[G.hostSeat]);          // the invite: card set, seats, expansions
 const msgC = G => bots(G) ? ['C'+G.gid+bots(G)] : [];                                                // computer players: seat and level
 const msgH = (G,name) => 'H'+G.gid+G.nonce+cleanName(name);                                          // a guest asks the host for a seat
 const msgK = (G,seat,nonce,name) => 'K'+G.gid+(seat||'-')+nonce+cleanName(name);                     // the host gives it one (- when full)
-const msgM = (G,i,chk) => 'M'+G.gid+b36(i,3)+G.moves[i]+chk;
+const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat, msgY = (G,seat) => 'Y'+G.gid+seat, msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');
-const msgR = G => 'R'+G.gid+b36(Math.min(G.moves.length,46655),3)+rand3();                           // "I have this many moves"
+const msgR = G => 'R'+G.gid+b36(Math.min(G.moves.length,1295),2)+rand3();                           // "I have this many moves"
 const msgS = G => 'S'+G.gid+SET+(G.n||2)+X1(G.x)+(G.role==='local'?'L':G.hostSeat||'A')+'|'+(bots(G)||'-')+'|'+seatsN(G.n).map(s => cleanName(G.names[s])).join('|')+'|'+G.moves.join('.');
 const readBots = (t,n) => { const o={}; if(t&&t!=='-') for(const [,s,l] of t.matchAll(/([A-G])([0-2])/g)) if(E.SEATS.indexOf(s)<n) o[s]=+l; return o; };
 function head(rest){ const m=/^([a-z])([1-7])([0-9a-f])([A-GL])/.exec(rest); if(!m) return null; const n=+m[2], x=parseInt(m[3],16); if(n>E.maxSeats(x)||m[4]!=='L'&&E.SEATS.indexOf(m[4])>=n) return null; return {set:m[1],n,x,hostSeat:m[4],newer:m[1]!==SET}; }
@@ -42,10 +43,10 @@ function parse(t){
   if(type==='C') return /^([A-G][0-2]){1,6}$/.test(rest)?{type,gid,bots:readBots(rest,7)}:null;
   if(type==='H') return (m=/^([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,nonce:m[1],name:cleanName(m[2])||'Guest'}:null;
   if(type==='K') return (m=/^([A-G-])([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,seat:m[1]==='-'?null:m[1],nonce:m[2],name:cleanName(m[3])||'Guest'}:null;
-  if(type==='M'){ const code=rest.slice(3,-1); return /^[0-9a-z]{3}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,3),36),code,chk:rest.slice(-1)}:null; }
+  if(type==='M'){ const code=rest.slice(2,-1); return /^[0-9a-z]{2}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,2),36),code,chk:rest.slice(-1)}:null; }
   if(type==='X'||type==='Y') return /^[A-G]$/.test(rest)?{type,gid,seat:rest}:null;
   if(type==='A') return /^[A-G]([0-9a-z]{8}|-)$/.test(rest)?{type,gid,seat:rest[0],id:rest[1]==='-'?null:rest.slice(1)}:null;
-  if(type==='R') return /^[0-9a-z]{6}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,3),36),nonce:rest.slice(3)}:null;
+  if(type==='R') return /^[0-9a-z]{5}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}:null;
   return null;
 }
 return {SET,MOVE,UNDO_DEPTH,step,replay,fresh,seatsN,check,shortHash,stateHash,newGid,rand3,cleanName,msgN,msgC,msgH,msgK,msgM,msgX,msgY,msgA,msgR,msgS,parse,fnv};

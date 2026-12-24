@@ -20,6 +20,7 @@ for(let x=0;x<16;x++) for(let n=1;n<=E.maxSeats(x);n++) for(let k=0;k<ROUNDS;k++
   const sc=E.seatsOf(S).map(w=>E.score(S,w).total); (sum[n]=sum[n]||[]).push(...sc);
   if(k===0){ let T=E.newGame({gid,n,x}); for(const c of codes) T=E.apply(T,c); if(JSON.stringify(T)!==JSON.stringify(S)) fail('a replay came out different',S); }
 }
+if(longest>1200) fail('a game too long for two-digit move numbers',{gid:'',n:0,x:0,v:longest});
 print(games+' games, '+moves+' moves, longest '+longest+' moves, longest code '+most);
 print('decisions seen: '+JSON.stringify(seen));
 for(const n in sum) print('  '+n+' seats: average random score '+(sum[n].reduce((a,b)=>a+b,0)/sum[n].length).toFixed(1)+', best '+Math.max(...sum[n]));

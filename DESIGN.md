@@ -104,3 +104,10 @@ same view when `budgetMs` is null. `AI.advice(view) -> [{code, why}]`, up to thr
 ## Working together
 Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.
 Don't push. Don't open the Browser pane; use Playwright from `../games-ios/.venv/bin/python` with `channel='chrome'`, headless, and look at your own pictures in `shots/`.
+
+## Painted ahead (since 2026-12-24)
+The user asked for far more detail and beauty, so the birds are no longer drawn on the device.
+- `src/paint.js` (mine) paints each bird feather by feather from `ART.SP`; it only ever runs in headless Chrome, through `tools/paint.py`.
+- `tools/paint.py` writes sheets named `birds-*.webp` in the top folder, because the app's copy step only takes files from there, and `src/sheets.js` with each bird's place in them.
+- `ART.cut(id)` gives a promise of a canvas or image: transparent background, bird facing right, `foot` [x, y] from 0 to 1.
+- The cards helper owns the `SP` table (build, colours, markings). The drawing code is mine.
