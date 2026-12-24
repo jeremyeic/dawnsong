@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Dawnsong end to end: real pages in Chrome, tests/mock_relay.py standing in for the relay. e2e.py [test names]"""
+"""Dawnsong end to end: real pages in Chrome, tests/mock_relay.py standing in for the relay. e2e.py [test names]
+LIVE=1 plays on the published site through the real relay (alerts are caught, so no device buzzes): LIVE=1 e2e.py two table undo"""
 import functools, http.server, os, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tests'))
@@ -8,14 +9,17 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
 rel = serve_relay(0); URL = f'http://127.0.0.1:{site.server_address[1]}/index.html'
-FAILS, ERRS = [], []
+LIVE = os.environ.get('LIVE') == '1'
+if LIVE: URL = 'https://jeremyeic.github.io/dawnsong/index.html'
+PACE = float(os.environ.get('PACE', '.7')); FAILS, ERRS = [], []
 def check(n, ok, d=''):
     print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}'), flush=True); ok or FAILS.append(n)
 PLAIN = os.environ.get('DS_PLAIN', '1') == '1'       # the simple view: many pages at once, so no 3D
 class Dev:
     def __init__(s, b, name, prefs='{"fast":true}'):
         s.ctx = b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, service_workers='block', reduced_motion='reduce'); s.name = name
-        s.ctx.add_init_script(f"self.__RELAY='http://127.0.0.1:{rel.server_address[1]}'; if(!localStorage.getItem('dawnsong.prefs')) localStorage.setItem('dawnsong.prefs','{prefs}');" + ("HTMLCanvasElement.prototype.getContext=(f=>function(k,...a){ return /webgl/.test(k)?null:f.call(this,k,...a); })(HTMLCanvasElement.prototype.getContext);" if PLAIN else '')); s.open()
+        if LIVE: s.ctx.route('**/alert', lambda q: q.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'}))
+        s.ctx.add_init_script(('' if LIVE else f"self.__RELAY='http://127.0.0.1:{rel.server_address[1]}'; ") + f"if(!localStorage.getItem('dawnsong.prefs')) localStorage.setItem('dawnsong.prefs','{prefs}');" + ("HTMLCanvasElement.prototype.getContext=(f=>function(k,...a){ return /webgl/.test(k)?null:f.call(this,k,...a); })(HTMLCanvasElement.prototype.getContext);" if PLAIN else '')); s.open()
     def open(s, q=''):
         s.p = s.ctx.new_page(); s.p.on('pageerror', lambda e: ERRS.append(f'{s.name}: {e}'))
         s.p.on('console', lambda m: m.type == 'error' and '404' not in m.text and 'WebGL' not in m.text and ERRS.append(f'{s.name}: {m.text}')); s.p.goto(URL + q); s.p.wait_for_timeout(200)
@@ -58,6 +62,7 @@ def play(devs, stop='false', watch=(), limit=900, seen=None):
             if time.time() >= end: check('somebody can move', False, where(*devs, *watch)); return k
             continue
         m.ev(f'X.act({PICK})')
+        if LIVE: time.sleep(PACE)                                      # the relay takes 120 messages a minute from one game
     return limit
 def pair(b):
     a, c = Dev(b, 'Ann'), Dev(b, 'Ben'); code = a.host('Ann'); c.join('Ben', code); return a, c, code, c.wait('X.G&&X.G.mySeat==="B"') and a.wait('X.G.roster.B')
