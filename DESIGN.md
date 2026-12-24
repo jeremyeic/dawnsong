@@ -59,7 +59,8 @@ Say "device", not "phone". Text is short, plain and says what to do.
 | `src/cards.js` | birds, goals and aims, as data |
 | `src/ai.js` | the computer players |
 | `src/world.js` | the 3D valley |
-| `src/art.js` | drawn birds for the cards |
+| `src/art.js` | the species table `SP` (cards helper) and the old drawn birds |
+| `src/paint.js`, `src/birds.js`, `tools/paint.py` | painted birds, main session |
 | `src/sfx.js` | bird songs, sound and music, made in code |
 | `src/guide.js`, `src/lessons.js`, `src/deep.js` | guide, lessons, explain everything |
 
@@ -78,18 +79,24 @@ e eggs, s stored food, u flocked cards}`. `E.legal(S)` lists the move codes, `E.
 flock as swarm{i,n} hunt{i,c,ok} invite{c,i,b} move{i,b} toss{c} brew roll goal{s,pts} season{s} over`.
 
 ### CARDS and ART (`src/cards.js`, `src/art.js`)
-Every card needs an entry in `ART.SP`. `ART.picture(id, habitat)` is a card's picture as SVG text, `ART.bird(id)` the bird alone, standing at 0,0.
+Every card needs an entry in `ART.SP` (cards helper). `ART.bird(id)` and `ART.picture(id, habitat)` are the old drawn birds: stand-ins until `BIRDS` has a painted one.
 Powers use only the engine's effects. A new effect is a request to the main session, not an edit.
 
 ### WORLD (`src/world.js`; THREE is r170, a global)
-The valley, on `#world`, a full-screen canvas behind the page. The page's hand and buttons cover about the bottom 40% on a phone, so frame the upper part.
-- `init(canvas, {gfx:'auto'|'low'|'high', still:bool})`, `gfx(level)`, `resize()`, `pause(bool)`
-- `sync(model, {quiet})`: show this. model = `{seat, x, season, lamp, tray:[], beds:[[bird, ...] x3], first, colour}` for the garden being looked at
-- `play(fx) -> Promise`: act out one fx, at most 1.2 s each, 3 s for `season` and `over`; `rush()` finishes at once
-- `home(ms)` the title view, `board(ms)` the whole garden, `look(b, ms)` one habitat, `bird(i, ms)` one bird close up
-- `at(kind, a, b) -> {x, y, r}` in page pixels: `('spot', b, j)`, `('bird', i)`, `('tray', k)`, for labels and touch areas
-- `pick(x, y) -> {kind, b, j, i} | null`: what is under a finger. `lift(i|null)`: a bird looks up when touched
-- Birds are 3D, built from the same descriptions as the cards (`ART.SP`), and fly in when invited, sing when woken, sit when they have eggs.
+The valley, on `#world`, a full-screen canvas behind the page. It is the board: it shows the garden being looked at, says what a finger is on, and acts out what happened. It knows no rules.
+- `init(canvas, {gfx:'auto'|'low'|'high', still:bool, onMove})`, `gfx(level)`, `resize()`, `pause(bool)`, `frame({x,y,w,h})`: the part of the page left free for it
+- `sync(model, {quiet})`: show this. model = `{seat, colour, first, x, season, lamp, beds:[[bird, ...] x3], tray:[], show:[card id|null x3], deck:number, basket:{s,b,g,f,n,h}, goals:[{state:'past'|'now'|'next'}x4], trellis:null|{cols, leaf}}`
+- `offer(list)`: what can be touched now, as `[{kind, b, j, i, k}]`. Only these glow. An empty list means nothing does.
+- Kinds, the same everywhere: `bed`(b), `spot`(b, j), `bird`(i), `food`(k = place in the tray, `h` 0|1 for one half of a two-food piece), `shake`, `wader`(k 0-2), `mist`, `stone`(k 0-3), `hive`, `leaf`(k), `lamp`
+- `pick(x, y) -> {kind, b, j, i, k, h} | null`; `at(kind, a, b) -> {x, y, r}` in page pixels, for labels, invisible buttons and tests. Something on offer wins over something that isn't when a finger is near both. Nothing on offer may have r under 22.
+- `play(fx, {from:{x,y}}) -> Promise`: act out one fx, at most 1.2 s each, 3 s for `season` and `over`; `rush()` finishes at once. `from` is where a bird leaves the page's branch. An fx without `c` is private: show a shape in the mist, never guess.
+- `home(ms)`, `board(ms)`, `look(0|1|2|'tray'|'show'|'goals'|'trellis', ms)`, `bird(i, ms)`; `drag(dx, dy)`, `zoom(k, x, y)`, `release()`
+- `touch(x, y)`: the place answers a finger (grass bends, water ripples, birds look). `lift(i|null)`: one bird looks up
+- `seen() -> [card id, ...]`: every card id it was ever handed since the page opened. Leak tests read it.
+- It builds the bending sheet for its birds itself, from `BIRDS.cut(id)`.
+### BIRDS (`src/birds.js`, main session): the painted pictures
+`BIRDS.cut(id) -> Promise<{perch, fly, wing, foot:[x,y], neck:[x,y], head:[x,y,r], size}>`: canvases or images, transparent, facing right, places from 0 to 1 of `perch`; `size` is how big the bird stands beside the others (1 = blackbird).
+`BIRDS.free(id)` lets go of one. The page's branch uses the same `perch` picture as an ordinary image. One file a bird, `bird-<id>.webp`, loaded only when that bird is in view: at most 45 KB and 1024x640 each, so all of them stay near 10 MB and those in view near 50 MB of memory.
 ### SFX (`src/sfx.js`; WebAudio, made in code)
 `init()`, `unlock()`, `play(name, {v, pan})`, `song(cardId, {v, pan, when}) -> seconds`, `music('home'|'dawn'|'day'|'late'|null)`, `on(bool)`, `musicOn(bool)`, `hold(bool)`.
 Every bird has its own song, after the real one's shape: pitch, rhythm, trill, rasp, whistle. Songs in one habitat sit in one key so a chorus is lovely.
@@ -106,11 +113,8 @@ Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, wh
 Don't push. Don't open the Browser pane; use Playwright from `../games-ios/.venv/bin/python` with `channel='chrome'`, headless, and look at your own pictures in `shots/`.
 
 ## Painted ahead (since 2026-12-24)
-The user asked for far more detail and beauty, so the birds are no longer drawn on the device.
-- `src/paint.js` (mine) paints each bird feather by feather from `ART.SP`; it only ever runs in headless Chrome, through `tools/paint.py`.
-- `tools/paint.py` writes sheets named `birds-*.webp` in the top folder, because the app's copy step only takes files from there, and `src/sheets.js` with each bird's place in them.
-- `ART.cut(id)` gives a promise of a canvas or image: transparent background, bird facing right, `foot` [x, y] from 0 to 1.
-- The cards helper owns the `SP` table (build, colours, markings). The drawing code is mine.
+The user asked for far more detail and beauty, so birds are no longer drawn on the device. `src/paint.js` paints each one feather by feather from `ART.SP`, only ever in headless
+Chrome, through `tools/paint.py`, which writes `bird-<id>.webp` in the top folder (the app's copy step only takes files from there) and their places into `src/birds.js`.
 
 ## The valley is the board (since 2026-12-24; replaces cards laid on a table)
 The user: "way more detail and beautiful" and "a lot more interactive, move away from just showing cards on a table". The rules, move codes, links and tests
@@ -124,7 +128,7 @@ ever something you open to read (the field journal).
 | Canopy, take food | Touch the feeding tree. The view glides to a stone with real seeds, berries, grubs, fish and flowers on it. Pick them up; they go into your basket. A nearly bare stone can be shaken to fill again. |
 | Meadow, lay eggs | Touch the meadow. The eggs you may lay lie in your hand; put each in a nest that has room. The nests fill up visibly. |
 | Shore, draw birds | Touch the shore. Three birds wade there; beckon one over to your branch. Or call into the mist: a shape comes nearer, and then you see who it is. |
-| Birds waking | The chorus is yours to play: sweep a finger along the habitat, or touch the birds one after another, newest to oldest, and each sings and does its work. If nobody touches they wake by themselves after a moment, so nothing ever waits on it. This is only how it is shown; the rules have already run. |
+| Birds waking | The chorus is yours to play: sweep a finger along the habitat, or touch the birds one after another, newest to oldest, and each sings and does its work. If nobody touches they wake by themselves after a moment. Sweeping only hurries what is being shown; it never holds anything up. When a power needs a choice, the chorus pauses for it and goes on after. |
 | Flock, store, hunt | Small birds gather round their bird; food is tucked into bark; the hunter leaves its perch and comes back with or without its catch. |
 | Season goals | Four standing stones with a carved sign. Touch one to read it and see how everybody stands. |
 | Other players | Their valleys are along the same river. Touch a name and the view travels there. |
@@ -137,8 +141,9 @@ Rules for this:
 - **Nothing plays for you.** Glows show what is possible; only a finger makes a move. A move still counts only when the engine accepts its code.
 - **Quick when you know the game.** Playback can always be hurried with a touch. A usual turn should take no more touches than the plain table did.
 - **The plain table stays** (what `ui2.js` draws now) as the "Simple view" setting, and by itself when a device has no 3D. It is also what the rules tests play on.
-- **Private things**: the branch and its birds are the page's own layer, never part of `WORLD`'s model, so the table device and the pass-the-device screen can't show them by mistake.
+- **Private things**: the branch and its birds are the page's own layer, never part of `WORLD`'s model. What `WORLD` is asked to act out goes through one filter in `ui1.js` (`open4`), which takes the
+  card id out of anything this screen may not know: a bird drawn from the deck, a card given up or tucked away. Tests read `WORLD.seen()` on the table device, the pass-the-device screen and other seats.
+- **Both views end in the same `act(code)`.** Tests play the valley too, by touching the places `WORLD.at()` gives.
 
-Birds are **painted puppets**: one richly painted picture on a finely divided sheet that bends, so a bird breathes, turns and lifts its head, puffs up to sing and hops; and a second
-flying picture with its wing painted apart, so it can beat. `ART.cut(id)` gives `{perch, fly, wing, foot:[x,y], neck:[x,y], head:[x,y,r], size}`, places from 0 to 1.
-Because the branch and the valley use the same puppets, a bird keeps its look from hand to nest.
+Birds are **painted puppets**: in the valley, one richly painted picture on a finely divided sheet that bends, so a bird breathes, turns and lifts its head, puffs up to sing and hops; and a
+second flying picture with its wing painted apart, so it can beat. See BIRDS above.
