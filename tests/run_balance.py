@@ -34,7 +34,7 @@ print('  turns spent: ' + ', '.join(f'{k} {100 * v / sum(T["act"]):.0f}%' for k,
 print('  by seat, first to last: ' + ', '.join(f'{v / N:+.1f} points, {100 * w / N:.0f}% wins' for v, w in zip(T['seat'], T['win'])))
 L = {k: v for k, v in T['card'].items() if v['n'] >= max(12, N // 40)}; by = collections.defaultdict(list)
 for k, v in L.items(): by[info['c'][k]['cost']].append((v['v'] / v['n'], v['r'] / v['n'], k))
-print('birds by cost, what one leaves on its card (points, eggs, stores, flock):')
+print('birds by cost, worth when played (points, stores, flock, nest room, and what its song brought):')
 for c, z in sorted(by.items()):
     m = sum(v[0] for v in z) / len(z); hi = sorted(z, reverse=True)[:4]; lo = sorted(z)[:3]
     print(f"  {c} food: average {m:.1f} over {len(z)} birds; most " + ', '.join(f"{info['c'][k]['name']} {v / m:.2f}x" for v, r, k in hi) + '; least ' + ', '.join(f"{info['c'][k]['name']} {v / m:.2f}x" for v, r, k in lo))
@@ -44,7 +44,7 @@ kinds = collections.defaultdict(lambda: [0, 0]); [(kinds[info['c'][k]['on']].__s
 print('by when they sing: ' + ', '.join(f'{k} {a / n:+.2f} ({n})' for k, (a, n) in kinds.items())); print(f"birds seen: {len(T['card'])} of {sum(1 for v in info['c'].values() if not v['x'] or v['x'] & o.x)}")
 print('aims, average points (share that gave nothing): ' + ', '.join(f"{info['a'][k]} {v['v'] / v['n']:.1f} ({100 * v['z'] / v['n']:.0f}%)" for k, v in sorted(T['aim'].items(), key=lambda q: -q[1]['v'] / q[1]['n'])))
 print('goals, average count (nobody had any, all level): ' + ', '.join(f"{info['g'][k]} {v['v'] / v['n']:.1f} ({100 * v['z'] / v['n']:.0f}%, {100 * v['r'] / v['n']:.0f}%)" for k, v in T['goal'].items()))
-if o.cards: [print(f"  {k} {info['c'][k]['name']}: {r:+.1f} over {n}, leaves {T['card'][k]['v'] / n:.1f}, cost {info['c'][k]['cost']}, points {info['c'][k]['pts']}") for r, n, k in R1]
+if o.cards: [print(f"  {k} {info['c'][k]['name']}: {r:+.1f} over {n}, worth {T['card'][k]['v'] / n:.1f}, cost {info['c'][k]['cost']}, points {info['c'][k]['pts']}") for r, n, k in R1]
 if o.lean:
     for i, name in enumerate(['canopy', 'meadow', 'shore', 'inviting']):
         q = play(max(40, o.games // 4), i)['parts']; print(f"a player who leans on {name}: {q['lean']['v'] / q['lean']['n']:.1f} against {q['rest']['v'] / q['rest']['n']:.1f}")

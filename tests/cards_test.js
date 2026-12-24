@@ -34,6 +34,7 @@ CARDS.forEach((a,i)=>{
   const pw=c.pow; if(pw===undefined) no(id,'pow missing'); if(!pw) return;
   if(!ON.includes(pw.on)) no(id,'on '+pw.on); if(!Array.isArray(pw.do)||!pw.do.length||pw.do.length>4) no(id,'do');
   pw.do.forEach(d=>{ const e=effectOk(d,pw,c); if(e) no(id,e); });
+  if(pw.do.some((d,i)=>i&&d[0]==='pay')) no(id,'gains first and pays afterwards');   // a price goes first, or somebody without the food gets the gain for nothing
   if(pw.on==='watch'){
     if(!WHEN.includes(pw.when)) no(id,'when '+pw.when); if(pw.opt) no(id,'a watcher cannot be asked');
     pw.do.forEach(d=>{ if(!(d[0]==='food'&&d[1]!=='*'||d[0]==='egg'||d[0]==='draw'||d[0]==='store'||d[0]==='swarm'&&d[1]==='deck')) no(id,'a watcher cannot '+d[0]); });
