@@ -59,13 +59,14 @@ function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=
 function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=null; }
 // A season ends with the whole garden singing, softly, over the next thing that happens
 const wakeAll = () => { const w=looking(), b=[0,1,2].sort((x,y) => V.P[w].beds[y].length-V.P[w].beds[x].length)[0], ids=V.P[w].beds[b].map(q => q.c); if(ids.length>1) try{ SX.chorus(ids,{b,v:.6}); }catch(_){} };
-let botT=0, turnSeen='';
+let botT=0, botOff=null, turnSeen='';
 function after(){                                           // things that wait until the valley is still
   if(!S||ui.home||playing||V!==S) return; SX.music(S.season>2?'late':S.season?'day':'dawn'); if(!mineNow()||S.ask.k==='turn') SX.place(null); if(G.lesson) return lessonAfter();
   if(S.over){ if(ui.overSeen!==G.gid){ ui.overSeen=G.gid; ui.over=true; renderLayer(); } return; }
   if(!bot(S.cur)){ if(!shared()||ui.open===S.cur) ui.lastMe=S.cur; const k=S.cur+S.season+S.P[S.cur].left+S.phase; if(canAct()&&S.ask.k==='turn'&&k!==turnSeen){ turnSeen=k; if(S.v) snd('turn'); } return; }
-  clearTimeout(botT); if(quiet()){ botT=setTimeout(after,900); return; } const lead=G.role==='local'||(G.oneSeat?oneHere():G.role==='host'), wait0=lead?0:isTable()?9000:5000+1500*Math.max(0,seats().indexOf(G.mySeat)); const g=G, s=S, w=S.cur;
-  botT=setTimeout(() => { if(G!==g||S!==s||ui.home) return; let c; try{ c=AI.move(AI.view(s,w),g.bots[w],null); }catch(e){ console.warn('computer player',e); } const L=E.legal(s); commit(L.includes(c)?c:simple(s,L)); },(S.ask.k==='turn'?(RM?250:600):140)*(prefs.fast?.4:1)+wait0);
+  clearTimeout(botT); if(botOff){ botOff(); botOff=null; } if(quiet()){ botT=setTimeout(after,900); return; } const lead=G.role==='local'||(G.oneSeat?oneHere():G.role==='host'), wait0=lead?0:isTable()?9000:5000+1500*Math.max(0,seats().indexOf(G.mySeat)); const g=G, s=S, w=S.cur;
+  botT=setTimeout(() => { if(G!==g||S!==s||ui.home) return; const done=c => { botOff=null; if(G!==g||S!==s||ui.home) return; const L=E.legal(s); commit(L.includes(c)?c:simple(s,L)); };
+    try{ botOff=AI.moveAsync(AI.view(s,w),g.bots[w],done); }catch(e){ console.warn('computer player',e); done(); } },(S.ask.k==='turn'?(RM?250:600):140)*(prefs.fast?.4:1)+wait0);
 }
 // a plain stand-in for when the computer player can't answer: invite the best bird it can, else do what it has least of
 function simple(s,L){ const p=s.P[s.cur], inv=L.filter(c => c[0]==='i').sort((a,b) => C[b.slice(1,3)].pts-C[a.slice(1,3)].pts); if(inv.length) return inv[0]; if(s.ask.k==='turn') return Object.values(p.food).reduce((a,b) => a+b)<3?'b0':p.hand.length<2?'b2':'b1'; return L[(s.v*7)%L.length]; }

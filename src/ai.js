@@ -246,7 +246,7 @@ const move = (V,level,budgetMs) => { if(!V.ask) return null; const L=E.legal(V);
 // The same answer as move(view, level, null), a few milliseconds at a time. Returns a function that calls it off.
 function moveAsync(V,level,onDone){
   let off=false; const L=V.ask?E.legal(V):[], say=c => setTimeout(() => { if(!off) onDone(c); },0); if(L.length<2||!level){ say(move(V,level,null)||null); return () => { off=true; }; }
-  const g=think(V,level); const go=() => { if(off) return; const t=Date.now(); let r; do r=g.next(); while(!r.done&&Date.now()-t<7); if(r.done) onDone(r.value[0].c); else setTimeout(go,0); }; setTimeout(go,0); return () => { off=true; };
+  const g=think(V,level); const go=() => { if(off) return; const t=Date.now(); let r; try{ do r=g.next(); while(!r.done&&Date.now()-t<7); }catch(e){ console.warn('computer player',e); off=true; return onDone(null); } if(r.done) onDone(r.value[0].c); else setTimeout(go,0); }; setTimeout(go,0); return () => { off=true; };
 }
 // ---- Advice: up to three good moves, each with the reason in a sentence. It only suggests.
 const FOOD = {s:'seed',b:'berry',g:'grub',f:'fish',n:'nectar',h:'honey'}, many = (n,w) => n+' '+w+(n===1?'':'s'), place = b => E.BEDS[b], the = c => 'the '+C[c].name;

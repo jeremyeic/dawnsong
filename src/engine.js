@@ -8,12 +8,13 @@ const POWER = [[1,2,2,3,3,4],[2,2,3,3,4,5],[1,2,2,3,3,4]];      // food, eggs, c
 const FACES = ['s','b','g','f','n','gs'];                        // the split face is grub or seed
 const PLACE = [[4,2,1],[5,3,1],[6,4,2],[8,5,2]], PLACE4 = [0,1,1,1];
 // Playing alone, a season goal is measured against a target instead of the others: about what a good player reaches by the end of
-// each season without trying (tests/run_ai.py --alone works these out). Never below 1. A goal without a row here asks for 1, 2, 3, 4.
+// each season without trying (tests/run_ai.py --alone works these out). A goal without a row here counts as 1, 2, 3, 4.
 const ALONE = {
   0:[2,4,5,6],1:[2,4,5,6],2:[1,2,3,4],3:[1,2,3,3],4:[1,2,3,3],5:[1,2,3,3],6:[3,5,7,10],7:[2,2,3,6],8:[1,1,2,3],9:[1,1,1,1],
   a:[1,2,3,3],b:[1,1,2,3],c:[2,4,8,13],d:[1,2,2,3],e:[1,1,2,2],f:[2,3,4,5],g:[2,3,4,4],h:[1,2,3,4],i:[2,3,2,1],j:[3,3,4,4],
   k:[2,2,3,3],l:[1,2,3,4],m:[3,6,12,21],n:[1,2,4,8],o:[2,3,5,5],p:[1,1,3,9],q:[1,1,1,1],r:[1,1,1,1],s:[2,3,4,5],t:[3,4,4,4]};
-const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s]);
+// One more than that is asked for, so first place takes some trying.
+const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s])+1;
 // points for a count of v alone: the target is first place, two thirds of it second, anything at all third
 const alone = (id,s,v) => { const t=target(id,s); return v>=t?PLACE[s][0]:v>=Math.ceil(t*2/3)?PLACE[s][1]:v>0?PLACE[s][2]:0; };
 const clone = o => JSON.parse(JSON.stringify(o));
