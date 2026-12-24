@@ -74,7 +74,16 @@ function tryOut(id,b,round){
 for(const id in C){ const c=C[id]; if(!c.pow) continue; let woke=0, did=0;
   for(let k=0;k<20&&!(woke&&did);k++) for(let b=0;b<3;b++) if(c.beds.includes('cms'[b])) try { const [a,d]=tryOut(id,b,k); woke+=a; did+=d; } catch(e){ no(id,'broke: '+e.message); k=99; }
   if(!woke) no(id,'never woke'); else if(!did) no(id,'woke and did nothing'); }
-// 4. the spread, for reading
+// 4. goals and aims that read rows, neighbours and nests, over two small gardens counted by hand from their words
+{ let k=0; const made=[], B=(sh,w,cost,pts,beds,on,e,room)=>{ const id='zz'+k++; made.push(id); C[id]={id,sh,w,cost,pts,beds,eggs:room||4,x:0,pow:on?{on,do:[['draw',1]]}:null}; return {c:id,i:900+k,e,s:0,u:0}; };
+  const garden=(beds,hand,food)=>({beds,hand,food:{s:0,b:0,g:0,f:0,n:0,h:0,...food},aims:[],left:0,goal:0}), val=(L,id,p)=>{ const g=L.find(z=>z.id===id); return (g.n||g.s)([].concat(...p.beds),p); };
+  const one=garden([[B('scrape',20,'gs',1,'c','visit',3),B('scrape',60,'g',5,'cm','visit',2),B('cup',140,'gb',2,'c','arrive',1)],[B('ledge',150,'s',4,'m',null,0),B('scrape',24,'ss',0,'ms','last',4),B('scrape',24,'f',3,'m','visit',1)],[B('ledge',90,'ff',6,'s','season',1)]],['01','05'],{s:1,h:2});
+  const two=garden([[B('hollow',30,'b',2,'c','visit',5,5)],[],[]],[],{n:3});
+  const want={g:{0:[3,1],1:[4,0],2:[2,0],6:[4,5],7:[3,5],9:[3,0],a:[3,0],b:[2,0],c:[9,5],e:[3,0],h:[2,0],i:[2,0],k:[4,1],l:[3,1],m:[6,5],r:[4,3]},
+    a:{0:[6,0],1:[9,0],2:[6,3],4:[0,0],5:[1,0],6:[0,3],8:[4,0],9:[6,0],d:[6,0],e:[8,0],f:[5,0],g:[2,2],h:[6,0],l:[4,2],q:[4,2],v:[8,0]}};
+  for(const [L,w,n] of [[GOALS,want.g,'goal'],[AIMS,want.a,'aim']]) for(const id in w) [one,two].forEach((p,i)=>{ const got=val(L,id,p); if(got!==w[id][i]) no(n+' '+id,'"'+L.find(z=>z.id===id).t+'" gives '+got+' in garden '+(i+1)+', counted by hand '+w[id][i]); });
+  made.forEach(id=>delete C[id]); }
+// 5. the spread, for reading
 const by=f=>{ const o={}; CARDS.forEach(a=>{ if(C[a[0]].x) return; for(const k of [].concat(f(C[a[0]]))) o[k]=(o[k]||0)+1; }); return JSON.stringify(o).replace(/"/g,''); };
 print(CARDS.length+' birds: '+[0,1,2,4].map(x=>'x'+x+' '+CARDS.filter(a=>(a[10]||0)===x).length).join(', ')+'; '+GOALS.length+' goals, '+AIMS.length+' aims');
 print('  base habitats '+by(c=>[...c.beds])+' nests '+by(c=>c.sh)); print('  base foods '+by(c=>[...new Set(c.cost)])+' when '+by(c=>c.pow?c.pow.on:'none'));
