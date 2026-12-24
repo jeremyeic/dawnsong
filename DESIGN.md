@@ -93,10 +93,14 @@ The valley, on `#world`, a full-screen canvas behind the page. It is the board: 
 - `home(ms)`, `board(ms)`, `look(0|1|2|'tray'|'show'|'goals'|'trellis', ms)`, `bird(i, ms)`; `drag(dx, dy)`, `zoom(k, x, y)`, `release()`
 - `touch(x, y)`: the place answers a finger (grass bends, water ripples, birds look). `lift(i|null)`: one bird looks up
 - `seen() -> [card id, ...]`: every card id it was ever handed since the page opened. Leak tests read it.
-- It builds the bending sheet for its birds itself, from `BIRDS.cut(id)`.
-### BIRDS (`src/birds.js`, main session): the painted pictures
-`BIRDS.cut(id) -> Promise<{perch, fly, wing, foot:[x,y], neck:[x,y], head:[x,y,r], size}>`: canvases or images, transparent, facing right, places from 0 to 1 of `perch`; `size` is how big the bird stands beside the others (1 = blackbird).
-`BIRDS.free(id)` lets go of one. The page's branch uses the same `perch` picture as an ordinary image. One file a bird, `bird-<id>.webp`, loaded only when that bird is in view: at most 45 KB and 1024x640 each, so all of them stay near 10 MB and those in view near 50 MB of memory.
+- `branch([{c, can, sel}]|null)`: the birds in this player's hand, on a branch across the front, drawn as its own small scene in the strip given by `frame2({x,y,w,h})`. Pick kind `hand`(k). The page only calls it when this screen may see that hand; `seen()` logs those ids too.
+### BIRDS (`src/birds.js`, main session): the painted birds, alive
+The paintings are made ahead (see "Painted ahead"); here they breathe, turn their heads, blink, peck, sing, hop and fly. Real 3D models were tried on 2026-12-24 and dropped: they looked like toys beside the paintings.
+- `BIRDS.make(id) -> bird`, at once; `bird.ready` when its picture is there. `BIRDS.make(null)`: a dark shape of no known kind. `bird.obj` is a THREE.Group, feet at 0,0,0, about 1 tall for a songbird (0.84 to 1.7). `obj.rotation.y` says where it is heading (+x at 0).
+- `bird.tick(dt)`, `look(vec3|null)`, `sing(seconds)`, `hop()`, `peck()`, `sit(bool)`, `fly(bool) -> Promise`, `free()`
+- `BIRDS.view = camera` (paintings turn to it, upright), `BIRDS.tint(colour)` for season and time of day, `BIRDS.wind(0..1)` for how hard the breeze ruffles their feathers and sways them, `BIRDS.still` for reduced motion
+- `BIRDS.picture(id, px) -> Promise<canvas>`: the standing bird by itself, for the journal and the simple view
+- They carry their own light, a low sun from the upper right, and ignore lamps. One draw call standing, three flying. One picture a bird, `bird-<id>.webp`, at most 1024x512, loaded only when that bird is in view.
 ### SFX (`src/sfx.js`; WebAudio, made in code)
 `init()`, `unlock()`, `play(name, {v, pan})`, `song(cardId, {v, pan, when}) -> seconds`, `music('home'|'dawn'|'day'|'late'|null)`, `on(bool)`, `musicOn(bool)`, `hold(bool)`.
 Every bird has its own song, after the real one's shape: pitch, rhythm, trill, rasp, whistle. Songs in one habitat sit in one key so a chorus is lovely.
@@ -114,7 +118,7 @@ Don't push. Don't open the Browser pane; use Playwright from `../games-ios/.venv
 
 ## Painted ahead (since 2026-12-24)
 The user asked for far more detail and beauty, so birds are no longer drawn on the device. `src/paint.js` paints each one feather by feather from `ART.SP`, only ever in headless
-Chrome, through `tools/paint.py`, which writes `bird-<id>.webp` in the top folder (the app's copy step only takes files from there) and their places into `src/birds.js`.
+Chrome, through `tools/paint.py`, which writes `bird-<id>.webp` in the top folder (the app's copy step only takes files from there) and their places into `src/places.js`.
 
 ## The valley is the board (since 2026-12-24; replaces cards laid on a table)
 The user: "way more detail and beautiful" and "a lot more interactive, move away from just showing cards on a table". The rules, move codes, links and tests
@@ -145,5 +149,4 @@ Rules for this:
   card id out of anything this screen may not know: a bird drawn from the deck, a card given up or tucked away. Tests read `WORLD.seen()` on the table device, the pass-the-device screen and other seats.
 - **Both views end in the same `act(code)`.** Tests play the valley too, by touching the places `WORLD.at()` gives.
 
-Birds are **painted puppets**: in the valley, one richly painted picture on a finely divided sheet that bends, so a bird breathes, turns and lifts its head, puffs up to sing and hops; and a
-second flying picture with its wing painted apart, so it can beat. See BIRDS above.
+Birds are **paintings that move**: each on a finely divided sheet that bends, with a second painting for flight and two wings on hinges. See BIRDS above.

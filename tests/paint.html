@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Painted birds</title><style>body{margin:0;background:linear-gradient(#2b4153,#7d8f8a 45%,#e7c48e 80%,#4c5a3f);font:14px system-ui;color:#fff}#a{display:grid;grid-template-columns:repeat(3,560px);gap:16px;padding:16px}canvas{width:560px;height:560px;display:block}#b{display:flex;gap:10px;padding:0 16px 16px}#b canvas{width:120px;height:120px}</style><div id="a"></div><div id="b"></div>
-<script src="../src/art.js"></script><script src="../src/paint.js"></script><script>
+<script src="../src/art.js"></script><script src="../src/birds.js"></script><script src="../src/paint.js"></script><script>
 const small=(c,n) => { const q=document.createElement('canvas'); q.width=q.height=n; const g=q.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(c,0,0,n,n); return q; };
-window.go=ids => ids.map(id => { const t=performance.now(), r=PAINT.paint(id,1280); a.append(small(r.canvas,1120)); b.append(small(r.canvas,240)); return id+' '+Math.round(performance.now()-t)+' ms'; });
+window.go=ids => ids.map(id => { const t=performance.now(); let r; for(const m of (window.modes||['perch'])){ r=PAINT.paint(id,1280,m); a.append(small(r.canvas,1120)); b.append(small(r.canvas,240)); } return id+' '+Math.round(performance.now()-t)+' ms'; });
 </script>
