@@ -3,7 +3,7 @@
 const v3=() => !!(WD&&ui.w3&&!prefs.simple);
 let offMap=new Map(), viewK='', ghost=null, handL=[];
 const okey=t => t.kind+':'+[t.b,t.j,t.i,t.k,t.h].map(v => v==null?'':v).join(','), key3=t => ({bed:'bed:'+t.b,spot:'spot:'+t.b+','+t.j,bird:'bird:'+t.i,food:'food:'+t.k+(t.h==null?'':','+t.h),wader:'wader:'+t.k,leaf:'leaf:'+t.k})[t.kind]||t.kind;
-const mineNow=() => live()&&S.ask&&looking()===S.ask.w;
+const mineNow=() => live()&&S.ask&&looking()===S.ask.w&&!gate();       // nothing answers a touch until the device has changed hands
 
 // What can be touched now, each with the move it makes
 function offersNow(){
@@ -44,7 +44,7 @@ function basketHTML(){ const w=ui.look||(isTable()?V.on:me())||V.on, a=mineNow()
 function branchList(){ const w=me(); if(!w||isTable()||gate()||!sees(w)||V.over) return null; const p=V.P[w], a=mineNow()?S.ask:null, L=a?legalNow():[], k=ui.keep; return p.hand.map((c,j) => ({c,can:!a||(a.k==='keep'?true:a.k==='turn'||a.k==='more'?L.some(x => x.startsWith('i'+c)):a.k==='hand'||a.k==='toss'?L.includes('h'+c):true),sel:a&&a.k==='keep'?!!(k&&k.m>>j&1):ui.sel===c||!!(ui.peek&&ui.peek.c===c)})); }
 // A question about the garden doesn't need the hand: the words go down into the branch's place and leave every bird free to touch
 let low=false; function setLow(){ const a=mineNow()?S.ask:null; if(!playing) low=!!a&&['lay','unlay','again','move','climb'].includes(a.k); document.body.classList.toggle('q-low',low); return low; }
-function renderValley(){ const dq=mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq); document.body.classList.toggle('k-keep',!!(mineNow()&&S.ask.k==='keep'&&!gate()));
+function renderValley(){ const dq=mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq); document.body.classList.toggle('tabled',isTable()); document.body.classList.toggle('k-keep',!!(mineNow()&&S.ask.k==='keep'&&!gate()));
   put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div><div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o); drawTags(); aimView(); fitValley(); pointOut();
 }
 let modK=''; function setModel(){ if(playing) return; const m=model(), k=JSON.stringify(m); if(k===modK) return; modK=k; WD.sync(m); }
