@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Dawnsong: all the words</title>
-<!-- Everything the guide, the lessons and "Explain everything" say, on one page.  ?part=guide|birds|powers|lessons|deep  &x=15 (expansions)  &n=3 (players)  &p=1.. (page of birds) -->
+<!-- Everything the guide, the lessons and "Explain everything" say, on one page.  ?part=guide|birds|powers|lessons|deep  &x=15 (expansions)  &n=3 (players)  &p=1.. (page of birds)  &c=05 (one bird) -->
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#33291f;--paper:#fbf4e4;--gold:#c07f1e;--line:#33291f22;--c0:#5f9a5b;--c1:#d59a55;--c2:#4f94b5;--ser:"Cormorant Garamond",Georgia,serif}
@@ -16,7 +16,8 @@ table{border-collapse:collapse;width:100%;margin:4px 0 12px}td,th{padding:6px 8p
 const q=new URLSearchParams(location.search), part=q.get('part')||'guide', x=q.has('x')?+q.get('x'):15, n=+(q.get('n')||3), m=document.getElementById('m'), esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const PARTS={
   guide(){ document.body.className='narrow'; return `<h1>How to play</h1><nav>${GUIDE.toc.map(t=>`<a href="#${t.id}">${t.title}</a>`).join('')}</nav>${GUIDE.html({x,n})}`; },
-  birds(){ const L=Object.values(C), k=24, at=+(q.get('p')||1); return `<h1>Bird pages</h1><p>${(at-1)*k+1} to ${Math.min(L.length,at*k)} of ${L.length}. For the others add &amp;p=2 to &amp;p=${Math.ceil(L.length/k)} to the address.</p><div class="grid">${L.slice((at-1)*k,at*k).map(c=>`<div class="pan"><h3>${c.name}</h3><small>${DEEP.costWords(c)} · ${c.pts} points · ${c.w} cm · ${c.eggs} eggs</small>${GUIDE.card(c.id)}</div>`).join('')}</div>`; },
+  birds(){ if(q.get('c')){ const c=C[q.get('c')]; document.body.className='narrow'; return `<h1>${c.name}</h1><p>${DEEP.costWords(c)} · ${c.pts} points · ${c.w} cm · room for ${c.eggs} eggs</p>${GUIDE.card(c.id)}`; }
+    const L=Object.values(C), k=24, at=+(q.get('p')||1); return `<h1>Bird pages</h1><p>${(at-1)*k+1} to ${Math.min(L.length,at*k)} of ${L.length}. For the others add &amp;p=2 to &amp;p=${Math.ceil(L.length/k)} to the address.</p><div class="grid">${L.slice((at-1)*k,at*k).map(c=>`<div class="pan"><h3>${c.name}</h3><small>${DEEP.costWords(c)} · ${c.pts} points · ${c.w} cm · ${c.eggs} eggs</small>${GUIDE.card(c.id)}</div>`).join('')}</div>`; },
   powers(){ return `<h1>Powers</h1><table class="pw">${Object.values(C).map(c=>{ const t=DEEP.power(c.pow); return `<tr><td>${c.name}</td><td>${esc(t)}</td><td class="${t.length>90?'long':''}">${t.length}</td></tr>`; }).join('')}</table>`; },
   lessons(){ return `<h1>Lessons</h1>${LESSONS.map(l=>`<h2>${l.title}</h2><p>${l.line}</p>${l.broken?`<p class="long">${esc(l.broken)}</p>`:''}${l.steps.map((s,i)=>`<div class="step"><b>${i+1}</b><div>${esc(s.say)}<small>points at ${esc(s.at)}${s.want?` · waits for ${esc(s.want)}`:' · waits for a tap'}${s.reply.length?` · then the other player: ${esc(s.reply.join(' '))}`:''}</small></div></div>`).join('')}`).join('')}`; },
   // the first few of every question and every happening, from random games

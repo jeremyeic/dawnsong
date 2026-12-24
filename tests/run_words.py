@@ -39,6 +39,8 @@ def shots():
             wide = pg.evaluate('document.documentElement.scrollWidth - innerWidth');
             if wide > 0: errs.append(f'{part} is {wide} px too wide')
             pg.close()
+        for name, q, to in (('guide', 'part=guide', '#g-wake'), ('bird', 'part=birds&c=0u', ''), ('lesson', 'part=lessons', '')):     # phone size, for showing
+            pg = b.new_page(viewport={'width': 393, 'height': 852}, device_scale_factor=2); pg.goto(f'{base}?{q}{to}', wait_until='networkidle'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(out, f'words-phone-{name}.png')); pg.close()
         b.close()
     print('pictures in', out, '· errors:', errs or 'none'); return 1 if errs else 0
 

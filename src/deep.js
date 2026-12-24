@@ -56,7 +56,8 @@ function clauses(pw){
     if(every&&l&&l.every){ l.t+=` and ${third(v)} ${r}`; l.base+=` and ${v} ${r}`; }
     else if((d[0]==='pay'&&l&&l.pay)||(d[0]==='food'&&l&&l.food)){ l.t+=' and '+r; l.base=l.t; }
     else if(every) out.push({t:`every player ${third(v)} ${r}`,base:`let every player ${v} ${r}`,every});
-    else if(d[0]==='move'||d[0]==='hunt') out.push({t:`this bird ${third(v)} ${r}`,base:`let this bird ${v} ${r}`,own:1});
+    else if(d[0]==='hunt'&&l&&l.hunt){ l.t+=', and again '+r; l.base+=', and again '+r; }
+    else if(d[0]==='move'||d[0]==='hunt') out.push({t:`this bird ${third(v)} ${r}`,base:`let this bird ${v} ${r}`,own:1,hunt:d[0]==='hunt'});
     else if(d[0]==='invite') out.push({t:`you may ${v} ${r}`,base:v+' '+r,own:1});        // it always leaves the choice to you
     else out.push({t:v+' '+r,base:v+' '+r,pay:d[0]==='pay',food:d[0]==='food',many:(d.m||1)>1});
   }
@@ -86,7 +87,7 @@ function example(d,pw){                                      // what it comes to
   if(pw.on==='watch') return 'if 2 other players do this before your next turn, you still get it only once.';
   const [k,u,n]=d, m=d.m||1, [t,ts]=pw.on==='visit'?[3,'visits']:pw.on==='season'?[TURNS.length,'seasons']:[0,''], after=`after ${t} ${ts}`;
   if(k==='food') return u==='*'?'take what a bird in your hand still needs.':t?`${t} ${ts} bring ${fd(u,t*n*m)}.`:`if you had ${fd(u)}, you now have ${fd(u,1+n*m)}.`;
-  if(k==='tray') return u.length>1?`with ${list([...u].map(f => fd(f)))} on the stone you choose one of them.`:`if the stone has ${fd(u,2)} you take 1. If it has none, you get nothing.`;
+  if(k==='tray') return u.length>1?`with ${list([...u].map(f => fd(f)))} on the stone you choose one of them.`:m>1?`if the stone has ${fd(u,m+1)} you take ${m}. If it has only 1, you take 1.`:`if the stone has ${fd(u,2)} you take 1. If it has none, you get nothing.`;
   if(k==='store') return `${t?after+' ':''}it holds ${fd(u,(t||1)*m)}, worth ${n_((t||1)*m,'point')}.`;
   if(k==='hunt'){ const y=bird(c => c.w<u), z=bird(c => c.w>=u); return list([y&&`${y.name} (${y.w} cm) would be caught`,z&&`${z.name} (${z.w} cm) would get away`].filter(Boolean))+'.'; }
   if(k==='swarm') return `${t?after:'after this'} its flock has ${n_((t||1)*m,'card')}, worth ${n_((t||1)*m,'point')}.`;
@@ -107,14 +108,14 @@ function note(d,pw){                                         // what a new playe
     case 'egg': return u==='me'?'If its nest is full, no egg is laid.':(mute?'It doesn’t ask. The first bird that fits gets the egg, looking from your canopy to your shore.':'You choose the bird, and its nest needs room.')+(NAMED(u)?' A bird that nests anywhere fits too.':'');
     case 'draw': return mute?'Only you see what it is.':'Each card can be a bird on show or the top one of the deck.';
     case 'store': return 'Stored food comes from the supply and stays on the bird. You can’t pay with it, but each one is worth 1 point at the end.';
-    case 'swarm': return (u==='hand'?'Choose a card you won’t miss, because it can’t be invited any more. ':'The card goes under the bird face down. ')+'Every card in a flock is worth 1 point at the end.';
-    case 'hunt': return `The deck’s top card is turned over. If that bird’s wings are under ${u} cm, it’s caught: the card joins the flock and is worth 1 point at the end. If not, it’s thrown away.`;
+    case 'swarm': return (u==='hand'?((d.m||1)>1?'Choose cards you won’t miss, because they can’t be invited any more. ':'Choose a card you won’t miss, because it can’t be invited any more. '):(d.m||1)>1?'The cards go under the bird face down. ':'The card goes under the bird face down. ')+'Every card in a flock is worth 1 point at the end.';
+    case 'hunt': { const often=(d.m||1)>1||pw.do.filter(z => z[0]==='hunt').length>1; return `${often?'Each time, the':'The'} deck’s top card is turned over. If that bird’s wings are ${often?'small enough':`under ${u} cm`}, it’s caught: the card joins the flock and is worth 1 point at the end. If not, it’s thrown away.`; }
     case 'trade': return 'You choose what to give and what to take. With no food to give, there’s no swap.';
     case 'pay': { const i=pw.do.findIndex(z => z[0]==='pay'), end=pw.do.slice(i).every(z => z[0]==='pay'); return `Only ${FOOD[u][1]} will do here: other foods and honey can’t stand in. If you have none, ${!i?'nothing happens':end?'you get the rest all the same':'it ends there'}.`; }
     case 'again': return 'Choose one with a power for each visit. A bird that wakes others can’t be chosen.';
     case 'move': return 'Its eggs, stored food and flock go with it. The other habitat has to be one it can live in, with a free place.';
     case 'invite': return 'You pay its food, and eggs if the place costs any, just as on a turn. You can also pass.';
-    case 'all': return {draw:'You get it too. The cards come from the deck.',food:'You get it too. It comes from the supply.',tray:'You get it too. Everybody takes from the same stone.',egg:'You get it too. Each player chooses one of their own birds with room.'}[d[1][0]];
+    case 'all': return {draw:'You draw too. Nobody sees what the others get.',food:'You get it too. It comes from the supply, not from the feeding stone.',tray:'You get it too. Everybody takes from the same stone.',egg:'You get it too. Each player chooses one of their own birds with room.'}[d[1][0]];
   }
   return '';
 }
@@ -236,7 +237,7 @@ const ask = S => question(S)[1], prompt = S => question(S)[0];
 // ---------- what just happened ----------
 function did(S,fx,names){
   const w=fx.w, nm=v => (names&&names[v])||'Player '+(E.SEATS.indexOf(v)+1), you=v => nm(v)==='You', I=w&&you(w), act=(v,rest) => `${nm(w)} ${I?v:third(v)} ${rest}.`;
-  const q=w&&fx.i!=null?all(S.P[w]).find(z => z.i===fx.i):null, who=`${I?'your':w?nm(w)+'’s':'the'} ${q?nameOf(q):'bird'}`, Who=cap(who), at=b => `${I?'your':'their'} ${BEDS[b]}`;
+  const q=w&&fx.i!=null?all(S.P[w]).find(z => z.i===fx.i):null, who=`${I?'your':w?nm(w)+'’s':'the'} ${q?nameOf(q):'bird'}`, Who=cap(who), at=b => `${I?'your':'their'} ${BEDS[b]}`, known=C[fx.c];      // some cards come without a name, for those who may not know it
   switch(fx.k){
     case 'keep': return act('keep',fx.n?n_(fx.n,'bird'):'no birds');
     case 'visit': return act('visit',`${at(fx.b)} for ${n_(fx.n,['food','egg','card'][fx.b])}`);
@@ -245,13 +246,13 @@ function did(S,fx,names){
     case 'pay': return act('give',fd(fx.f));
     case 'egg': return `${Who} lays ${n_(fx.n,'egg')}.`;
     case 'unlay': return act('take','1 egg off '+(q?nameOf(q):'a bird'));
-    case 'draw': return fx.c?act('take',C[fx.c].name+', a bird on show'):act('draw','a card from the deck');
+    case 'draw': return known?act('take',C[fx.c].name+', a bird on show'):act('draw','a card from the deck');
     case 'store': return `${Who} stores ${fd(fx.f)}.`;
     case 'swarm': return `${n_(fx.n,'card joins','cards join')} the flock of ${who}.`;
-    case 'hunt': return fx.ok?`${Who} catches ${C[fx.c].name}, ${C[fx.c].w} cm.`:`${Who} misses. ${C[fx.c].name}, ${C[fx.c].w} cm, is too big.`;
-    case 'invite': return act('invite',`${C[fx.c].name} to ${at(fx.b)}`);
+    case 'hunt': return !known?(fx.ok?`${Who} makes a catch.`:`${Who} misses. The bird is too big.`):fx.ok?`${Who} catches ${C[fx.c].name}, ${C[fx.c].w} cm.`:`${Who} misses. ${C[fx.c].name}, ${C[fx.c].w} cm, is too big.`;
+    case 'invite': return act('invite',`${known?known.name:'a bird'} to ${at(fx.b)}`);
     case 'move': return `${Who} moves to ${at(fx.b)}.`;
-    case 'toss': return act('throw',`away ${I&&fx.c?C[fx.c].name:'a card'}`);                  // only its owner knows which one it was
+    case 'toss': return act('throw',`away ${I&&known?known.name:'a card'}`);                  // only its owner knows which one it was
     case 'brew': return act('brew','1 honey from nectar and a berry');
     case 'roll': return 'The feeding stone is filled again.';
     case 'climb': return act('climb','to a leaf'+({e:' with 1 egg to lay',d:' with 1 card to draw','':' with no gift'}[fx.g]||` with ${fd(fx.g)}`));

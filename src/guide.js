@@ -11,7 +11,10 @@ const fd = (f,n=1) => n+' '+FOOD[f][n===1?0:1], ORD = ['first','second','third',
 const game = (n,x) => E.newGame({gid:'guide',n,x}), START = game(2,0), HAND = START.P.A.hand.length, FED = sum(FOODS.map(f => START.P.A.food[f]));
 const birds = () => CARDS.map(a => C[a[0]]), pick = (...tests) => { for(const t of tests){ const c=birds().find(t); if(c) return c; } return birds()[0]; }, named = s => c => c.name===s;
 // what the fourth place is worth isn't exported, so ask the engine: four players with 4, 3, 2 and 1 birds in the canopy
-const FOURTH = E.PLACE4||(() => { try{ return PLACE.map((_,s) => { const S=game(4,X.LONG); Object.assign(S,{phase:'turn',season:s,goals:['0','0','0','0'],todo:[{k:'tally'}],ask:{k:'yes',w:'A',L:[]}}); 'ABCD'.split('').forEach((w,i) => { S.P[w].beds[0]=Array.from({length:4-i},(_,j) => ({c:CARDS[0][0],i:900+i*9+j,e:0,s:0,u:0})); }); return E.apply(S,'n').won[0].pts.D; }); }catch(e){ return null; } })();
+const FOURTH = E.PLACE4||(() => { try{ const row=(id,k,i=0) => Array.from({length:k},(_,j) => ({c:id,i:900+i*9+j,e:0,s:0,u:0}));
+  // any goal and bird will do, as long as each bird more counts 1 more
+  let who=null; for(const z of GOALS){ const a=CARDS.find(a => [0,1,2,3,4].every(k => { const L=row(a[0],k), P=game(2,0).P.A; return z.n(L,{...P,hand:[],beds:[L,[],[]]})===k; })); if(a){ who=[z.id,a[0]]; break; } }
+  return PLACE.map((_,s) => { const S=game(4,X.LONG); Object.assign(S,{phase:'turn',season:s,goals:PLACE.map(() => who[0]),todo:[{k:'tally'}],ask:{k:'yes',w:'A',L:[]}}); 'ABCD'.split('').forEach((w,i) => { S.P[w].beds[0]=row(who[1],4-i,i); }); return E.apply(S,'n').won[0].pts.D; }); }catch(e){ return null; } })();
 
 // ---------- pieces ----------
 const p = (...s) => s.filter(Boolean).map(x => `<p>${x}</p>`).join(''), ul = (...s) => `<ul>${s.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, ex = t => `<div class="ex"><b>Example</b> ${t}</div>`;
@@ -21,8 +24,8 @@ const live = c => c.beds.length===3?'in any habitat':list([...c.beds].map(k => (
 
 // ---------- the sections: [id, title, body({x,n})] ----------
 const SECTIONS = [
-['aim','What you’re trying to do',() => p(
-  `You look after a garden in a hidden valley, and birds move in one by one. Whoever has the most points when the last season ends wins.`,
+['aim','What you’re trying to do',(x,n) => p(
+  `You look after a garden in a hidden valley, and birds move in one by one. ${n===1?'You play alone, for the best score you can get by the end of the last season.':'Whoever has the most points when the last season ends wins.'}`,
   `Points come mostly from the birds themselves, and also from eggs, stored food, flocks, season goals and a secret aim.`,
   `The fun part: every bird makes its habitat better, and many wake up and do something each time you visit it. A small garden brings a little. A full one sings.`)],
 
@@ -44,9 +47,9 @@ const SECTIONS = [
   `Keep as many birds as you like, but <b>each one you keep costs you 1 food</b>. The food you have left has to pay for them. Then choose 1 aim. Nobody else sees it.`)
   +ex(`You keep 2 birds and give up 2 foods. That leaves you ${FED-2} foods to pay for them.`)],
 
-['turn','A turn',() => p(`On your turn you do <b>1 of 4 things</b>:`)+ul(
+['turn','A turn',(x,n) => p(`On your turn you do <b>1 of 4 things</b>:`)+ul(
   `<b>Invite</b> a bird from your hand into your garden.`,`<b>Visit the canopy</b> to take food.`,`<b>Visit the meadow</b> to lay eggs.`,`<b>Visit the shore</b> to draw cards.`)
-  +p(`Then the next player has a turn. When a turn ends, empty places among the 3 birds on show are filled from the deck.`)],
+  +p(`${n===1?'':'Then the next player has a turn. '}When a turn ends, empty places among the 3 birds on show are filled from the deck.`)],
 
 ['invite','Inviting a bird',() => { const c=pick(named('Blackbird'),c => c.cost.length===2&&c.beds.length>1), at=[...c.beds].map(z => 'cms'.indexOf(z)), up=b => [2,3,1,4].find(k => EGGCOST[k]&&POWER[b][k+1]>POWER[b][k]), b=at.find(b => up(b)===2)||at[0]||0, k=up(b), what=[['food','foods'],['egg','eggs'],['card','cards']][b]; return p(
   `Choose a card from your hand and a habitat it can live in. It takes the next free place there. You pay the food on the card, and <b>later places also cost eggs</b>, which you take off any of your birds.`)
@@ -90,9 +93,9 @@ const SECTIONS = [
   +ex(`${h.name} catches birds with wings under ${u} cm. If the card is ${y.name}, ${y.w} cm, it’s caught. ${z.name}, ${z.w} cm, gets away.`)
   +p(`If a card says “you may”, you’re asked first, and you can say no. When it couldn’t do anything, you aren’t asked.`); }],
 
-['seasons','The four seasons',() => p(`The game lasts ${TURNS.length} seasons, and each one is shorter than the last:`)+table(['Season',...TURNS.map((_,i) => i+1)],[['Turns each',...TURNS]])
-  +p(`That makes ${sum(TURNS)} turns for each player. When everybody has had their turns, a season ends like this:`)+ul(
-  `Birds with a power for each season wake. After season ${TURNS.length}, those with a power for the end wake too.`,`The season goal is counted.`,`The 3 birds on show leave, and 3 new ones take their place.`,`The next player goes first in the new season.`)],
+['seasons','The four seasons',(x,n) => p(`The game lasts ${TURNS.length} seasons, and each one is shorter than the last:`)+table(['Season',...TURNS.map((_,i) => i+1)],[['Turns each',...TURNS]])
+  +p(n===1?`That makes ${sum(TURNS)} turns in all. When your turns are used up, a season ends like this:`:`That makes ${sum(TURNS)} turns for each player. When everybody has had their turns, a season ends like this:`)+ul(
+  `Birds with a power for each season wake. After season ${TURNS.length}, those with a power for the end wake too.`,`The season goal is counted.`,`The 3 birds on show leave, and 3 new ones take their place.`,n>1&&`The next player goes first in the new season.`)],
 
 ['goals','Season goals and your aim',x => { const four=!!(x&X.LONG)&&FOURTH, w=PLACE[0]; return p(
   `Each season has its own goal, and you can see all ${PLACE.length} from the start. When a season ends, everybody counts what it asks for, such as “${GOALS[0].t.toLowerCase()}”. The more you have, the more points you get:`)
@@ -118,7 +121,7 @@ const SECTIONS = [
   `<b>Build where you need it.</b> Always short of food? Put the next bird in the canopy.`,
   `<b>Birds that wake on visits come early, birds with many points later.</b> In season 1 a power has ${sum(TURNS)} turns to work for you. In season ${TURNS.length} it has ${TURNS[TURNS.length-1]}.`,
   `<b>Keep some eggs ready.</b> Without any, you can’t go past the first place in a habitat.`,
-  `<b>Look at the season goal before you invite.</b> A bird that can live in 2 habitats may count in only 1 of them.`,
+  `<b>Look at the season goal before you invite.</b> If two birds cost about the same, take the one that counts.`,
   `<b>Big nests matter.</b> ${nest.name} has room for ${nest.eggs} eggs, and that’s ${nest.eggs} points you can lay later.`,
   `<b>At the very end, lay eggs.</b> In your last few turns the meadow is often the surest way to more points: with 3 birds there, it’s ${POWER[1][3]} points a visit.`,
   `<b>Don’t hold on to too many cards.</b> A bird in your hand is worth nothing when the game ends.`); }],
@@ -318,7 +321,7 @@ const FACTS = {
   'Burrowing Owl':'It nests underground, often in a hole that a prairie dog has dug. You can see it by day, running about on its long legs.',
   'Andean Condor':'It can glide for hours on rising air with hardly a wingbeat. It can live for more than 50 years.',
   'King Vulture':'Its bare head is orange, yellow and purple. At a meal, the smaller vultures usually make way for it.',
-  'Harpy Eagle':'Its back claws can be as long as a bear’s. It catches monkeys and sloths in the treetops.',
+  'Harpy Eagle':'It’s one of the largest and strongest eagles in the world. It catches monkeys and sloths in the treetops.',
   'Secretarybird':'It hunts on foot, walking for kilometres through the grass. It kills snakes by stamping on them with its long legs.',
   'Grey Crowned Crane':'It loves to dance at any time of year. It can also perch in trees, which most other cranes can’t.',
   'Shoebill':'It stands still in the swamp for hours, then falls on a fish with its massive bill. It says hello by clattering that bill.',
@@ -330,7 +333,7 @@ const FACTS = {
   'Hamerkop':'It builds a huge nest of sticks with a roof. It’s so strong that a person could stand on it.',
   'Grey Parrot':'It’s a brilliant mimic. Some have learned to use words for colours, shapes and numbers.',
   'Livingstone’s Turaco':'The red in its wings and the green of its body come from colours that hardly any other bird can make.',
-  'Yellow-billed Oxpecker':'It rides on buffaloes and giraffes and picks ticks from their skin. If it hisses, something dangerous may be near.',
+  'Yellow-billed Oxpecker':'It rides on buffaloes and giraffes and picks ticks from their skin. Its sharp claws give it a good grip.',
   'Marabou':'It eats almost anything, and often joins the vultures at a meal. From behind it seems to be wearing a black cloak.',
   'Indian Peafowl':'The long feathers he fans out aren’t his tail, they grow just above it. Every year he drops them and grows new ones.',
   'Himalayan Monal':'It digs for roots and insects with its strong bill, even through snow. It’s the national bird of Nepal.',
