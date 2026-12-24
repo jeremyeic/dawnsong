@@ -7,6 +7,12 @@ const TURNS = [8,7,6,5], ROOM = 5, EGGCOST = [0,1,1,2,3];
 const POWER = [[1,2,2,3,3,4],[2,2,3,3,4,5],[1,2,2,3,3,4]];      // food, eggs, cards: by how many birds live in the habitat
 const FACES = ['s','b','g','f','n','gs'];                        // the split face is grub or seed
 const PLACE = [[4,2,1],[5,3,1],[6,4,2],[8,5,2]], PLACE4 = [0,1,1,1];
+// Playing alone, a season goal is measured against a target instead of the others: about what a good player reaches by the end of
+// each season without trying (tests/run_ai.py --alone works these out). Never below 1. A goal without a row here asks for 1, 2, 3, 4.
+const ALONE = {};
+const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s]);
+// points for a count of v alone: the target is first place, two thirds of it second, anything at all third
+const alone = (id,s,v) => { const t=target(id,s); return v>=t?PLACE[s][0]:v>=Math.ceil(t*2/3)?PLACE[s][1]:v>0?PLACE[s][2]:0; };
 const clone = o => JSON.parse(JSON.stringify(o));
 const maxSeats = x => x & X.LONG ? 7 : 5;
 function rnd(S){ let t=(S.rng=(S.rng+0x6D2B79F5)|0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
@@ -89,7 +95,7 @@ function watch(S,by,when){                                  // birds that look o
 function lay(S,w,q,n){ const k=Math.min(n,room(q)); if(k>0){ q.e+=k; say(S,w,'egg',{i:q.i,n:k}); } return k; }
 function effect(S,t){
   const p=S.P[t.w], [q,b]=find(p,t.i), [k,u,n]=t.d;
-  if(k==='food'){ if(u==='*') return push(S,[{k:'ask',a:{k:'food',w:t.w}}]); p.food[u]+=n; say(S,t.w,'food',{f:u,n}); }
+  if(k==='food'){ if(u==='*') return push(S,Array.from({length:n||1},() => ({k:'ask',a:{k:'food',w:t.w}}))); p.food[u]+=n; say(S,t.w,'food',{f:u,n}); }
   else if(k==='tray'){ if(!S.tray.length) roll(S); if(S.tray.some(d => [...d].some(f => u.includes(f)))) push(S,[{k:'ask',a:{k:'tray',w:t.w,fs:u}}]); }
   else if(k==='egg'){
     if(u==='me'){ if(q) lay(S,t.w,q,n); }
@@ -128,7 +134,7 @@ function endTurn(S){
 function begin(S,w){ S.on=w; all(S.P[w]).forEach(q => { delete q.z; }); S.todo.push({k:'end'},{k:'ask',a:{k:'turn',w}}); }
 function tally(S){                                          // the season's goal: tied players share a place, and the places below it are used up
   const g=GOALS.find(z => z.id===S.goals[S.season]), L=seatsOf(S).map(w => [w,g.n(all(S.P[w]),S.P[w])]), pts={};
-  for(const [w,v] of L){ const r=L.filter(z => z[1]>v).length; pts[w]=v?(r<3?PLACE[S.season][r]:r===3&&S.x&X.LONG?PLACE4[S.season]:0):0; S.P[w].goal+=pts[w]; }
+  for(const [w,v] of L){ const r=L.filter(z => z[1]>v).length; pts[w]=S.n<2?alone(g.id,S.season,v):v?(r<3?PLACE[S.season][r]:r===3&&S.x&X.LONG?PLACE4[S.season]:0):0; S.P[w].goal+=pts[w]; }
   S.won.push({g:g.id,n:Object.fromEntries(L),pts}); say(S,null,'goal',{s:S.season,pts});
   if(S.x&X.HIVE) for(const w of seatsOf(S)) S.P[w].food.h=Math.min(2,S.P[w].food.h);
   if(S.season===3){ S.phase='over'; S.cur=null; const sc=seatsOf(S).map(w => [w,score(S,w).total,FOODS.reduce((t,f) => t+S.P[w].food[f],S.P[w].food.h)]), m=Math.max(...sc.map(z => z[1])), T=sc.filter(z => z[1]===m), f=Math.max(...T.map(z => z[2])); S.over={win:T.filter(z => z[2]===f).map(z => z[0])}; say(S,null,'over',{}); return; }
@@ -186,5 +192,5 @@ function score(S,w){
   if(S.phase!=='setup') o.aims=p.aims.reduce((t,id) => t+AIMS.find(z => z.id===id).s(L,p),0);
   o.total=o.birds+o.aims+o.goals+o.eggs+o.stored+o.swarm+o.trellis; return o;
 }
-return {SEATS,FOODS,BEDS,X,TURNS,ROOM,EGGCOST,POWER,FACES,PLACE,maxSeats,seatsOf,after,all,room,clone,rnd,seedOf,newGame,legal,apply,pays,packPay,openPay,canInvite,near,climbs,longest,score,eggsOf};
+return {SEATS,FOODS,BEDS,X,TURNS,ROOM,EGGCOST,POWER,FACES,PLACE,PLACE4,target,alone,maxSeats,seatsOf,after,all,room,clone,rnd,seedOf,newGame,legal,apply,pays,packPay,openPay,canInvite,near,climbs,longest,score,eggsOf};
 })();

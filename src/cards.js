@@ -280,7 +280,7 @@ const AIMS = [
   {id:'o',name:'First light',t:'4 points for each bird that sings when it arrives',s:L => 4*many(c => c.pow && c.pow.on === 'arrive')(L)},
   {id:'p',name:'Watchers',t:'4 points for each bird that sings on another turn or as a season ends',s:L => 4*many(c => c.pow && ['watch','season','last'].includes(c.pow.on))(L)},
   {id:'q',name:'Middle way',t:'2 points for each bird with a wingspan from 40 cm to a metre',s:L => 2*many(c => c.w >= 40 && c.w <= 100)(L)},
-  {id:'r',name:'Three beds made',t:'5 points if every habitat holds two birds or more, 10 if three',s:(L,p) => [0,0,5,10,10,10][Math.min(...p.beds.map(b => b.length))]},
+  {id:'r',name:'Three good homes',t:'5 points if every habitat holds two birds or more, 10 if three',s:(L,p) => [0,0,5,10,10,10][Math.min(...p.beds.map(b => b.length))]},
   {id:'s',name:'Night shift',t:'3 points for each Lamplight bird',s:L => 3*many(c => c.x === 1)(L),x:1}, {id:'t',name:'Keen eyes',t:'3 points for each bird that hunts',s:L => 3*many(c => c.pow && c.pow.do.some(d => d[0] === 'hunt'))(L),x:1},
   {id:'u',name:'Sweet tooth',t:'3 points for each bird that drinks nectar',s:L => 3*eats('n')(L),x:2}, {id:'v',name:'Honeycomb',t:'4 points for each jar of honey you still have, up to 8',s:(L,p) => Math.min(8,4*p.food.h),x:2},
   {id:'w',name:'Climbing frame',t:'3 points for each Trellis bird',s:L => 3*many(c => c.x === 4)(L),x:4}, {id:'x',name:'Every branch',t:'3 points for each different kind of nest in your garden',s:L => 3*kinds(c => c.sh)(L),x:4},

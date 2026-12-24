@@ -126,7 +126,8 @@ function features(S,w,R,T){
   let rm=0, eg=0;
   for(let b=0;b<3;b++){ const bed=p.beds[b]; f[12+b]=POWER[b][bed.length]; for(let j=0;j<bed.length;j++){ const q=bed[j], pw=C[q.c].pow; rm+=E.room(q); eg+=q.e; if(!pw) continue; const v=song(q.c,T,q); if(pw.on==='visit'){ f[15+b]+=v; if(S.lamp===b&&j===bed.length-1) f[31]+=v; } else if(pw.on==='watch') f[22]+=v*Math.min(3,S.n-1); else if(pw.on==='season') f[23]+=v*(4-S.season); else if(pw.on==='last') f[24]+=v; } }
   f[18]=Math.min(rm,4); f[19]=Math.min(rm,12); f[20]=Math.min(eg,3); f[21]=eg;
-  for(let s=S.season;s<4;s++){ if(!R[s]) continue; const v=goalOf(S.goals[s]).n(L,p); let up=0, top=0; for(const o of R[s]){ if(o>v) up++; if(o>top) top=o; } const pl=E.PLACE[s]; if(s===S.season){ f[25]=v&&up<3?pl[up]:0; f[26]=Math.max(-3,Math.min(3,v-top)); } else f[27]+=Math.max(-2,Math.min(2,(v-top)*.5))*pl[0]/6; }
+  for(let s=S.season;s<4;s++){ if(!R[s]) continue; const v=goalOf(S.goals[s]).n(L,p); let up=0, top=0; for(const o of R[s]){ if(o>v) up++; if(o>top) top=o; } const pl=E.PLACE[s]; if(S.n<2){ const id=S.goals[s], g=E.target(id,s); if(s===S.season){ f[25]=E.alone(id,s,v); f[26]=Math.max(-3,Math.min(3,v-g)); } else f[27]+=Math.max(-2,Math.min(2,(v-g)*.5))*pl[0]/6; }
+    else if(s===S.season){ f[25]=v&&up<3?pl[up]:0; f[26]=Math.max(-3,Math.min(3,v-top)); } else f[27]+=Math.max(-2,Math.min(2,(v-top)*.5))*pl[0]/6; }
   const sc=E.score(S,w); f[28]=sc.aims; f[29]=sc.trellis; if(S.trellis){ let k=0; const TR=S.trellis; for(let i=0;i<TR.leaf.length;i++) if(!TR.leaf[i].w&&E.near(TR,i).some(j => TR.leaf[j].w===w)) k++; f[30]=Math.min(k,6); }
   f[32]=L.length; return sc.total;
 }

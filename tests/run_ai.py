@@ -3,12 +3,13 @@
 
   python3 tests/run_ai.py                 everything: whole games on every mix, matches between levels, scores, times
   python3 tests/run_ai.py --quick         whole games only (legal, no peeking, the same every time)
+  python3 tests/run_ai.py --alone         one player on every mix, 30 games each: do all end, and which targets should the season goals have (E.target)?
   python3 tests/run_ai.py --only 2v1 --seats 4 --games 60     one match: one player of level 2 among level 1, each deal from every seat
 """
 import argparse, collections, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc'
-ap = argparse.ArgumentParser(); ap.add_argument('--quick', action='store_true'); ap.add_argument('--only'); ap.add_argument('--seats', type=int, default=0); ap.add_argument('--games', type=int, default=0, help='deals in a match; each is played once from every seat')
+ap = argparse.ArgumentParser(); ap.add_argument('--quick', action='store_true'); ap.add_argument('--alone', action='store_true'); ap.add_argument('--only'); ap.add_argument('--seats', type=int, default=0); ap.add_argument('--games', type=int, default=0, help='deals in a match; each is played once from every seat')
 ap.add_argument('--rounds', type=int, default=1, help='whole games for each seat count and mix'); ap.add_argument('--from', dest='frm', type=int, default=0); ap.add_argument('--mix', help='expansion mixes, such as 0,15'); ap.add_argument('--jobs', type=int, default=3); ap.add_argument('--ai', help='another ai.js to test'); opt = ap.parse_args()
 rd = lambda *p: open(os.path.join(R, *p), encoding='utf-8').read()
 code = '\n'.join([rd('src', 'cards.js'), rd('src', 'engine.js'), open(opt.ai, encoding='utf-8').read() if opt.ai else rd('src', 'ai.js')]); test = rd('tests', 'ai_test.js'); pool = ThreadPoolExecutor(min(3, opt.jobs)); bad = 0
@@ -37,7 +38,17 @@ def match(a, b, seats, deals):
     size = max(1, min(4, deals // 6)); n = first = places = 0; pts = [0, 0]; k = [0, 0]
     for o in gather([dict(part='match', a=a, b=b, seats=seats, xs=xs, n=min(size, deals - i), **{'from': opt.frm + i}) for i in range(0, deals, size)]): n += o['games']; first += o['first']; places += o['places']; pts[0] += o['pts']['a']; pts[1] += o['pts']['b']; k[0] += o['na']; k[1] += o['nb']
     r = first / max(1, n); se = (r * (1 - r) / max(1, n)) ** .5; print(f"  one level {a} among level {b}, {seats} seats: wins {100 * r:.0f}% +-{100 * se:.0f} (even would be {100 / seats:.0f}%), average place {places / max(1, n):.2f}, points {pts[0] / max(1, k[0]):.1f} and {pts[1] / max(1, k[1]):.1f}, {n} games", flush=True); return r, se
-if opt.only: a, b = map(int, opt.only.split('v')); match(a, b, opt.seats or 2, opt.games or 60)
+def alone(n, lv=2):
+    idle = collections.defaultdict(lambda: [[], [], [], []]); pts = []; place = [0] * 4; games = moves = 0; gp = 0; size = 5
+    for o in gather([dict(part='alone', a=lv, x=x, n=min(size, n - i), **{'from': opt.frm + i}) for x in xs for i in range(0, n, size)]):
+        games += o['games']; moves += o['moves']; pts += o['pts']; gp += o['goalPts']; place = [a + b for a, b in zip(place, o['place'])]
+        for g, L in o['idle'].items(): [idle[g][s].extend(v) for s, v in enumerate(L)]
+    print(f"alone: {games} of {n * len(xs)} games ended on {len(xs)} mixes, {moves} moves; level {lv} scores {sum(pts) / len(pts):.1f} ({min(pts)} to {max(pts)}), {gp / games:.1f} from goals; first, second, third place and nothing: {' '.join(f'{100 * p / sum(place):.0f}%' for p in place)}")
+    print('  what a goal reaches when it is not on the table (average for each season, rounded: the target):')
+    for g in sorted(idle): m = [sum(L) / len(L) for L in idle[g]]; print(f"  '{g}':[{','.join(str(max(1, int(v + .5))) for v in m)}],   // " + ' '.join(f'{v:.2f}' for v in m) + f'  ({len(idle[g][0])} games)')
+    return games == n * len(xs)
+if opt.alone: bad += not alone(opt.games or 30)
+elif opt.only: a, b = map(int, opt.only.split('v')); match(a, b, opt.seats or 2, opt.games or 60)
 else:
     whole()
     if not opt.quick:
