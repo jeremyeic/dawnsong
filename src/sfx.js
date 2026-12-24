@@ -413,7 +413,8 @@ const SFX = (() => {
       return;
     }
     const N = Math.min(o.length - i0, Math.max(32, Math.floor(n.d * r))), Y = n.y, top = Math.pow(2, Math.max(...Y.map(p => p[1]))), tab = V.only ? null : table(V, top, r);
-    const A = Math.min(V.a, n.d * .42) * r, R = Math.min(V.r, n.d * .5) * r, B = 16, br = V.n || 0, F = V.F ? V.F.map(f => { const g = Math.tan(Math.PI * Math.min(f, r * .45) / r), k = 1 / 4.5, a = 1 / (1 + g * (g + k)); return [g, k, a, 0, 0]; }) : null, share = F ? [1, .75, .45, .3] : null;
+    const A = Math.min(V.a, n.d * .42) * r, R = Math.min(V.r, n.d * .5) * r, B = 16, br = V.n || 0, F = !!V.F, form = i => { const f = F ? V.F[i] : 0; if (!f) return [0, 0, 0]; const g = Math.tan(Math.PI * Math.min(f, r * .45) / r); return [g, 1 / (1 + g * (g + 1 / 4.5)), [1.6, 1.2, .72][i]]; }, [g1, a1, w1] = form(0), [g2, a2, w2] = form(1), [g3, a3, w3] = form(2);      // up to three formants, written out one by one below: phones run this much faster
+    let p1 = 0, q1 = 0, p2 = 0, q2 = 0, p3 = 0, q3 = 0;
     let belly = V.am ? .15 : n.d < .3 ? .45 : .25, ph = rand(), inc = 0, g = 0, k = 0, jt = 0, jv = 0, jc = 0, wob = 0, b1 = 0, b2 = 0, bg = 0, ba = 0; const bk = 1 / (V.q || 2.5), aph = V.am ? rand() * .04 : 0;
     for (let i = 0; i < N; i += B){
       const m = Math.min(B, N - i), e = i + m, x = e / N, t = e / r; while (k < Y.length - 2 && Y[k + 1][0] < x) k++;
@@ -431,7 +432,7 @@ const SFX = (() => {
         inc += di; g += dg; let s = 0;
         if (tab){ ph += inc; if (ph >= 1) ph -= 1; const q = ph * T2, u = q | 0; s = tab[u] + (tab[u + 1] - tab[u]) * (q - u); }
         if (br){ z = Math.imul(z, 1664525) + 1013904223 | 0; const v3 = z / 1431655765 - b2, v1 = ba * (b1 + bg * v3), v2 = b2 + bg * v1; b1 = 2 * v1 - b1; b2 = 2 * v2 - b2; s += v1 * bk * br * 2.6; }
-        if (F){ let w = s * .12; for (let h = 0; h < F.length; h++){ const q = F[h], v3 = s - q[4], v1 = q[2] * (q[3] + q[0] * v3), v2 = q[4] + q[0] * v1; q[3] = 2 * v1 - q[3]; q[4] = 2 * v2 - q[4]; w += v1 * q[1] * share[h] * 1.6; } s = w; }
+        if (F){ const x1 = a1 * (p1 + g1 * (s - q1)), y1 = q1 + g1 * x1, x2 = a2 * (p2 + g2 * (s - q2)), y2 = q2 + g2 * x2, x3 = a3 * (p3 + g3 * (s - q3)), y3 = q3 + g3 * x3; p1 = 2 * x1 - p1; q1 = 2 * y1 - q1; p2 = 2 * x2 - p2; q2 = 2 * y2 - q2; p3 = 2 * x3 - p3; q3 = 2 * y3 - q3; s = s * .12 + (x1 * w1 + x2 * w2 + x3 * w3) / 4.5; }
         o[j] += s * g;
       }
     }
