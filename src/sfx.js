@@ -12,7 +12,7 @@
 // SFX.place(0|1|2|null)          which habitat is looked at: colours the music, the air and the room the birds sing in
 // SFX.on(bool)                   effects and songs.  SFX.musicOn(bool)   music and air.  Off is silent at once
 // SFX.hold(bool)                 silent at once and lets go of the audio session (play by sound uses the microphone)
-// SFX.names, SFX.moods, SFX.has(cardId) -> written by hand or not, SFX.plan(cardId, {b, seed}) -> {len, notes}, SFX.stats()
+// SFX.names, SFX.moods, SFX.has(cardId) -> written by hand or not, SFX.plan(cardId, {b, seed, own: false for the worked-out one}) -> {len, notes}, SFX.kin(cardId), SFX.stats()
 // SFX.render(what, seconds, {seed, b, v, raw}) -> Promise<Float32Array>   for tests: 'egg', 'song:0k', 'chorus:02,06,0n', 'music:day',
 //                                'air:2', or several, 'egg+song:02@.5+music:day' (@ = starts at). It carries .L, .R and .peak
 // Nothing here throws, and nothing is created before the first unlock.
@@ -308,21 +308,24 @@ const SFX = (() => {
 
   // A bird without a line of its own gets one worked out from its name, size and id. f is a likely pitch in kHz for its size
   const KIN = [
-    [/\bowl|owlet/i, (k, p) => p([`hoo ${k(.42)}:.12*4~1/.24`, `hoo ${k(.4)}>${k(.44)}=3>${k(.4)}:.4 _.25 ${k(.42)}:.12 _.08 a11,.35 ${k(.42)}=4>${k(.38)}:.5`, `hoo ${k(.55)}>${k(.62)}=2>${k(.5)}:.2 _.2 ${k(.55)}>${k(.6)}=2>${k(.48)}:.3`])],
+    [/\bowl\b|owlet|frogmouth|potoo/i, (k, p) => p([`hoo ${k(.42)}:.12*4~1/.24`, `hoo ${k(.4)}>${k(.44)}=3>${k(.4)}:.4 _.25 ${k(.42)}:.12 _.08 a11,.35 ${k(.42)}=4>${k(.38)}:.5`, `hoo ${k(.55)}>${k(.62)}=2>${k(.5)}:.2 _.2 ${k(.55)}>${k(.6)}=2>${k(.48)}:.3`])],
     [/dove|pigeon/i, (k, p) => p(['coo .5>.52=2:.16 _.05 .55>.58=3>.52:.34 _.06 .5:.26 _.12 .5:.2', 'coo .54>.6=2>.5:.24 _.07 .5:.14*2/.19 _.1 .5>.46:.3', 'coo a22,.6 .52>.56=2>.5:.5 _.12 .52>.55=2>.5:.5'])],
     [/goose|brant|swan/i, (k, p) => p(['hon .42>.6=2>.46:.17*4/.26!.8>1', 'hon .36>.5=3>.42:.3 _.14 .4>.56=3>.44:.36', 'hon .5>.66:.12*2/.16 _.12 .44>.62=2>.48:.2*2/.3'])],
-    [/duck|teal|wigeon|pintail|shoveler|gadwall|pochard|scaup|merganser|smew/i, (k, p) => p(['qua .34>.4=2>.3:.18*4/.23!1>.6', 'whi 1.5>2.6=2>1.4:.34 _.1 qua l.5 .4>.34:.1*3/.15', 'qua .42>.36:.09*6/.14!.7>1'])],
+    [/duck\b|\bteal|wigeon|pintail|shoveler|gadwall|pochard|scaup|merganser|smew|eider/i, (k, p) => p(['qua .34>.4=2>.3:.18*4/.23!1>.6', 'whi 1.5>2.6=2>1.4:.34 _.1 qua l.5 .4>.34:.1*3/.15', 'qua .42>.36:.09*6/.14!.7>1'])],
     [/gull|kittiwake|skua|jaeger|albatross|petrel|shearwater|fulmar/i, (k, p) => p(['gul .8>1.15=3>.85:.34 _.1 .85>1.2=2>.9:.2*3/.26!1>.7', 'gul 1>1.3=2>.8:.4 _.1 1.05>1.3=2>.85:.4'])],
-    [/tern|skimmer/i, (k, p) => p(['ter 3>3.5=2>2.3:.3 _.12 3.1>2.8:.06*4/.1', 'ter 2.6>3.2=2>2.2:.22*3/.32'])],
-    [/crow|rook|raven|jackdaw|chough|nutcracker/i, (k, p) => p([`cro ${k(.5)}>${k(.58)}=2>${k(.46)}:.26*3/.4`, `cro a50,.3 ${k(.9)}>${k(.6)}:.14*4/.26`])],
-    [/jay|magpie|shrike|treepie/i, (k, p) => p(['rat 1.2>1:.26*3/.36', 'rat 1.1:.06*8/.11 _.08 ree 2>2.8>1.9:.2'])],
+    [/\btern|skimmer/i, (k, p) => p(['ter 3>3.5=2>2.3:.3 _.12 3.1>2.8:.06*4/.1', 'ter 2.6>3.2=2>2.2:.22*3/.32'])],
+    [/\bcrow\b|\brook\b|raven|jackdaw|chough|nutcracker/i, (k, p) => p([`cro ${k(.5)}>${k(.58)}=2>${k(.46)}:.26*3/.4`, `cro a50,.3 ${k(.9)}>${k(.6)}:.14*4/.26`])],
+    [/\bjay\b|magpie|shrike|treepie/i, (k, p) => p(['rat 1.2>1:.26*3/.36', 'rat 1.1:.06*8/.11 _.08 ree 2>2.8>1.9:.2'])],
     [/woodpecker|flicker|sapsucker|wryneck/i, (k, p) => p(['tap .95:.05*16~3/.05!1>.5', 'tap .8:.06*12~2/.075>.045!.8>.5 _.15 flu 2.2>2.7=2>2.1:.16', 'flu 2.3>2.8>2.1:.08*9~2/.12%-.3'])],
-    [/eagle|buzzard|hawk|kite|vulture|condor|harrier/i, (k, p) => p(['gul 1.6>2.1=2>1.3:.6 _.15 l.7 1.5>1.9=2>1.3:.45', 'flu 2.1>2.7=1>1.7:.3 _.08 2.2>2.6:.07*4/.12', 'whi 2.5>3.1=1>2:.5 _.1 2.3>2.8=1>2:.4'])],
     [/falcon|kestrel|hobby|merlin|sparrowhawk|goshawk/i, (k, p) => p(['gul a110,.4 1.7>2.3=2>1.7:.07*9~1/.115', 'gul a90,.35 1.5>2=2>1.5:.1*7/.16'])],
-    [/heron|egret|bittern|ibis|spoonbill|cormorant|shag|pelican|gannet|booby|stork|anhinga|flamingo/i, (k, p) => p(['cro .3>.26:.3 _.14 .32>.25:.26 _.1 .3>.24:.2', 'cro a34,.75 .36>.3:.5 _.1 .34>.28:.4'])],
+    [/eagle|buzzard|hawk|kite|vulture|condor|harrier/i, (k, p) => p(['gul 1.6>2.1=2>1.3:.6 _.15 l.7 1.5>1.9=2>1.3:.45', 'flu 2.1>2.7=1>1.7:.3 _.08 2.2>2.6:.07*4/.12', 'whi 2.5>3.1=1>2:.5 _.1 2.3>2.8=1>2:.4'])],
+    [/heron|egret|bittern|ibis|spoonbill|shag|pelican|gannet|booby|stork|anhinga|flamingo/i, (k, p) => p(['cro .3>.26:.3 _.14 .32>.25:.26 _.1 .3>.24:.2', 'cro a34,.75 .36>.3:.5 _.1 .34>.28:.4'])],
+    [/penguin|puffin|razorbill|\bauk|guillemot|cormorant/i, (k, p) => p(['cro a22,.5 F700,1500,2500 .34>.42=2>.32:.2*5/.28', 'cro a28,.8 F600,1300,2300 .28>.32=2>.26:.4 _.12 .28>.3:.35'])],
+    [/ostrich|\brhea|\bemu\b|cassowary/i, (k, p) => p(['boo .17>.18:.16 _.08 .17>.2=3>.16:.6 _.12 .16>.17:.2'])],
+    [/\bcoot|moorhen|gallinule|swamphen|grebe|\bloon\b|\bdiver\b/i, (k, p) => p(['hon F1200,2300 .7>.95=1>.7:.09*5/.24', 'hoo h1,.4,.2 .8>1.2=3>.9:.5 _.08 .8>1.25=2>.9:.4'])],
     [/crane|bustard|limpkin|screamer/i, (k, p) => p(['tru .66>.8=3>.7:.4 _.1 .7>.84=3>.72:.5', 'tru a32,.6 .8>.95=3>.82:.3*3/.4'])],
-    [/plover|sandpiper|curlew|godwit|snipe|shank|turnstone|oystercatcher|stilt|whimbrel|dunlin|knot|sanderling|avocet|pratincole|courser|dikkop|ruff|willet|rail|crake|jacana/i, (k, p) => p([`flu ${k(.9)}>${k(1.35)}=2>${k(1.15)}:.16*3/.25 _.05 ${k(1)}>${k(1.4)}:.07*5/.095`, `flu ${k(.7)}>${k(1)}=2:.3 _.05 ${k(.75)}>${k(1.15)}:.08*7/.1!1>.6`, `whi ${k(1.2)}>${k(1.4)}=2>${k(1.1)}:.08*6/.13%-.4`])],
-    [/parrot|parakeet|macaw|cockatoo|lorikeet|lory|kea|kaka|budgerigar|conure|rosella/i, (k, p) => p([`ree a60,.5 ${k(1.1)}>${k(1.5)}>${k(1.1)}:.13*3/.2 _.05 a0,0 ${k(.9)}>${k(1.3)}:.07*4/.1`, `ree a75,.6 ${k(1.2)}>${k(1.5)}=2>${k(1)}:.36 _.1 ${k(1.2)}>${k(1.5)}=2>${k(1)}:.3`])],
+    [/plover|sandpiper|curlew|godwit|snipe|shank|turnstone|oystercatcher|stilt|whimbrel|dunlin|\bknot\b|avocet|pratincole|courser|thick-?knee|\bruff\b|willet|\brail\b|crake|jacana|woodcock|sanderling|lapwing/i, (k, p) => p([`flu ${k(.9)}>${k(1.35)}=2>${k(1.15)}:.16*3/.25 _.05 ${k(1)}>${k(1.4)}:.07*5/.095`, `flu ${k(.7)}>${k(1)}=2:.3 _.05 ${k(.75)}>${k(1.15)}:.08*7/.1!1>.6`, `whi ${k(1.2)}>${k(1.4)}=2>${k(1.1)}:.08*6/.13%-.4`])],
+    [/parrot|parakeet|macaw|cockatoo|lorikeet|\blory\b|\bkea\b|\bkaka|galah|lovebird|budgerigar|conure|rosella/i, (k, p) => p([`ree a60,.5 ${k(1.1)}>${k(1.5)}>${k(1.1)}:.13*3/.2 _.05 a0,0 ${k(.9)}>${k(1.3)}:.07*4/.1`, `ree a75,.6 ${k(1.2)}>${k(1.5)}=2>${k(1)}:.36 _.1 ${k(1.2)}>${k(1.5)}=2>${k(1)}:.3`])],
     [/grouse|partridge|pheasant|quail|francolin|ptarmigan|turkey|fowl|capercaillie/i, (k, p) => p(['cro a26,.8 .7>.9>.6:.16*3/.24 _.08 .8>.95=2>.6:.36', 'flu 1.5>2:.08 _.1 1.4>1.6:.06 _.03 1.7>2.1:.12 _.2 1.5>2:.08 _.1 1.4>1.6:.06 _.03 1.7>2.1:.12'])],
     [/hummingbird|sunbird|hermit|woodstar|topaz|emerald/i, (k, p) => p(['=.8 whi 5.8>5:.03*9~2/.07 _.05 6>4.6>5.6:.07*3/.09', '=.8 whi 5>5.9:.025*6/.045 _.06 buz a120,.8 4.6>5.2:.18 _.05 whi 5.8>4.8:.04*4/.06'])],
     [/swift|martin|swallow/i, (k, p) => p(['whi a60,.4 4.6>5.4=2>4.4:.5 _.08 4.8>5.5=2>4.6:.4', 'ree 2.8>3.5>2.7:.06*4/.09 _.05 whi 3.4>4.4:.04*6/.055 _.04 ree a40,.8 3:.2'])],
@@ -392,8 +395,8 @@ const SFX = (() => {
     for (const n of L){ const d = best + off(deg(n.c + best), set) / 12; n.c += d; for (const p of n.y) p[1] += d; }
   }
   // one performance: the same song, a little different each time
-  function plan(id, b, seed){
-    const h = seeded(hash(id + '/' + seed)), s = read(own(SONG, id) ? SONG[id] : invent(id), h), k = .97 + h() * .06;
+  function plan(id, b, seed, guess){                         // guess: the worked-out song even if there is a written one
+    const h = seeded(hash(id + '/' + seed)), s = read(own(SONG, id) && !guess ? SONG[id] : invent(id), h), k = Math.min(1.8 / s.len, Math.max(.6 / s.len, .97 + h() * .06));      // .6 to 1.8 s
     for (const n of s.notes){ n.t *= k; n.d *= k; n.g *= .92 + h() * .16; const w = .93 + h() * .14, m = centre(n.y); for (const p of n.y) p[1] = m + (p[1] - m) * w; }
     tune(s.notes, (PLACE[b] || VALLEY).set); s.len *= k; s.id = id; s.seed = seed; return s;
   }
@@ -829,5 +832,5 @@ const SFX = (() => {
   const count = s => { let n = 0; for (const v of s) n += v.n.length; return n; };
   const stats = () => { const all = [...leaving, ...(live ? [live] : [])]; return {state: ctx ? ctx.state : 'none', held, mood, place: here, playing: live ? live.mood : null, fx: fxv.size, birds: birds.size, music: all.reduce((n, s) => n + s.vs.size, 0), air: air ? 1 : 0, nodes: count(fxv) + count(birds) + count(dew) + all.reduce((n, s) => n + count(s.vs), 0), made: [...takes.values()].filter(p => p.buf).length}; };
   return {names, moods: Object.keys(MOOD), places: PLACE.map(p => p.name), init: safe(init), unlock: safe(unlock), play: safe(play), song, chorus: choir, ready: safe(prepare), music: safe(music), place: safe(place), on: safe(on), musicOn: safe(musicOn), hold: safe(hold),
-    has: id => own(SONG, id), plan: (id, o) => { o = o || {}; return plan(String(id), bed(id, o.b), num(o.seed, 0, 0, 1e9)); }, bake: (p, r) => bake(p, r || 44100), render, stats};
+    has: id => own(SONG, id), plan: (id, o) => { o = o || {}; return plan(String(id), bed(id, o.b), num(o.seed, 0, 0, 1e9), o.own === false); }, kin: id => { const c = card(id), i = c ? KIN.findIndex(x => x[0].test(c.name)) : -1; return i < 0 ? '' : KIN[i][0].source; }, bake: (p, r) => bake(p, r || 44100), render, stats};
 })();

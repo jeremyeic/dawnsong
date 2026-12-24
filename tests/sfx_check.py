@@ -58,15 +58,23 @@ with sync_playwright() as p:
     if do('birds'):
         own, no = J('CARDS.filter(c => SFX.has(c[0])).length'), J('CARDS.filter(c => !SFX.has(c[0])).map(c => c[0] + " " + c[1])')
         print(f'{len(ids)} birds: {own} written by hand, {len(no)} worked out' + (': ' + ', '.join(no) if no else '')); J('ids => { for (const i of ids) dry(i, 0, 0); }', ids[:20])
-        D = J('''() => { const out = []; for (const c of CARDS) for (const k of c[4]) for (let s = 0; s < 3; s++){ const b = 'cms'.indexOf(k), d = dry(c[0], b, s), p = SFX.plan(c[0], {b, seed: s}), set = [[2,4,7,9,11],[0,2,4,7,9],[0,2,5,7,10]][b];
+        JUDGE = '''own => { const out = []; for (const c of CARDS) for (const k of c[4]) for (let s = 0; s < 3; s++){ const b = 'cms'.indexOf(k), d = dry(c[0], b, s, own), p = SFX.plan(c[0], {b, seed: s, own}), set = [[2,4,7,9,11],[0,2,4,7,9],[0,2,5,7,10]][b];
               d.name = c[1]; d.b = b; d.odd = p.odd; d.out = 0; for (const n of p.notes) if (n.c != null){ const g = ((n.c * 12 - Math.log2(293.6648) * 12) % 12 + 12) % 12, e = Math.min(...set.map(x => Math.min(Math.abs(g - x), 12 - Math.abs(g - x)))); d.out = Math.max(d.out, e); }
-              const f = p.notes.flatMap(n => n.y.map(q => 2 ** q[1])); d.lo = Math.min(...f); d.hi = Math.max(...f); out.push(d); } return out; }''')
-        fail = {}
-        for d in D:
-            for w, c in {'NaN': d['nan'], 'silent': d['peak'] < .05, 'too high a peak': d['peak'] > .76, 'length ' + f"{d['len']:.2f}": not .5 <= d['len'] <= 1.95, 'offset': abs(d['dc']) > .002, 'click at the start': d['start'] > .01, 'click at the end': d['end'] > .01, 'loudness ' + f"{d['loud']:.0f}": not -23 <= d['loud'] <= -10, 'out of key': d['out'] > .05, 'words not understood ' + ' '.join(d['odd']): bool(d['odd']), f"pitch {d['lo']:.0f} to {d['hi']:.0f}": d['lo'] < 90 or d['hi'] > 9000}.items():
+              const f = p.notes.flatMap(n => n.y.map(q => 2 ** q[1])); d.lo = Math.min(...f); d.hi = Math.max(...f); out.push(d); } return out; }'''
+        def judge(D):
+          fail = {}
+          for d in D:
+              for w, c in {'NaN': d['nan'], 'silent': d['peak'] < .05, 'too high a peak': d['peak'] > .76, 'length ' + f"{d['len']:.2f}": not .599 <= d['len'] <= 1.801, 'offset': abs(d['dc']) > .002, 'click at the start': d['start'] > .01, 'click at the end': d['end'] > .01, 'loudness ' + f"{d['loud']:.0f}": not -23 <= d['loud'] <= -10, 'out of key': d['out'] > .05, 'words not understood ' + ' '.join(d['odd']): bool(d['odd']), f"pitch {d['lo']:.0f} to {d['hi']:.0f}": d['lo'] < 90 or d['hi'] > 9000}.items():
                 if c: fail.setdefault(d['id'] + ' ' + d['name'], set()).add(w)
+          return fail
+        D = J(JUDGE, True); fail = judge(D)
         for k, v in fail.items(): ok(False, f"{k}: {', '.join(sorted(v))}")
         ls = sorted(d['len'] for d in D); ms = sorted(d['ms'] for d in D); ok(not fail, f"{len(D)} performances: in key, right length ({ls[0]:.2f} to {ls[-1]:.2f} s, middle {ls[len(ls) // 2]:.2f}), level, clean ends; made in {ms[len(ms) // 2]:.1f} ms, slowest {ms[-1]:.1f}")
+        G = J(JUDGE, False); fail = judge(G)      # and what a card without a line of its own would get
+        for k, v in fail.items(): ok(False, f"worked out, {k}: {', '.join(sorted(v))}")
+        kin = J('CARDS.map(c => [c[1], SFX.kin(c[0])])'); by = {}; [by.setdefault(k[:34] or 'a small phrase of its own', []).append(n) for n, k in kin]; ok(not fail, f'the {len(G)} worked-out performances pass the same checks'); [print(f"      {k}: {', '.join(v)}") for k, v in by.items()]
+        K = dict(kin); ok('heron' in K['Bittern'] and 'crane' in K['Grey Crowned Crane'] and 'owl' in K['Eurasian Eagle-Owl'] and 'tern' in K['Inca Tern'] and K['Eastern Bluebird'] == K['Western Meadowlark'] == '', 'families go by whole words')
+        ok(J("['0k', '0v', '02', '0u', '03', '1x', '68'].map(i => C[i].name)") == ['Cuckoo', 'Tawny Owl', 'Wren', 'Common Crane', 'Nightingale', 'Bittern', 'Rosy-faced Lovebird'], 'the ids still belong to the birds the songs were written for')
         cdp = pg.context.new_cdp_session(pg); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 6}); slow = J("CARDS.slice(0, 40).map(c => dry(c[0], undefined, 5).ms).sort((a, b) => a - b)"); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1}); ok(slow[-3] < 40, f'on a device six times slower: {slow[len(slow) // 2]:.0f} ms, slowest {slow[-1]:.0f}')
         x = J('''async () => { const o = []; for (const c of CARDS){ const m = await measure('song:' + c[0], 3.4, {raw: true}); if (m.nan || m.peak < .02 || m.peak > .9 || m.tail > -55 || m.first > .3) o.push([c[1], m.peak, m.tail, m.first]); } return o; }'''); ok(not x, f'every card sounds in its habitat, below the limiter {x or ""}')
         same = J('''async () => { let e = 0, d = 0; for (const id of ['02', '03', '06', '0n', '0k']){ const a = SFX.bake(SFX.plan(id, {seed: 1})), b = SFX.bake(SFX.plan(id, {seed: 1})), c = SFX.bake(SFX.plan(id, {seed: 2})); if (a.length !== b.length || a.some((x, i) => x !== b[i])) e++; if (a.length === c.length && !a.some((x, i) => x !== c[i])) d++; } return [e, d]; }'''); ok(same == [0, 0], 'the same seed sings the same, another seed sings differently')
