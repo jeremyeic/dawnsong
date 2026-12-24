@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks of the valley. Run: ../games-ios/.venv/bin/python tests/world_check.py [chrome|webkit] [touch]"""
+"""Checks of the valley. Run: ../games-ios/.venv/bin/python tests/world_check.py [chrome|webkit] [touch] [hand] [fx] [game] [odd] [speed]
+No part named: all of them. The speeds are this computer's, not a phone's."""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); kind = 'webkit' if 'webkit' in sys.argv else 'chrome'
@@ -34,6 +35,11 @@ GAME = """async ([seed, x, n]) => { const T = W._t, wait = ms => new Promise(r =
   W.sync(model(), {quiet: true}); while (S.phase !== 'over' && moves < 1500) { const L = EN.legal(S); if (!L.length) break; const m = L[Math.floor(rnd() * L.length)]; S = EN.apply(S, m); if (S.fx) for (const f of S.fx) { fx++; kinds[f.k] = 1; W.play(f, {}); } moves++; if (moves % 4 === 0) { W.sync(model()); if (moves % 40 === 0) await wait(30); if (moves % 12 === 0) W.rush(); } } W.rush(); W.sync(model(), {quiet: true}); await wait(1600); T.step(0);
   const want = S.P.A.beds.flat().map(q => q.i).sort((a, b) => a - b).join(), got = [...T.live3.birds.keys()].sort((a, b) => a - b).join(); return {moves, fx, kinds: Object.keys(kinds).sort().join(' '), same: want === got, birds: S.P.A.beds.flat().length, err: T.err || ''}; }"""
 HANDS = """async () => { const out = [], ids = ['06', '0o', '08', '0d', '01', '04', '05', '0e', '07', '0c', '0q', '0r']; for (const n of [1, 3, 5, 7, 10, 12]) { await HAND(ids.slice(0, n)); await new Promise(r => setTimeout(r, 50)); for (let k = 0; k < n; k++) { const p = W.at('hand', k), g = p && W.pick(p.x, p.y); if (!p || p.r < 21.9 || !g || g.kind !== 'hand' || g.k !== k) out.push([n, k, p && Math.round(p.r), g]); } } const seen = W.seen(), all = ids.every(i => seen.includes(i)); W.branch(null); const p = W.at('hand', 0); return {out, all, none: p}; }"""
+# How long one whole picture takes, waiting for the graphics chip to finish it, and how evenly the pictures come on their own.
+SPEED = """async q => { W._t.setQ(q); await new Promise(r => setTimeout(r, 500)); const T = W._t, g = T.gl.getContext(), px = new Uint8Array(4), med = a => { a.sort((x, y) => x - y); return [a[a.length >> 1], a[Math.floor(a.length * .95)]].map(v => +v.toFixed(1)); };
+  const gaps = await new Promise(r => { const a = []; let l = 0; const f = t => { if (l) a.push(t - l); l = t; a.length < 150 ? requestAnimationFrame(f) : r(a); }; requestAnimationFrame(f); });
+  W.pause(true); W.pause(false); const a = []; for (let i = 0; i < 90; i++) { const t = performance.now(); T.step(.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 9) a.push(performance.now() - t); }
+  const i = [T.step(.016), T.step(.016)].sort((x, y) => y.calls - x.calls)[0]; return {picture: med(a), gap: med(gaps), calls: i.calls, tris: i.tris, slow: Math.round(T.X.slow), q: T.q}; }"""
 with sync_playwright() as pw:
     b = pw.webkit.launch() if kind == 'webkit' else pw.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'])
     def page(q='', size=(393, 852), dpr=2, init=None):
@@ -60,5 +66,10 @@ with sync_playwright() as pw:
         p.evaluate("self.LX = W._t.gl.getContext().getExtension('WEBGL_lose_context'); LX.loseContext()"); p.wait_for_timeout(300); a = p.evaluate('W._t.drawn'); t = p.evaluate("(async () => { const t = performance.now(); await W.play({k: 'egg', w: 'A', i: 1, n: 1}); W.sync(NOW); const at = W.at('bird', 1); return [performance.now() - t, !!at]; })()"); check('lost picture: the page carries on', t[0] < 200 and t[1], str(t)); p.evaluate('LX.restoreContext()'); p.wait_for_timeout(900); check('picture back', p.evaluate('W._t.drawn') > a and not p.evaluate("W._t.err || ''"), p.evaluate("W._t.err || ''")); check('  no page errors', not p.errs, str(p.errs[:3])[:700]); p.context.close()
         p = page('&x=15', init="HTMLCanvasElement.prototype.getContext = (g => function(k, ...a){ return /webgl/.test(k) ? null : g.call(this, k, ...a); })(HTMLCanvasElement.prototype.getContext);"); r = p.evaluate("(async () => { W.sync(NOW); W.offer([{kind: 'bird', i: 1}]); W.touch(50, 50); W.lift(1); W.drag(20, 5); W.release(); W.branch([{c: '06'}]); const t = performance.now(); await W.play({k: 'season', s: 1}); const p = W.at('bird', 1); return [INIT, performance.now() - t < 100, !!p && W.pick(p.x, p.y).i === 1]; })()"); check('no WebGL: places and touch still work', r == [False, True, True], str(r)); check('  no page errors', not [e for e in p.errs if 'WebGL' not in e], str(p.errs[:3])[:500]); p.context.close()
         p = page('&x=15&still'); p.evaluate('W._t.done'); p.wait_for_timeout(1500); a = p.evaluate('W._t.drawn'); p.wait_for_timeout(700); d = p.evaluate('W._t.drawn') - a; check('reduced motion: nothing drawn while nothing changes', d < 3, str(d)); p.context.close()
+    if want('speed'):
+        for size, dpr in (((393, 852), 3), ((1180, 820), 2)):
+            p = page('&x=15&gfx=high', size, dpr); p.evaluate('W._t.done'); p.evaluate("HAND(['06', '0o', '08', '0d', '01'])"); p.wait_for_timeout(1500)
+            for q in (2, 1, 0): r = p.evaluate(SPEED, q); check(f"speed {size[0]}x{size[1]} level {q}", r['picture'][0] < 12 and r['calls'] <= 150, f"one picture {r['picture'][0]} ms (slow ones {r['picture'][1]}), between pictures {r['gap'][0]} ({r['gap'][1]}), {r['calls']} draw calls, {r['tris'] // 1000}k triangles, longest build step {r['slow']} ms")
+            check('  no page errors', not p.errs, str(p.errs[:3])[:700]); p.context.close()
     b.close()
 srv.shutdown(); print('FAILED: ' + ', '.join(bad) if bad else 'all good'); sys.exit(1 if bad else 0)
