@@ -111,3 +111,34 @@ The user asked for far more detail and beauty, so the birds are no longer drawn 
 - `tools/paint.py` writes sheets named `birds-*.webp` in the top folder, because the app's copy step only takes files from there, and `src/sheets.js` with each bird's place in them.
 - `ART.cut(id)` gives a promise of a canvas or image: transparent background, bird facing right, `foot` [x, y] from 0 to 1.
 - The cards helper owns the `SP` table (build, colours, markings). The drawing code is mine.
+
+## The valley is the board (since 2026-12-24; replaces cards laid on a table)
+The user: "way more detail and beautiful" and "a lot more interactive, move away from just showing cards on a table". The rules, move codes, links and tests
+don't change. What changes is how a move is made and seen: **you play by touching and moving things in a living 3D valley**, full screen. A card layout is only
+ever something you open to read (the field journal).
+
+| In the rules | In the valley |
+|---|---|
+| Your hand | Birds waiting on a branch across the front of the picture, painted large. Touch one: it looks up, sings, and a small tag shows its cost, points and places. Hold or swipe up: its journal page. |
+| Invite | Carry the bird off the branch with a finger. Places it can live in open and glow, with their price in eggs. Let go and it flies the last stretch and settles. Food leaves your basket to pay; if there are several ways to pay, you put the food down yourself. |
+| Canopy, take food | Touch the feeding tree. The view glides to a stone with real seeds, berries, grubs, fish and flowers on it. Pick them up; they go into your basket. A nearly bare stone can be shaken to fill again. |
+| Meadow, lay eggs | Touch the meadow. The eggs you may lay lie in your hand; put each in a nest that has room. The nests fill up visibly. |
+| Shore, draw birds | Touch the shore. Three birds wade there; beckon one over to your branch. Or call into the mist: a shape comes nearer, and then you see who it is. |
+| Birds waking | The chorus is yours to play: sweep a finger along the habitat, or touch the birds one after another, newest to oldest, and each sings and does its work. If nobody touches they wake by themselves after a moment, so nothing ever waits on it. This is only how it is shown; the rules have already run. |
+| Flock, store, hunt | Small birds gather round their bird; food is tucked into bark; the hunter leaves its perch and comes back with or without its catch. |
+| Season goals | Four standing stones with a carved sign. Touch one to read it and see how everybody stands. |
+| Other players | Their valleys are along the same river. Touch a name and the view travels there. |
+| Lamplight, Hive, Trellis | A lamp hanging over a habitat; a hive where you pour nectar and berry together; a vine whose leaves you touch to climb. |
+| Season's end | The sun moves on, the light and plants change, the goal stone lights up. |
+| Nothing to do | The place still answers: grass bends away from a finger, water ripples, birds follow it with their heads. |
+
+Rules for this:
+- **Every drag has a touch-only way** (touch the bird, touch the place), at 44 px or more, and VoiceOver labels on the page's own invisible buttons.
+- **Nothing plays for you.** Glows show what is possible; only a finger makes a move. A move still counts only when the engine accepts its code.
+- **Quick when you know the game.** Playback can always be hurried with a touch. A usual turn should take no more touches than the plain table did.
+- **The plain table stays** (what `ui2.js` draws now) as the "Simple view" setting, and by itself when a device has no 3D. It is also what the rules tests play on.
+- **Private things**: the branch and its birds are the page's own layer, never part of `WORLD`'s model, so the table device and the pass-the-device screen can't show them by mistake.
+
+Birds are **painted puppets**: one richly painted picture on a finely divided sheet that bends, so a bird breathes, turns and lifts its head, puffs up to sing and hops; and a second
+flying picture with its wing painted apart, so it can beat. `ART.cut(id)` gives `{perch, fly, wing, foot:[x,y], neck:[x,y], head:[x,y,r], size}`, places from 0 to 1.
+Because the branch and the valley use the same puppets, a bird keeps its look from hand to nest.
