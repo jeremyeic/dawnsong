@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the valley. Run: ../games-ios/.venv/bin/python tests/world_check.py [chrome|webkit] [touch] [hand] [fx] [game] [odd] [speed]
 No part named: all of them. The speeds are this computer's, not a phone's."""
-import functools, http.server, os, sys, threading
+import functools, glob, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); kind = 'webkit' if 'webkit' in sys.argv else 'chrome'
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -34,6 +34,8 @@ FX = """async () => { const T = W._t, snap = """ + SNAP + """, wait = ms => new 
 GAME = """async ([seed, x, n]) => { const T = W._t, wait = ms => new Promise(r => setTimeout(r, ms)); let S = EN.newGame({gid: 'w' + seed, n, x}), k = 0, moves = 0, fx = 0; const rnd = () => (k = (k * 16807 + 11 + seed) % 2147483647) / 2147483647, kinds = {}; const model = () => { const p = S.P.A; return {seat: 'A', x: S.x, season: S.season, lamp: S.lamp, tray: S.tray, beds: p.beds, first: S.first === 'A', colour: '#fff', show: S.show, deck: S.deck.length, basket: p.food || {}, goals: [0, 1, 2, 3].map(g => ({state: g < S.season ? 'past' : g === S.season ? 'now' : 'next'})), trellis: S.trellis || null}; };
   W.sync(model(), {quiet: true}); while (S.phase !== 'over' && moves < 1500) { const L = EN.legal(S); if (!L.length) break; const m = L[Math.floor(rnd() * L.length)]; S = EN.apply(S, m); if (S.fx) for (const f of S.fx) { fx++; kinds[f.k] = 1; W.play(f, {}); } moves++; if (moves % 4 === 0) { W.sync(model()); if (moves % 40 === 0) await wait(30); if (moves % 12 === 0) W.rush(); } } W.rush(); W.sync(model(), {quiet: true}); await wait(1600); T.step(0);
   const want = S.P.A.beds.flat().map(q => q.i).sort((a, b) => a - b).join(), got = [...T.live3.birds.keys()].sort((a, b) => a - b).join(); return {moves, fx, kinds: Object.keys(kinds).sort().join(' '), same: want === got, birds: S.P.A.beds.flat().length, err: T.err || ''}; }"""
+WINGS = """async () => { const T = W._t, wait = ms => new Promise(r => setTimeout(r, ms)), bad = new Set(); let seen = 0, air = 0; const look = () => { for (const a of [...T.live3.birds.values(), ...T.wings.values()]) { if (a.air) air++; a.g.traverse(o => { const m = o.material; if (!m || m.isShaderMaterial) return; seen++; if (!m.userData.screen) bad.add(a.c + ' ' + o.name + ' ' + m.type); }); } };
+  look(); for (const f of [{k: 'invite', w: 'A', i: 99, c: '06', b: 2}, {k: 'move', w: 'A', i: 5, b: 2}, {k: 'hunt', w: 'A', i: 4, c: '08', ok: 1}, {k: 'draw', w: 'A', from: 'd'}, {k: 'draw', w: 'A', from: 1, c: '0q'}]) { const d = W.play(f, {}); for (let i = 0; i < 5; i++) { await wait(110); look(); } await d; W.sync(NOW); await wait(500); look(); } return {bad: [...bad], seen, air}; }"""
 HANDS = """async () => { const out = [], ids = ['06', '0o', '08', '0d', '01', '04', '05', '0e', '07', '0c', '0q', '0r']; for (const n of [1, 3, 5, 7, 10, 12]) { await HAND(ids.slice(0, n)); await new Promise(r => setTimeout(r, 50)); for (let k = 0; k < n; k++) { const p = W.at('hand', k), g = p && W.pick(p.x, p.y); if (!p || p.r < 21.9 || !g || g.kind !== 'hand' || g.k !== k) out.push([n, k, p && Math.round(p.r), g]); } } const seen = W.seen(), all = ids.every(i => seen.includes(i)); W.branch(null); const p = W.at('hand', 0); return {out, all, none: p}; }"""
 # How long one whole picture takes, waiting for the graphics chip to finish it, and how evenly the pictures come on their own.
 SPEED = """async q => { W._t.setQ(q); await new Promise(r => setTimeout(r, 500)); const T = W._t, g = T.gl.getContext(), px = new Uint8Array(4), med = a => { a.sort((x, y) => x - y); return [a[a.length >> 1], a[Math.floor(a.length * .95)]].map(v => +v.toFixed(1)); };
@@ -41,7 +43,8 @@ SPEED = """async q => { W._t.setQ(q); await new Promise(r => setTimeout(r, 500))
   W.pause(true); W.pause(false); const a = []; for (let i = 0; i < 90; i++) { const t = performance.now(); T.step(.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i > 9) a.push(performance.now() - t); }
   const i = [T.step(.016), T.step(.016)].sort((x, y) => y.calls - x.calls)[0]; return {picture: med(a), gap: med(gaps), calls: i.calls, tris: i.tris, slow: Math.round(T.X.slow), q: T.q}; }"""
 with sync_playwright() as pw:
-    b = pw.webkit.launch() if kind == 'webkit' else pw.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'])
+    old = sorted(glob.glob(os.path.expanduser('~/Library/Caches/ms-playwright/webkit-*/pw_run.sh'))); own = os.path.exists(pw.webkit.executable_path)       # the WebKit that is on this computer, even when this Playwright would like a newer one
+    b = pw.webkit.launch(**({} if own or not old else {'executable_path': old[-1]})) if kind == 'webkit' else pw.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'])
     def page(q='', size=(393, 852), dpr=2, init=None):
         c = b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=dpr); p = c.new_page(); p.errs = []
         p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('console', lambda m: p.errs.append(m.text) if m.type in ('error', 'warning') and not any(w in m.text for w in ('404', 'WEBGL_lose', 'Context Lost', 'Context Restored', 'GPU stall')) else None)
@@ -56,6 +59,8 @@ with sync_playwright() as pw:
     if want('fx'):
         for q in ('&x=15&n=4&gfx=high', '&x=15&n=4&still', '&x=15&n=4&gfx=low'):
             p = page(q); p.evaluate('W._t.done'); p.wait_for_timeout(1500); r = p.evaluate(FX); check('fx ' + q, not r, str(r)[:1500]); check('  no page errors', not p.errs, str(p.errs[:4])[:900]); p.context.close()
+    if want('fx'):                                                                      # birds on the wing keep their painted colours: every paint they wear has been turned to screen colours
+        p = page('&x=15&n=4'); p.evaluate('W._t.done'); p.wait_for_timeout(1200); r = p.evaluate(WINGS); check('birds on the wing wear screen colours', not r['bad'] and r['air'] > 3 and r['seen'] > 40, str(r)); check('  no page errors', not p.errs, str(p.errs[:4])[:900]); p.context.close()
     if want('game'):
         p = page('&x=15&n=3'); p.evaluate('W._t.done')
         for a in ([1, 0, 2], [2, 15, 3], [3, 7, 4]): r = p.evaluate(GAME, a); check(f'game {a}', r['same'] and r['fx'] > 50 and not r['err'], str(r)); check('  no page errors', not p.errs, str(p.errs[:4])[:900])
