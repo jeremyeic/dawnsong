@@ -5,7 +5,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} }};
 const prefs = Object.assign({simple:false,follow:true,hide:true,explain:true,alerts:null,nseats:{},via:'here',seen:{},fx:true,music:true,haptic:true,gfx:'auto',fast:false,lvl:1,n:2,x:0,seats:{}},LS.get('prefs',{})||{});
 const savePrefs = () => LS.set('prefs',prefs);
-const NOP = () => {}, WD = typeof WORLD!=='undefined'?WORLD:null, SX = typeof SFX!=='undefined'?SFX:{init:NOP,unlock:NOP,play:NOP,song:()=>0,music:NOP,on:NOP,musicOn:NOP,hold:NOP};
+const NOP = () => {}, WD = typeof WORLD!=='undefined'?WORLD:null, SX = typeof SFX!=='undefined'?SFX:{init:NOP,unlock:NOP,play:NOP,song:()=>0,music:NOP,on:NOP,musicOn:NOP,hold:NOP,place:NOP,ready:NOP,chorus:()=>0};
 const snd = (n,o) => { try{ SX.play(n,o); }catch(_){} }, sing = (c,o) => { try{ return SX.song(c,o)||0; }catch(_){ return 0; } };
 function hap(kind){ if(!prefs.haptic) return; try{ if(NEAR.on){ window.webkit.messageHandlers.app.postMessage({op:'haptic',kind}); return; } }catch(_){} try{ if(navigator.userActivation&&navigator.userActivation.hasBeenActive&&navigator.vibrate) navigator.vibrate({light:8,medium:18,ok:[12,40,18]}[kind]||10); }catch(_){} }
 
@@ -41,8 +41,8 @@ async function pump(){
   while(Q.length&&t===tok){
     const N=Q.shift(), was=ui.follow; clearTimeout(followT); V=N; ui.follow=goesAlong(N.by||(N.fx[0]||{}).w); if(was!==ui.follow&&v3()){ playing=false; setModel(); playing=true; } render();
     for(const f of N.fx){
-      if(t!==tok) return; const c=typeof CUE[f.k]==='function'?CUE[f.k](f):CUE[f.k]; if(c) snd(c); const cap=said(f); if(cap){ ui.cap=cap; drawSay(); }
-      if(f.k==='wake'){ const q=birdAt(V,f.i)[0]; ui.wake=f.i; markWake(); if(q) sing(q.c); }
+      if(t!==tok) return; const c=typeof CUE[f.k]==='function'?CUE[f.k](f):CUE[f.k]; if(c) snd(c); const cap=said(f); if(cap){ ui.cap=cap; drawSay(); } if(f.k==='visit') SX.place(f.b); if(f.k==='season') wakeAll();
+      if(f.k==='wake'){ const [q,w,b]=birdAt(V,f.i); ui.wake=f.i; markWake(); if(q) sing(q.c,{b,v:w===me()||isTable()?1:.7}); }
       const ms=RM?Math.min(200,DUR[f.k]||0):DUR[f.k]||0; if(!v3()){ await wait(ms); continue; }
       if(!(f.k==='food'&&f.tray||f.k==='draw'||f.k==='roll'||f.k==='pay'||f.k==='climb')) setView('board',420); else if(f.k==='climb'&&f.w===looking()) setView('trellis',420);
       const from=f.k==='invite'?ui.from:null; if(from) ui.from=null; const shown=WD.play(open4(f),from?{from}:undefined).catch(NOP); await (prefs.fast||RM?wait(ms).then(() => WD.rush()):Promise.all([shown,wait(ms)]));
@@ -56,9 +56,11 @@ const open4 = f => { if(f.c==null||f.k==='invite'||f.k==='hunt'||(f.k==='draw'&&
 const model = () => { const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:Math.min(3,V.season),lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w],show:V.show,deck:V.deck.length,basket:p.food,goals:V.goals.map((_,i) => ({state:i<V.season||V.over?'past':i===V.season?'now':'next'})),trellis:V.trellis||null}; };
 function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; ui.follow=null; clearTimeout(followT); clearPick(); if(v3()){ WD.rush(); modK=JSON.stringify(model()); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
 function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=null; }
+// A season ends with the whole garden singing, softly, over the next thing that happens
+const wakeAll = () => { const w=looking(), b=[0,1,2].sort((x,y) => V.P[w].beds[y].length-V.P[w].beds[x].length)[0], ids=V.P[w].beds[b].map(q => q.c); if(ids.length>1) try{ SX.chorus(ids,{b,v:.6}); }catch(_){} };
 let botT=0, turnSeen='';
 function after(){                                           // things that wait until the valley is still
-  if(!S||ui.home||playing||V!==S) return; SX.music(S.season>2?'late':S.season?'day':'dawn');
+  if(!S||ui.home||playing||V!==S) return; SX.music(S.season>2?'late':S.season?'day':'dawn'); if(!mineNow()||S.ask.k==='turn') SX.place(null); if(G.lesson) return lessonAfter();
   if(S.over){ if(ui.overSeen!==G.gid){ ui.overSeen=G.gid; ui.over=true; renderLayer(); } return; }
   if(!bot(S.cur)){ if(!shared()||ui.open===S.cur) ui.lastMe=S.cur; const k=S.cur+S.season+S.P[S.cur].left+S.phase; if(canAct()&&S.ask.k==='turn'&&k!==turnSeen){ turnSeen=k; if(S.v) snd('turn'); } return; }
   clearTimeout(botT); if(quiet()){ botT=setTimeout(after,900); return; } const lead=G.role==='local'||(G.oneSeat?oneHere():G.role==='host'), wait0=lead?0:isTable()?9000:5000+1500*Math.max(0,seats().indexOf(G.mySeat)); const g=G, s=S, w=S.cur;
@@ -67,8 +69,8 @@ function after(){                                           // things that wait 
 // a plain stand-in for when the computer player can't answer: invite the best bird it can, else do what it has least of
 function simple(s,L){ const p=s.P[s.cur], inv=L.filter(c => c[0]==='i').sort((a,b) => C[b.slice(1,3)].pts-C[a.slice(1,3)].pts); if(inv.length) return inv[0]; if(s.ask.k==='turn') return Object.values(p.food).reduce((a,b) => a+b)<3?'b0':p.hand.length<2?'b2':'b1'; return L[(s.v*7)%L.length]; }
 function commit(code){ const before=S; stack=P.step(stack,code); G.moves.push(code); applied=G.moves.length; S=stack[stack.length-1]; clearPick(); Q.push(S); sendMove(before); saveStore(); pump(); }
-function act(code){ if(!live()||!legalNow().includes(code)){ snd('no'); return false; } hap('light'); commit(code); return true; }
+function act(code){ if(!live()||!legalNow().includes(code)){ snd('no'); return false; } if(G.lesson&&!lessonMay(code)) return false; hap('light'); if(G.lesson) lessonMoved(); commit(code); return true; }
 // Taking back: your own last step, as long as it showed nobody anything new (a card off the deck, a hunt, freshly rolled food)
-const canUndo = () => { if(!live()||stack.length<2||S.by!==S.cur||S.phase!=='turn') return false; return !S.fx.some(f => f.k==='hunt'||f.k==='roll'||f.k==='swarm'||f.k==='draw'||f.k==='undo'||f.k==='season'||f.k==='keep') && stack[stack.length-2].cur===S.cur; };
+const canUndo = () => { if(!live()||G.lesson||stack.length<2||S.by!==S.cur||S.phase!=='turn') return false; return !S.fx.some(f => f.k==='hunt'||f.k==='roll'||f.k==='swarm'||f.k==='draw'||f.k==='undo'||f.k==='season'||f.k==='keep') && stack[stack.length-2].cur===S.cur; };
 let toastT=0; function toast(t,p){ ui.toastQ.push({t,p:p||''}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
 function nextToast(){ clearTimeout(toastT); renderLayer(); if(ui.toastQ.length) toastT=setTimeout(() => { ui.toastQ.shift(); nextToast(); },ui.toastQ[0].p?4600:2400); }

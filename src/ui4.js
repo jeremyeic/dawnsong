@@ -25,13 +25,13 @@ const yes=(k,t,main) => `<button class="btn ${main?'main':''}" data-act="code" d
 function whyNot(c){ if(!mineNow()||S.ask.k!=='turn') return ''; try{ return DEEP.why(S,{card:c,w:S.ask.w})||''; }catch(_){ return ''; } }
 function panelHTML(){
   if(gate()) return `<div class="gate"><p>Pass the device to <b style="color:${HUE[V.cur]}">${nm(V.cur)}</b></p><button class="btn main" data-act="mine">I’m ${nm(V.cur)}</button></div>`;
-  const L=legalNow(), a=live()?S.ask:null, w=looking(), away=w!==me()&&me()&&ui.look; if(a&&a.k==='keep'&&!isTable()) return keep3(a);
-  const say=sayText(), sub=!ui.cap&&prefs.explain&&a&&a.k!=='turn'&&typeof DEEP!=='undefined'?(() => { try{ return DEEP.ask(S); }catch(_){ return ''; } })():'', line=say?`<div class="say"><span>${say}${sub&&sub!==say?`<small>${sub}</small>`:''}</span></div>`:'';
+  const L=legalNow(), a=live()?S.ask:null, w=looking(), away=w!==me()&&me()&&ui.look; if(a&&a.k==='keep'&&!isTable()) return (G.lesson?lessonHTML():'')+keep3(a);
+  const les=G.lesson&&lessonWaits()?lessonHTML():'', say=les?'':sayText(), sub=!les&&!ui.cap&&prefs.explain&&a&&a.k!=='turn'&&typeof DEEP!=='undefined'?(() => { try{ return DEEP.ask(S); }catch(_){ return ''; } })():'', line=les||(say?`<div class="say ${ui.more?'all':''}"><span>${say}${sub&&sub!==say?`<small ${sub.length>64?'data-act="more"':''}>${sub}</small>`:''}</span></div>`:'');
   if(away) return `<div class="say"><span>${nm(w)}’s garden<small>${sN(V.P[w].hand.length,'bird')} in hand</small></span></div>${peekHTML()}<div class="yn"><button class="btn main" data-act="look" data-s="${me()}">Back to yours</button></div>`;
   if(ui.pay) return `<div class="say"><span>Pay for ${nameOf(ui.pay.c)} with</span></div><div class="pays">${ui.pay.list.map(c => { const n=E.openPay(c.slice(4)); return `<button class="btn" data-act="code" data-k="${c}">${[...E.FOODS,'h'].map((k,i) => fd(k).repeat(+n[i])).join('')||'nothing'}</button>`; }).join('')}<button class="btn" data-act="unsel">Not now</button></div>`;
   if(a&&a.k==='draw') return `${line}<div class="show3">${V.show.map((c,i) => c&&L.includes('d'+i)?`<button class="wc" data-act="code" data-k="d${i}" data-c="${c}"><span class="ct"><b>${esc(C[c].name)}</b><i>${C[c].pts}</i></span><span class="cc">${cost3(C[c])}</span>${places3(C[c])}<span class="cp">${pline(C[c])}</span></button>`:'<span></span>').join('')}</div>${L.includes('dd')?`<div class="yn">${yes('dd',`Call one out of the mist<small>${sN(V.deck.length,'bird')} there</small>`)}</div>`:''}`;
-  if(ui.sel) return `${tagHTML(ui.sel)}`;
-  const pk=peekHTML(); if(pk) return pk;
+  if(ui.sel) return `${les}${tagHTML(ui.sel)}`;
+  const pk=peekHTML(); if(pk) return les+pk;
   if(a&&(a.k==='yes'||L.includes('n'))) return `${line}${a.k==='yes'&&a.c?`<div class="mini">${pline(C[a.c])}</div>`:''}<div class="yn">${a.k==='yes'?yes('y','Yes',1):''}${yes('n','No thanks')}</div>`;
   if(a&&a.k==='lay') return `${line}<div class="yn"><span class="egg3" data-carry="egg" aria-hidden="true"></span></div>`;
   return line;
@@ -42,15 +42,15 @@ function keep3(a){ const p=V.P[a.w], k=ui.keep=ui.keep||{m:0,f:0,a:-1,at:-1}, bi
 function basketHTML(){ const w=ui.look||(isTable()?V.on:me())||V.on, a=mineNow()?S.ask:null; if(gate()||a&&a.k==='keep') return ''; const on=a&&(a.k==='food'||a.k==='give')?legalNow():[], p=V.P[w];
   return `<div class="basket ${on.length?'ask':''}">${[...E.FOODS,...(V.x&2?['h']:[])].map(k => `<button class="fb ${on.includes('f'+k)?'can':''}" data-act="code" data-k="f${k}" ${on.includes('f'+k)?'':'aria-disabled="true"'} aria-label="${p.food[k]} ${FOOD[k]}">${fd(k)}<b>${p.food[k]}</b></button>`).join('')}</div>`; }
 function branchList(){ const w=me(); if(!w||isTable()||gate()||!sees(w)||V.over) return null; const p=V.P[w], a=mineNow()?S.ask:null, L=a?legalNow():[], k=ui.keep; return p.hand.map((c,j) => ({c,can:!a||(a.k==='keep'?true:a.k==='turn'||a.k==='more'?L.some(x => x.startsWith('i'+c)):a.k==='hand'||a.k==='toss'?L.includes('h'+c):true),sel:a&&a.k==='keep'?!!(k&&k.m>>j&1):ui.sel===c||!!(ui.peek&&ui.peek.c===c)})); }
-function renderValley(){
-  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div><div id="branch"></div>${basketHTML()}`); const h=branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o); drawTags(); aimView(); fitValley();
+function renderValley(){ const dq=mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq);
+  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div><div id="branch"></div>${basketHTML()}`); const h=dq?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o); drawTags(); aimView(); fitValley(); pointOut();
 }
 let modK=''; function setModel(){ if(playing) return; const m=model(), k=JSON.stringify(m); if(k===modK) return; modK=k; WD.sync(m); }
 // The view goes where the question is
 function setView(k,ms=620){ if(viewK===k) return; viewK=k; ui.moved=false; const t=RM?0:prefs.fast?ms*.5:ms; if(k==='board') WD.board(t); else WD.look(k,t); }
 function aimView(){ if(playing) return; const a=mineNow()?S.ask:null; setView(!a?'board':a.k==='tray'?'tray':a.k==='draw'?'show':a.k==='climb'?'trellis':'board'); }
 // How much of the page the valley may use, and where the branch goes. Only sizes that don't change with the words count, so the view holds still.
-let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), bot=side?H-8:Math.round(b.top)-46, F={x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)}, k=[F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height}:null); if(!handL.length) fitK=''; }
+let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), bot=side?H-8:document.body.classList.contains('q-draw')?Math.round($('#panel').getBoundingClientRect().top)-4:Math.round(b.top)-46, F={x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)}, k=[F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height}:null); if(!handL.length) fitK=''; }
 
 // ---------- labels that stay on their places while the view moves ----------
 let tagL=[];
@@ -60,9 +60,10 @@ function drawTags(){ const L=[], a=mineNow()?S.ask:null, p=a&&S.P[a.w], say=(k,t
     else if(a.k==='move') for(const b of [0,1,2]){ if(offMap.has('bed:'+b)) say(['sign',b],`<b>${HAB[b]}</b>`,'sign h'+b,'code',`data-k="m${b}"`); }
     else if(a.k==='lay'||a.k==='unlay'||a.k==='again') offMap.forEach((c,k) => { if(k.startsWith('bird:')){ const q=birdAt(S,+k.slice(5))[0]; say(['bird',q.i],a.k==='again'?'Again':`${q.e}/${C[q.c].eggs}${ic('egg')}`,'egg','code',`data-k="${c}" aria-label="${esc(C[q.c].name)}, ${q.e} of ${C[q.c].eggs} eggs"`); } });
     else if(a.k==='tray'&&offMap.has('shake')) say(['shake'],'Shake it full again','price','code','data-k="r"'); }
+  { const w=!playing&&G.lesson?lessonAt().w:null; if(w) L.push({k:Object.assign([...w],{arrow:1}),h:`<span class="arrow">${ARROW}</span>`}); }
   if(ui.moved) L.push({k:['fix'],h:`<button class="pin fix" data-act="recentre">Whole garden</button>`});
   tagL=L.map(o => o.k); put('tags',L.map(o => o.h).join('')); placeTags(); }
-function placeTags(){ const el=$('#tags'); if(!el||!v3()||ui.home) return; [...el.children].forEach((e,i) => { const k=tagL[i]; if(!k||k[0]==='fix') return; let p=null, dx='-50%', dy='-50%', x, y; if(k[0]==='sign'){ p=WD.at('bed',k[1]); if(p){ x=innerWidth>innerHeight*1.08?14:10; y=Math.max($('#top').getBoundingClientRect().bottom+20,p.y-p.r+(k[1]?-6:6)); dx='0'; } } else { p=WD.at(...k); if(p){ x=p.x; y=p.y+(k[0]==='bird'?-p.r-8:k[0]==='shake'?6:0); } } e.style.display=p?'':'none'; if(p) e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(${dx},${dy})`; });
+function placeTags(){ const el=$('#tags'); if(!el||!v3()||ui.home) return; [...el.children].forEach((e,i) => { const k=tagL[i]; if(!k||k[0]==='fix') return; let p=null, dx='-50%', dy='-50%', x, y; if(k.arrow){ p=WD.at(...k); if(p){ x=p.x; y=p.y-Math.min(p.r,54)-(k[0]==='bird'&&mineNow()&&/^(un)?lay$|again/.test(S.ask.k)?52:24); } } else if(k[0]==='sign'){ p=WD.at('bed',k[1]); if(p){ x=innerWidth>innerHeight*1.08?14:10; y=Math.max($('#top').getBoundingClientRect().bottom+20,p.y-p.r+(k[1]?-6:6)); dx='0'; } } else { p=WD.at(...k); if(p){ x=Math.max(34,Math.min(innerWidth-34,p.x)); y=p.y+(k[0]==='bird'?-p.r-8:k[0]==='shake'?6:0); } } e.style.display=p?'':'none'; if(p) e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(${dx},${dy})`; });
   const br=$('#branch'); if(br&&handL.length){ const r=br.getBoundingClientRect(); const h=handL.map((o,k) => { const p=WD.at('hand',k); return p?`<button class="hb" data-act="hand3" data-k="${k}" style="left:${Math.round(p.x-r.left)}px;top:${Math.round(p.y-r.top)}px" aria-label="${esc(C[o.c].name)}${o.sel?', chosen':''}"></button>`:''; }).join(''); if(br.dataset.h!==h){ br.dataset.h=h; br.innerHTML=h; } } }
 let tagT=0; const onValleyMove=() => { if(!tagT) tagT=requestAnimationFrame(() => { tagT=0; placeTags(); }); };
 
