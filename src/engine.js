@@ -26,8 +26,16 @@ function newGame(o){
   const aims=shuffle(S,AIMS.filter(g => !g.x||g.x&x).map(g => g.id));
   for(const w of seatsOf(S)) S.P[w]={hand:S.deck.splice(0,5),aims:aims.splice(0,2),food:{s:1,b:1,g:1,f:1,n:1,h:0},beds:[[],[],[]],left:TURNS[0],goal:0};
   S.show=S.deck.splice(0,3); roll(S); if(x&X.LAMP) S.lamp=Math.floor(rnd(S)*3);
+  if(x&X.TRELLIS) S.trellis=vine(S);
   S.todo=seatsOf(S).map(w => ({k:'keep',w})).reverse(); return run(S);
 }
+// ---- The Trellis: one vine for everybody, rows of leaves from the ground up, wider with more players. A leaf belongs to one
+// habitat (h) and holds a gift (g: a food letter, e an egg, d a card, or nothing). Whoever climbs to it first keeps it (w).
+const ROWS = 6, GIFTS = ['s','b','g','f','n','e','e','d','d','','',''];
+function vine(S){ const cols=3+S.n, N=cols*ROWS, h=shuffle(S,Array.from({length:N},(_,i) => i%3)), g=shuffle(S,Array.from({length:N},(_,i) => GIFTS[i%GIFTS.length])); return {cols,leaf:h.map((v,i) => ({h:v,g:g[i],w:null}))}; }
+function near(T,i){ const r=Math.floor(i/T.cols), c=i%T.cols, k=r%2?1:-1, o=[]; for(const [y,z] of [[r,c-1],[r,c+1],[r-1,c],[r-1,c+k],[r+1,c],[r+1,c+k]]) if(y>=0&&y<ROWS&&z>=0&&z<T.cols) o.push(y*T.cols+z); return o; }
+const climbs = (S,w,b) => { const T=S.trellis; return T.leaf.map((q,i) => !q.w&&q.h===b&&(i<T.cols||near(T,i).some(j => T.leaf[j].w===w))?i:-1).filter(i => i>=0); };
+function longest(S,w){ const T=S.trellis, seen=new Set(); let best=0; T.leaf.forEach((q,i) => { if(q.w!==w||seen.has(i)) return; let n=0; const go=[i]; seen.add(i); while(go.length){ const j=go.pop(); n++; for(const m of near(T,j)) if(T.leaf[m].w===w&&!seen.has(m)){ seen.add(m); go.push(m); } } best=Math.max(best,n); }); return best; }
 function top(S){ if(!S.deck.length){ S.deck=shuffle(S,S.disc); S.disc=[]; } return S.deck.pop(); }
 // ---- paying: every way to cover a cost. Two foods stand in for one that is missing; honey covers anything.
 function pays(p,card){
@@ -63,6 +71,7 @@ function legal(S){
     case 'toss': case 'hand': return [...new Set(p.hand)].map(c => 'h'+c);
     case 'again': return p.beds[a.b].map((q,j) => q.i!==a.i&&C[q.c].pow&&C[q.c].pow.on==='visit'&&!C[q.c].pow.do.some(d => d[0]==='again')?'e'+a.b+j:null).filter(Boolean);
     case 'move': return [0,1,2].filter(b => b!==a.b&&C[a.c].beds.includes('cms'[b])&&p.beds[b].length<ROOM).map(b => 'm'+b);
+    case 'climb': return [...climbs(S,a.w,a.b).map(i => 't'+i.toString(36).padStart(2,'0')),'n'];
     case 'yes': return ['y','n'];
   }
   return [];
@@ -98,7 +107,7 @@ function effect(S,t){
   else throw new Error('Unknown effect '+k);
 }
 const stop = (S,t) => { while(S.todo.length&&S.todo[S.todo.length-1].k==='do'&&S.todo[S.todo.length-1].i===t.i) S.todo.pop(); };   // the rest of this power falls away
-function place(S,t){ const q={c:t.c,i:S.nid++,e:0,s:0,u:0}, pw=C[t.c].pow; S.P[t.w].beds[t.b].push(q); say(S,t.w,'invite',{c:t.c,i:q.i,b:t.b}); if(pw&&pw.on==='arrive') push(S,wake(S,t.w,q,t.b)); watch(S,t.w,'invite'); }
+function place(S,t){ const q={c:t.c,i:S.nid++,e:0,s:0,u:0}, pw=C[t.c].pow; S.P[t.w].beds[t.b].push(q); say(S,t.w,'invite',{c:t.c,i:q.i,b:t.b}); if(S.trellis&&climbs(S,t.w,t.b).length) push(S,[{k:'ask',a:{k:'climb',w:t.w,b:t.b}}]); if(pw&&pw.on==='arrive') push(S,wake(S,t.w,q,t.b)); watch(S,t.w,'invite'); }
 function visit(S,w,b){
   const p=S.P[w], n=POWER[b][p.beds[b].length], a=[{k:'tray',w},{k:'lay',w,at:'any'},{k:'draw',w}][b], L=Array.from({length:n},() => ({k:'ask',a}));
   if(p.beds[b].length>1) L.push({k:'extra',w,b});           // once two birds live there: trade for one more
@@ -163,16 +172,17 @@ function apply(S0,code){
   else if(a.k==='toss'){ const id=code.slice(1); p.hand.splice(p.hand.indexOf(id),1); S.disc.push(id); say(S,a.w,'toss',{c:id}); }
   else if(a.k==='again'){ const q=p.beds[a.b][+code[2]]; say(S,a.w,'wake',{i:q.i}); push(S,wake(S,a.w,q,a.b)); }
   else if(a.k==='move'){ const q=p.beds[a.b].pop(); p.beds[+code[1]].push(q); say(S,a.w,'move',{i:q.i,b:+code[1]}); }
+  else if(a.k==='climb'&&c==='t'){ const i=parseInt(code.slice(1),36), q=S.trellis.leaf[i]; q.w=a.w; say(S,a.w,'climb',{at:i,g:q.g}); if(p.food[q.g]!=null){ p.food[q.g]++; say(S,a.w,'food',{f:q.g,n:1}); } else if(q.g) push(S,[{k:'ask',a:q.g==='e'?{k:'lay',w:a.w,at:'any'}:{k:'draw',w:a.w}}]); }
   else if(a.k==='yes'&&c==='y'){ if(a.brew){ p.food.n--; p.food.b--; p.food.h++; say(S,a.w,'brew',{}); }
     else if(a.extra!=null) push(S,[[{k:'toss',w:a.w},{k:'tray',w:a.w}],[{k:'give',w:a.w},{k:'lay',w:a.w,at:'any'}],[{k:'unlay',w:a.w},{k:'draw',w:a.w}]][a.extra].map(z => ({k:'ask',a:z}))); else push(S,a.L); }
   if(S.ask) S.cur=S.ask.w;
   return run(S);
 }
 function score(S,w){
-  const p=S.P[w], L=all(p), o={birds:0,aims:0,goals:p.goal,eggs:eggsOf(p),stored:0,swarm:0};
+  const p=S.P[w], L=all(p), o={birds:0,aims:0,goals:p.goal,eggs:eggsOf(p),stored:0,swarm:0,trellis:S.trellis?longest(S,w):0};
   L.forEach(q => { o.birds+=C[q.c].pts; o.stored+=q.s; o.swarm+=q.u; });
   if(S.phase!=='setup') o.aims=p.aims.reduce((t,id) => t+AIMS.find(z => z.id===id).s(L,p),0);
-  o.total=o.birds+o.aims+o.goals+o.eggs+o.stored+o.swarm; return o;
+  o.total=o.birds+o.aims+o.goals+o.eggs+o.stored+o.swarm+o.trellis; return o;
 }
-return {SEATS,FOODS,BEDS,X,TURNS,ROOM,EGGCOST,POWER,FACES,PLACE,maxSeats,seatsOf,after,all,room,clone,rnd,seedOf,newGame,legal,apply,pays,packPay,openPay,canInvite,score,eggsOf};
+return {SEATS,FOODS,BEDS,X,TURNS,ROOM,EGGCOST,POWER,FACES,PLACE,maxSeats,seatsOf,after,all,room,clone,rnd,seedOf,newGame,legal,apply,pays,packPay,openPay,canInvite,near,climbs,longest,score,eggsOf};
 })();

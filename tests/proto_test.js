@@ -1,0 +1,20 @@
+// Every message there and back, take-backs, and how long a full game takes to rebuild.
+if(typeof crypto==='undefined') globalThis.crypto={getRandomValues:a=>{ for(let i=0;i<a.length;i++) a[i]=Math.floor(Math.random()*256); return a; }};
+let bad=0; const ok=(c,m)=>{ if(!c){ bad++; print('FAIL '+m); } }, same=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),m+': '+JSON.stringify(a)+' / '+JSON.stringify(b));
+let r=99; const pick=L=>{ r=(Math.imul(r,1103515245)+12345)>>>0; return L[Math.floor(r/4294967296*L.length)]; };
+let worst=0, longest=0, bytes=0;
+for(const [n,x] of [[1,0],[2,0],[2,15],[3,4],[5,7],[7,15]]) for(let k=0;k<3;k++){
+  const G={gid:(n*50+x*7+k).toString(36).padStart(5,'z'),n,x,names:{},moves:[],hostSeat:'A',role:'host',bots:n>2?{C:1}:{}}; P.seatsN(n).forEach((s,i)=>G.names[s]='Pl '+i);
+  let st=P.fresh(G); while(st[st.length-1].phase!=='over'){ const S=st[st.length-1], L=E.legal(S), inv=L.filter(c=>c[0]==='i'), c=inv.length&&pick([0,1])?pick(inv):pick(L);
+    if(G.moves.length%23===7){ const h=P.stateHash(S), t=P.step(P.step(st,c),'u'); ok(P.stateHash(t[t.length-1])===h,'a take-back gives another state'); G.moves.push(c,'u'); st=t; }
+    G.moves.push(c); st=P.step(st,c); }
+  const S=st[st.length-1], i=G.moves.length-1, line=P.msgM(G,i,P.check(S)); longest=Math.max(longest,...G.moves.map((_,j)=>P.msgM(G,j,'0').length));
+  same(P.parse(line),{type:'M',gid:G.gid,i,code:G.moves[i],chk:P.check(S)},'M'); const s=P.parse(P.msgS(G)); same(s&&s.moves,G.moves,'S moves'); same(s&&s.names,G.names,'S names'); same(s&&s.bots,G.bots,'S bots'); ok(s&&s.n===n&&s.x===x,'S setup'); bytes=Math.max(bytes,P.msgS(G).length);
+  const t0=Date.now(), z=P.replay(G); worst=Math.max(worst,Date.now()-t0); ok(P.stateHash(z[z.length-1])===P.stateHash(S),'a rebuilt game differs');
+  const N=P.parse(P.msgN(G)); ok(N&&N.n===n&&N.x===x&&N.hostSeat==='A'&&N.name==='Pl 0'&&!N.newer,'N'); if(n>2) same(P.parse(P.msgC(G)[0]).bots,G.bots,'C');
+}
+const G={gid:'abcde',n:3,x:2,nonce:'q1z',moves:[],names:{A:'Ana'},hostSeat:'A'};
+same(P.parse(P.msgH(G,'Bo')),{type:'H',gid:'abcde',nonce:'q1z',name:'Bo'},'H'); same(P.parse(P.msgK(G,'B','q1z','Bo')),{type:'K',gid:'abcde',seat:'B',nonce:'q1z',name:'Bo'},'K'); ok(P.parse(P.msgK(G,null,'q1z','Bo')).seat===null,'K when full');
+ok(P.parse('Nabcdeb32AAna').newer===true,'a newer card list must be noticed'); ok(P.parse(P.msgR(G)).n===0,'R'); same(P.parse(P.msgA(G,'C','12345678')),{type:'A',gid:'abcde',seat:'C',id:'12345678'},'A');
+for(const t of ['','N','Mabcde','Mabcde000zz1','Nabcdea60AAna','Nabcdea92AAna','Kabcde?','Sabcdea20A|x','M'+'a'.repeat(40)]) ok(P.parse(t)===null,'should not be read: '+t);
+print('longest move line '+longest+' characters, longest snapshot '+bytes+', slowest rebuild '+worst+' ms'); print(bad?bad+' FAILED':'all passed');

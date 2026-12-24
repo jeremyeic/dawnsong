@@ -31,7 +31,7 @@ values, board, icons, art or wording. Species are real; facts about them are com
 |---|---|---|
 | 1 | Lamplight | A lamp stands over one habitat each season. Visit that habitat and your newest bird there wakes twice. |
 | 2 | The Hive | After foraging you may brew nectar + berry into honey, which pays for any food. Over two jars spoil at season's end. |
-| 4 | The Trellis | One shared vine. Inviting a bird lets you climb to a touching leaf for its gift; your longest climb scores. |
+| 4 | The Trellis | One shared vine. Inviting a bird lets you climb to a free leaf of the same habitat, on the bottom row or touching one of yours, and take its gift. Your largest touching group scores a point a leaf. `S.trellis = {cols, leaf:[{h, g, w}]}`, six rows from the ground up, neighbours from `E.near`; fx `climb{at,g}`. |
 | 8 | The Long Table | Seats six and seven, a bigger tray, a fourth place in the season goals. |
 
 Each also brings its own birds, goals and aims, marked `x` in the data and left out when it is off. Any mix must work.

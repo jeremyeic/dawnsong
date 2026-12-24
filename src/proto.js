@@ -1,0 +1,52 @@
+// ===== PROTOCOL: compact moves + messages, shared by internet, nearby and sound =====
+const P = (() => {
+const b36 = (n,w) => n.toString(36).padStart(w,'0'), UNDO_DEPTH = 40, SET = 'a';       // SET: which card list; a copy that doesn't know the letter must wait
+const MOVE = /^(u|[ynr]|b[0-2]|m[0-2]|d[0-2d]|f[sbgfn]s?|e[0-2][0-4]|[ht][0-9a-z]{2}|k[0-9a-v]{2}[01]|i[0-9a-z]{2}[0-2][0-9a-z]{4})$/;
+// FNV-1a over everything that matters for play (not names, playback or whose screen it is)
+function canon(S){ return JSON.stringify([S.n,S.x,S.rng,S.season,S.phase,S.on,S.first,S.P,S.deck,S.disc,S.show,S.tray,S.goals,S.won,S.lamp,S.trellis||0,S.under,S.todo,S.ask,S.over]); }
+function fnv(s){ let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
+const check = S => (fnv(canon(S))%36).toString(36), shortHash = s => b36(fnv('ds:'+s)%1679616,4), stateHash = S => b36(fnv(canon(S))%1679616,4).toUpperCase();
+function rand(n){ let g=''; const a=new Uint8Array(n); crypto.getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
+const newGid = () => rand(5), rand3 = () => rand(3), cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8);
+const seatsN = n => E.SEATS.slice(0,Math.max(1,Math.min(7,n||2)));
+// A game is replayed as a short stack of states, so 'u' (take back) can go to the one before. A take-back is never refused here:
+// lists of moves are replayed by other devices and saved games. Whether it is offered is up to the page.
+const fresh = G => [E.newGame({gid:G.gid,n:G.n||2,x:G.x||0})];
+function step(stack,code){
+  if(!MOVE.test(code)) throw new Error('Unknown move code '+code);
+  const top=stack[stack.length-1]; if(code==='u'){ if(stack.length<2) return stack; const back=Object.assign({},stack[stack.length-2],{v:top.v+1,fx:[{k:'undo',w:top.by}]}); return [...stack.slice(0,-2),back]; }
+  return [...stack.slice(-UNDO_DEPTH),E.apply(top,code)];
+}
+function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto; for(let i=0;i<n;i++) st=step(st,G.moves[i]); return st; }
+// ---- messages: one line each, at most 20 characters, except the internet-only snapshot S
+const X1 = x => (x|0).toString(16), bots = G => Object.keys(G.bots||{}).sort().map(s => s+G.bots[s]).join('');
+const msgN = G => 'N'+G.gid+SET+(G.n||2)+X1(G.x)+G.hostSeat+cleanName(G.names[G.hostSeat]);          // the invite: card set, seats, expansions
+const msgC = G => bots(G) ? ['C'+G.gid+bots(G)] : [];                                                // computer players: seat and level
+const msgH = (G,name) => 'H'+G.gid+G.nonce+cleanName(name);                                          // a guest asks the host for a seat
+const msgK = (G,seat,nonce,name) => 'K'+G.gid+(seat||'-')+nonce+cleanName(name);                     // the host gives it one (- when full)
+const msgM = (G,i,chk) => 'M'+G.gid+b36(i,3)+G.moves[i]+chk;
+const msgX = (G,seat) => 'X'+G.gid+seat, msgY = (G,seat) => 'Y'+G.gid+seat, msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');
+const msgR = G => 'R'+G.gid+b36(Math.min(G.moves.length,46655),3)+rand3();                           // "I have this many moves"
+const msgS = G => 'S'+G.gid+SET+(G.n||2)+X1(G.x)+(G.role==='local'?'L':G.hostSeat||'A')+'|'+(bots(G)||'-')+'|'+seatsN(G.n).map(s => cleanName(G.names[s])).join('|')+'|'+G.moves.join('.');
+const readBots = (t,n) => { const o={}; if(t&&t!=='-') for(const [,s,l] of t.matchAll(/([A-G])([0-2])/g)) if(E.SEATS.indexOf(s)<n) o[s]=+l; return o; };
+function head(rest){ const m=/^([a-z])([1-7])([0-9a-f])([A-GL])/.exec(rest); if(!m) return null; const n=+m[2], x=parseInt(m[3],16); if(n>E.maxSeats(x)||m[4]!=='L'&&E.SEATS.indexOf(m[4])>=n) return null; return {set:m[1],n,x,hostSeat:m[4],newer:m[1]!==SET}; }
+function parse(t){
+  t=String(t||'').trim(); const type=t[0], gid=t.slice(1,6), rest=t.slice(6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
+  if(type==='S'){
+    const h=head(rest), q=rest.slice(4).split('|'); if(!h) return null; if(h.newer) return {type,gid,...h}; if(q[0]!==''||q.length!==h.n+3) return null;
+    const moves=q[h.n+2]?q[h.n+2].split('.'):[]; if(moves.some(c => !MOVE.test(c))) return null;
+    return {type,gid,...h,bots:readBots(q[1],h.n),names:Object.fromEntries(seatsN(h.n).map((s,i) => [s,cleanName(q[i+2])||'Player '+(i+1)])),moves};
+  }
+  if(t.length>20||t.length<7) return null; let m;
+  if(type==='N'){ const h=head(rest); return h&&h.hostSeat!=='L'?{type,gid,...h,name:cleanName(rest.slice(4))||'Host'}:null; }
+  if(type==='C') return /^([A-G][0-2]){1,6}$/.test(rest)?{type,gid,bots:readBots(rest,7)}:null;
+  if(type==='H') return (m=/^([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,nonce:m[1],name:cleanName(m[2])||'Guest'}:null;
+  if(type==='K') return (m=/^([A-G-])([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,seat:m[1]==='-'?null:m[1],nonce:m[2],name:cleanName(m[3])||'Guest'}:null;
+  if(type==='M'){ const code=rest.slice(3,-1); return /^[0-9a-z]{3}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,3),36),code,chk:rest.slice(-1)}:null; }
+  if(type==='X'||type==='Y') return /^[A-G]$/.test(rest)?{type,gid,seat:rest}:null;
+  if(type==='A') return /^[A-G]([0-9a-z]{8}|-)$/.test(rest)?{type,gid,seat:rest[0],id:rest[1]==='-'?null:rest.slice(1)}:null;
+  if(type==='R') return /^[0-9a-z]{6}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,3),36),nonce:rest.slice(3)}:null;
+  return null;
+}
+return {SET,MOVE,UNDO_DEPTH,step,replay,fresh,seatsN,check,shortHash,stateHash,newGid,rand3,cleanName,msgN,msgC,msgH,msgK,msgM,msgX,msgY,msgA,msgR,msgS,parse,fnv};
+})();
