@@ -63,6 +63,7 @@ Say "device", not "phone". Text is short, plain and says what to do.
 | `src/paint.js`, `src/birds.js`, `tools/paint.py` | painted birds, main session |
 | `src/sfx.js` | bird songs, sound and music, made in code |
 | `src/guide.js`, `src/lessons.js`, `src/deep.js` | guide, lessons, explain everything |
+| `src/learn.js`, `src/link.js` | main session: lessons and guide on screen; joining, hosting, rematch, links between devices |
 
 `build.py` folds it all into one page: plain scripts in one scope, no imports, and never the text `</script`.
 NET, NEAR, SYNC and SND are shared with the other games: change their masters, not this copy.
@@ -102,7 +103,7 @@ The paintings are made ahead (see "Painted ahead"); here they breathe, turn thei
 - `BIRDS.picture(id, px) -> Promise<canvas>`: the standing bird by itself, for the journal and the simple view
 - They carry their own light, a low sun from the upper right, and ignore lamps. One draw call standing, three flying. One picture a bird, `bird-<id>.webp`, at most 1024x512, loaded only when that bird is in view.
 ### SFX (`src/sfx.js`; WebAudio, made in code)
-`init()`, `unlock()`, `play(name, {v, pan})`, `song(cardId, {v, pan, when}) -> seconds`, `music('home'|'dawn'|'day'|'late'|null)`, `on(bool)`, `musicOn(bool)`, `hold(bool)`.
+`init()`, `unlock()`, `play(name, {v, pan})`, `song(cardId, {v, pan, when}) -> seconds`, `place(0|1|2|null)` the sounds of the habitat being visited, `chorus(ids)` a habitat's birds together as a season begins, `music('home'|'dawn'|'day'|'late'|null)`, `on(bool)`, `musicOn(bool)`, `hold(bool)`.
 Every bird has its own song, after the real one's shape: pitch, rhythm, trill, rasp, whistle. Songs in one habitat sit in one key so a chorus is lovely.
 Names: tap, no, turn, join, food, pay, egg, unlay, draw, store, flock, hunt, miss, invite, move, brew, roll, goal, season, over, page.
 ### AI (`src/ai.js`)
@@ -111,6 +112,15 @@ same view when `budgetMs` is null. `AI.advice(view) -> [{code, why}]`, up to thr
 ### GUIDE, LESSONS, DEEP
 `GUIDE.html({x, n})`, `GUIDE.toc`, `GUIDE.card(id)`: built from the data, so a changed number changes the words. `LESSONS = [{id, title, gid, n, x, steps:[{say, at, want, reply}]}]`.
 `DEEP.power(pw)` a power in plain words, `DEEP.can(S, w)` what each action does now, `DEEP.why(S, code)` why something isn't possible, `DEEP.did(S, fx)` what just happened.
+
+### Pictures and versions (`build.py`)
+The page knows where each bird's parts are on its exact picture, so page and pictures must match. `build.py` puts every picture's fingerprint in `BIRDV`, and the page
+asks for `bird-<id>.webp?v=<fingerprint>`. The service worker keeps them in their own store, `dawnsong-birds`, across updates: an update downloads only the birds that
+changed. After about 20 seconds the website fetches the rest quietly so a game works without internet (not on a device that saves data). `tests/offline.py` checks all this.
+
+### Panels over the valley (`src/ui4.js`)
+A panel never covers a bird that can be touched: while eggs are laid, given back, or a bird moves or climbs, the branch steps aside and the panel takes its place (`q-low`).
+`tests/valley.py` plays by touch and reports anything covered or blocked, at any screen size and with any expansions.
 
 ## Working together
 Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.

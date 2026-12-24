@@ -4,7 +4,7 @@
 const BIRDS = (() => {
 const clamp=(x,a=0,b=1) => Math.min(b,Math.max(a,x)), lerp=(a,b,t) => a+(b-a)*t, sm=(a,b,x) => { const t=clamp((x-a)/(b-a)); return t*t*(3-2*t); }, rnd=(a,b) => a+Math.random()*(b-a);
 const tune=s => s.m.some(q => q[0]==='disc')?Object.assign({},s,{n:[s.n[0]*1.3,s.n[1]*.74,s.n[2],s.h*1.15],l:s.l*.62}):s.b[2]>70&&s.l<12?Object.assign({},s,{wl:.6,l:s.l+7,t:[s.t[0]*.6,s.t[1],s.t[2]]}):s;      // owls sit low on their shoulders; penguins have short flippers
-const place=id => (B.made&&B.made[id]&&B.made[id].at)||(typeof PLACES!=='undefined'&&PLACES[id])||null, url=id => 'bird-'+id+'.webp', pics={}, geos={};
+const place=id => (B.made&&B.made[id]&&B.made[id].at)||(typeof PLACES!=='undefined'&&PLACES[id])||null, url=id => 'bird-'+id+'.webp'+(typeof BIRDV!=='undefined'&&BIRDV[id]?'?v='+BIRDV[id]:''), pics={}, geos={};
 // ---- pictures: one file a bird, kept while somebody uses it
 function pic(id){ if(pics[id]) return pics[id]; const e={n:0,im:null,t:null,ready:null}; e.ready=new Promise(res => { const m=B.made&&B.made[id]; if(m){ e.im=m.canvas; res(e); return; } const im=new Image(); im.onload=() => { const ok=() => { e.im=im; res(e); }; im.decode?im.decode().then(ok,ok):ok(); }; im.onerror=() => { delete pics[id]; res(null); }; im.src=url(id); }); return pics[id]=e; }
 async function still(id,px=512){ const a=place(id), e=a&&await pic(id).ready; if(!e||!e.im) return null; const [x,y,w,h]=a.p, k=px/Math.max(w,h), c=document.createElement('canvas'); c.width=Math.ceil(w*k); c.height=Math.ceil(h*k); const g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(e.im,x,y,w,h,0,0,c.width,c.height); return c; }       // the standing bird by itself, for the page

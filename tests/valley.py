@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal']); errs = []; miss = []
     ctx = b.new_context(viewport={'width': W, 'height': HH}, device_scale_factor=2, has_touch=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
     n = [0]
-    def shot(name): pg.screenshot(path=os.path.join(OUT, f'valley-{size}-{name}.png')); n[0] += 1
+    def shot(name): pg.screenshot(path=os.path.join(OUT, f'valley-{size}-{name}.png'), timeout=40000); n[0] += 1
     idle = lambda: (pg.wait_for_function(IDLE, timeout=60000), pg.wait_for_timeout(750))
     pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); pg.evaluate('() => WORLD._t.done'); pg.wait_for_timeout(1200); shot('home')
     for bit in (1, 2, 4, 8):
