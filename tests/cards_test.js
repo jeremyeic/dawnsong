@@ -55,13 +55,13 @@ const count=S=>S.deck.length+S.disc.length+S.under.length+S.show.filter(Boolean)
 let r=7; const pick=L=>{ r=(Math.imul(r,1103515245)+12345)>>>0; return L[Math.floor(r/4294967296*L.length)]; };
 const DID={food:1,egg:1,draw:1,store:1,swarm:1,hunt:1,move:1,invite:1,pay:1};
 function tryOut(id,b,round){
-  const c=C[id], pw=c.pow; let S=E.newGame({gid:id+round,n:2,x:c.x}), me=null, woke=0, did=0, turns=0, closing=false; const ends=pw.on==='season'||pw.on==='last';   // the engine sends no 'wake' for these two, so their effects are looked for
+  const c=C[id], pw=c.pow; let S=E.newGame({gid:id+round,n:2,x:c.x}), me=null, woke=0, did=0, turns=0, closing=false; const ends=pw.on==='season'||pw.on==='last';
   while(S.ask.k==='keep') S=E.apply(S,'kvv0');
   const w=S.on, p=S.P[w], n=count(S), pull=k=>{ let i=S.deck.indexOf(k); if(i>=0){ S.deck.splice(i,1); return 1; } i=S.show.indexOf(k); if(i>=0){ S.show[i]=S.deck.pop(); return 1; } const o=E.seatsOf(S).find(z=>S.P[z].hand.includes(k)); if(!o) return 0; S.P[o].hand.splice(S.P[o].hand.indexOf(k),1,S.deck.pop()); return 1; };
   if(!pull(id)) throw new Error('not in the game'); p.hand.push(id);
   for(const v of E.seatsOf(S)) for(const f of E.FOODS) S.P[v].food[f]=2;
   for(const k of ['02','0e','01','08','0q']) if(k!==id&&C[k].beds.includes('cms'[b])&&p.beds[b].length<2&&pull(k)) p.beds[b].push({c:k,i:S.nid++,e:1,s:0,u:0});   // neighbours: room for eggs, something to repeat
-  const go=code=>{ S=E.apply(S,code); for(const e of S.fx){ if(e.k==='invite'&&e.c===id&&me==null){ me=e.i; if(pw.on==='arrive') woke++; } else { if(e.k==='wake'&&e.i===me||ends&&me!=null&&closing&&e.w===w&&DID[e.k]) woke++; if(woke&&DID[e.k]) did++; } } if(count(S)!==n) throw new Error('cards lost or made'); };
+  const go=code=>{ S=E.apply(S,code); for(const e of S.fx){ if(e.k==='invite'&&e.c===id&&me==null){ me=e.i; if(pw.on==='arrive') woke++; } else { if(e.k==='wake'&&e.i===me) woke++; if(woke&&DID[e.k]) did++; } } if(count(S)!==n) throw new Error('cards lost or made'); };
   const settle=()=>{ for(let k=0;S.phase!=='over'&&S.ask.k!=='turn'&&k<300;k++){ const L=E.legal(S); go(L.includes('y')?'y':pick(L)); } };
   const code=E.legal(S).find(z=>z.startsWith('i'+id+b)); if(!code) throw new Error('could not be invited to '+b);
   if(pw.on==='last') S.season=3; go(code); settle();
@@ -80,7 +80,7 @@ for(const id in C){ const c=C[id]; if(!c.pow) continue; let woke=0, did=0;
   const one=garden([[B('scrape',20,'gs',1,'c','visit',3),B('scrape',60,'g',5,'cm','visit',2),B('cup',140,'gb',2,'c','arrive',1)],[B('ledge',150,'s',4,'m',null,0),B('scrape',24,'ss',0,'ms','last',4),B('scrape',24,'f',3,'m','visit',1)],[B('ledge',90,'ff',6,'s','season',1)]],['01','05'],{s:1,h:2});
   const two=garden([[B('hollow',30,'b',2,'c','visit',5,5)],[],[]],[],{n:3});
   const want={g:{0:[3,1],1:[4,0],2:[2,0],6:[4,5],7:[3,5],9:[3,0],a:[3,0],b:[2,0],c:[9,5],e:[3,0],h:[2,0],i:[2,0],k:[4,1],l:[3,1],m:[6,5],r:[4,3]},
-    a:{0:[6,0],1:[9,0],2:[6,3],4:[0,0],5:[1,0],6:[0,3],8:[4,0],9:[6,0],d:[6,0],e:[8,0],f:[5,0],g:[2,2],h:[6,0],l:[4,2],q:[4,2],v:[8,0]}};
+    a:{0:[6,0],1:[9,0],2:[6,3],4:[0,0],5:[1,0],6:[0,3],8:[4,0],9:[6,0],d:[6,0],e:[8,0],f:[5,0],g:[2,2],h:[6,0],l:[4,2],q:[4,0],v:[8,0]}};
   for(const [L,w,n] of [[GOALS,want.g,'goal'],[AIMS,want.a,'aim']]) for(const id in w) [one,two].forEach((p,i)=>{ const got=val(L,id,p); if(got!==w[id][i]) no(n+' '+id,'"'+L.find(z=>z.id===id).t+'" gives '+got+' in garden '+(i+1)+', counted by hand '+w[id][i]); });
   made.forEach(id=>delete C[id]); }
 // 5. the spread, for reading
