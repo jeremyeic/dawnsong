@@ -23,7 +23,7 @@ function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto
 const X1 = x => (x|0).toString(16), bots = G => Object.keys(G.bots||{}).sort().map(s => s+G.bots[s]).join('');
 const msgN = G => 'N'+G.gid+SET+(G.n||2)+X1(G.x)+G.hostSeat+cleanName(G.names[G.hostSeat]);          // the invite: card set, seats, expansions
 const msgC = G => bots(G) ? ['C'+G.gid+bots(G)] : [];                                                // computer players: seat and level
-const msgH = (G,name) => 'H'+G.gid+G.nonce+cleanName(name);                                          // a guest asks the host for a seat
+const msgH = (G,name,seat) => 'H'+G.gid+G.nonce+(seat||'-')+cleanName(name);                          // a guest asks the host for a seat, perhaps a certain one
 const msgK = (G,seat,nonce,name) => 'K'+G.gid+(seat||'-')+nonce+cleanName(name);                     // the host gives it one (- when full)
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat, msgY = (G,seat) => 'Y'+G.gid+seat, msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');
@@ -41,7 +41,7 @@ function parse(t){
   if(t.length>20||t.length<7) return null; let m;
   if(type==='N'){ const h=head(rest); return h&&h.hostSeat!=='L'?{type,gid,...h,name:cleanName(rest.slice(4))||'Host'}:null; }
   if(type==='C') return /^([A-G][0-2]){1,6}$/.test(rest)?{type,gid,bots:readBots(rest,7)}:null;
-  if(type==='H') return (m=/^([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,nonce:m[1],name:cleanName(m[2])||'Guest'}:null;
+  if(type==='H') return (m=/^([0-9a-z]{3})([A-G-])(.*)$/.exec(rest))?{type,gid,nonce:m[1],seat:m[2]==='-'?null:m[2],name:cleanName(m[3])||'Guest'}:null;
   if(type==='K') return (m=/^([A-G-])([0-9a-z]{3})(.*)$/.exec(rest))?{type,gid,seat:m[1]==='-'?null:m[1],nonce:m[2],name:cleanName(m[3])||'Guest'}:null;
   if(type==='M'){ const code=rest.slice(2,-1); return /^[0-9a-z]{2}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,2),36),code,chk:rest.slice(-1)}:null; }
   if(type==='X'||type==='Y') return /^[A-G]$/.test(rest)?{type,gid,seat:rest}:null;
