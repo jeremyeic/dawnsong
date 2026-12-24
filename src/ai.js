@@ -210,5 +210,31 @@ function moveAsync(V,level,onDone){
   let off=false; const L=V.ask?E.legal(V):[], say=c => setTimeout(() => { if(!off) onDone(c); },0); if(L.length<2||!level){ say(move(V,level,null)||null); return () => { off=true; }; }
   const g=think(V,level); const go=() => { if(off) return; const t=Date.now(); let r; do r=g.next(); while(!r.done&&Date.now()-t<7); if(r.done) onDone(r.value[0].c); else setTimeout(go,0); }; setTimeout(go,0); return () => { off=true; };
 }
-return {names,levels,view,move,moveAsync,_:{deal,thin,seeded,features,judge,context,quick,promise,invites,turnsLeft,wants,table,think,run,openers,keeps,finish,mine,onward,PLAN,FEATS,KNOTS,FEEL,F,setW:J => { W=table(J); }}};
+// ---- Advice: up to three good moves, each with the reason in a sentence. It only suggests.
+const FOOD = {s:'seed',b:'berry',g:'grub',f:'fish',n:'nectar',h:'honey'}, many = (n,w) => n+' '+w+(n===1?'':'s'), place = b => E.BEDS[b], the = c => 'the '+C[c].name;
+const short = (p,c) => { const have={...p.food}, o=[]; for(const a of C[c].cost) if(a!=='*'){ if(have[a]>0) have[a]--; else o.push(a); } return o; };
+function because(V,c){
+  const a=V.ask, p=V.P[a.w], T=turnsLeft(V,p), k=c[0], next=p.hand.slice().sort((x,y) => promise(V,p,y,T)-lacking(p.food,C[y].cost)*.9-promise(V,p,x,T)+lacking(p.food,C[x].cost)*.9||(x<y?-1:1)), needs=f => next.slice(0,3).find(z => short(p,z).includes(f));
+  if(a.k==='keep'){ const m=parseInt(c[1],36), n=p.hand.filter((_,i) => m>>i&1).length; const L=p.hand.filter((_,i) => m>>i&1).map(the), off=p.hand.filter((_,i) => !(m>>i&1)).map(the), and=l => l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1]; return !n?'Keep all your food and draw new birds: these are hard to pay for.':n<4?`Keep ${and(L)}, and ${many(5-n,'food')} to pay with.`:off.length?`Keep all but ${and(off)}, and look for food first.`:'Keep every bird: they’re good ones, and food can be found.'; }
+  if(k==='i'){ const id=c.slice(1,3), b=+c[3], z=C[id], pw=z.pow, g=goalOf(V.goals[V.season]), q={c:id,i:0,e:0,s:0,u:0}, beds=p.beds.map((L,i) => i===b?[...L,q]:L), helps=g.n([].concat(...beds),{...p,beds})>g.n(all(p),p);
+    const what=!pw?`and room for ${many(z.eggs,'egg')}`:pw.on==='visit'?(T>1?`and it sings on every visit to your ${place(b)}`:'and that counts at once'):pw.on==='arrive'?'and it brings something as it arrives':pw.on==='watch'?'and it sings on other players’ turns':pw.on==='season'?'and it sings as every season ends':'and it sings at the very end';
+    return `Invite ${the(id)} to the ${place(b)}: ${z.pts?many(z.pts,'point'):'no points'}, ${helps?'and it helps with this season’s goal':what}.`; }
+  if(a.k==='turn'){ const n=POWER[+c[1]][p.beds[+c[1]].length]; if(c==='b0'){ const z=next.find(z => lacking(p.food,C[z].cost)>0); return z?`Take ${many(n,'food')}: you can’t pay for ${the(z)} yet.`:`Take ${many(n,'food')}, so you can pay for more birds.`; }
+    if(c==='b1') return T<7?`Lay up to ${many(n,'egg')}: every egg is a sure point.`:`Lay up to ${many(n,'egg')}: points now, and they pay for later places.`; return p.hand.length<3?`Draw ${many(n,'card')}: you have few birds in your hand.`:`Draw ${many(n,'card')} and look for a better bird.`; }
+  if(a.k==='tray'||a.k==='food'){ if(c==='r') return 'Roll the dice again: something you need may turn up.'; const f=c[1], z=needs(f); return z?`Take the ${FOOD[f]}: ${the(z)} still needs it.`:p.food[f]?`Take the ${FOOD[f]}: a spare one can stand in for something else.`:`Take the ${FOOD[f]}: you have none.`; }
+  if(a.k==='give') return `Give ${c[1]==='n'?'':'a '}${FOOD[c[1]]}: you can spare it.`;
+  if(k==='e'){ const q=p.beds[+c[1]][+c[2]], n=C[q.c].name; if(a.k==='lay') return goalEggs(V,p,+c[1])>0?`Lay on ${the(q.c)}: it helps with this season’s goal.`:`Lay on ${the(q.c)}: its nest has room for ${E.room(q)} more.`; if(a.k==='unlay') return `Take an egg from ${the(q.c)}: you can spare it there.`; return `Wake ${the(q.c)} again: its song is worth hearing twice.`; }
+  if(k==='d'){ if(c==='dd') return 'Draw from the deck: there may be a better bird in it.'; const z=V.show[+c[1]], l=lacking(p.food,C[z].cost); return `Take ${the(z)}: ${many(C[z].pts,'point')}, ${l?'and it fits well in your garden':'and you can pay for it already'}.`; }
+  if(k==='h') return `${a.k==='hand'?'Use':'Give up'} ${the(c.slice(1))}: you can do without that card.`;
+  if(k==='m') return `Move to the ${place(+c[1])}: that habitat gains more from one more bird.`;
+  if(k==='t'){ const q=V.trellis.leaf[parseInt(c.slice(1),36)], n=E.near(V.trellis,parseInt(c.slice(1),36)).filter(j => V.trellis.leaf[j].w===a.w).length; return `Climb to the leaf ${q.g==='e'?'with an egg to lay':q.g==='d'?'with a card to draw':q.g?'with '+(q.g==='n'?'nectar':'a '+FOOD[q.g]):'without a gift'}${n?': it touches your own leaves':': a good place to start from'}.`; }
+  if(a.k==='climb') return 'Stay down this time: none of these leaves is worth it.'; if(a.k==='more') return 'Stop here, and save your food for a better bird.';
+  if(a.brew) return c==='y'?'Brew the honey: one jar pays for any food.':'Keep the nectar and the berry: you’ll need them as they are.';
+  if(a.extra!=null) return c==='n'?'Don’t trade: what you’d give is worth more to you.':['Trade a card for one more food: you have cards to spare.','Trade a food for one more egg, which is a point.','Trade an egg for one more card: new birds are worth more now.'][a.extra];
+  const pw=C[a.c].pow; return c==='y'?`Let ${the(a.c)} sing: it brings more than it costs.`:`Let ${the(a.c)} rest: it would cost more than it brings.`;
+}
+function advice(V){
+  if(!V.ask||V.ask.w!==V.seat) return []; const L=run(V,2), out=[], seen={}; for(const {c,v} of L){ if(out.length===3||out.length&&(v<L[0].v-4||V.ask.k==='yes')) break; const same=c[0]==='i'?c.slice(0,3):c[0]==='f'||c[0]==='k'?c.slice(0,2):c; if(seen[same]) continue; seen[same]=1; out.push({code:c,why:because(V,c)}); } return out;
+}
+return {names,levels,view,move,moveAsync,advice,_:{rivals,deal,thin,seeded,features,judge,context,quick,promise,invites,turnsLeft,wants,table,think,run,openers,keeps,finish,mine,onward,PLAN,FEATS,KNOTS,FEEL,F,setW:J => { W=table(J); }}};
 })();
