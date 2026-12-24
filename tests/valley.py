@@ -11,6 +11,9 @@ IDLE = "() => { const D=__DS; return D.S && (D.S.over || (D.V===D.S && !D.playin
 WANT = """() => { const D=__DS, S=D.S, L=D.legal(), p=S.P[S.cur], a=S.ask; if(a.k==='turn'){ const i=L.filter(c=>c[0]==='i').sort((x,y)=>C[y.slice(1,3)].pts-C[x.slice(1,3)].pts); if(i.length) return ['invite',i[0]]; const f=Object.values(p.food).reduce((q,b)=>q+b); return ['tap',f<3?'b0':p.hand.length<2?'b2':'b1']; } if(a.k==='more') return ['tap','n']; return ['tap',L.includes('y')?'y':L.includes('r')?'r':L[(S.v*5)%L.length]]; }"""
 # where a move is made by touch: a place in the valley, or a button of the page
 SPOT = """(c) => { const D=__DS, S=D.S, a=S.ask, p=S.P[S.cur]; const w=c==='y'||c==='n'||a.k==='food'||a.k==='give'?null:c[0]==='b'||c[0]==='m'?null:c[0]==='e'?['bird',p.beds[+c[1]][+c[2]].i]:c==='dd'?['mist']:c[0]==='d'?['wader',+c[1]]:c[0]==='t'?['leaf',parseInt(c.slice(1),36)]:c[0]==='h'?['hand',p.hand.indexOf(c.slice(1))]:c==='r'?['shake']:c[0]==='f'?(() => { const f=c[1], two=c.length>2; const k=S.tray.findIndex(d=>two?d.length>1&&d.includes(f):d===f); return two?['food',k,S.tray[k].indexOf(f)]:['food',k]; })():null; if(!w) return null; return WORLD.at(...w); }"""
+# birds and places on offer now that lie under a label, a panel or a button
+COVER = """() => { const D=__DS, S=D.S, a=S.ask, p=S.P[S.cur]; if(!a||a.k==='keep') return null; const L=D.legal(), at=[]; if(D.ui.sel){ for(const b of [0,1,2]) if(L.some(c => c.startsWith('i'+D.ui.sel+b))) at.push(['to '+b,WORLD.at('spot',b,p.beds[b].length)]); } else for(const c of L){ if(c[0]==='e') at.push([c,WORLD.at('bird',p.beds[+c[1]][+c[2]].i)]); if(c[0]==='f'&&a.k==='tray'){ const j=S.tray.findIndex(d => d.includes(c[1])); at.push([c,WORLD.at('food',j,S.tray[j].length>1?[...S.tray[j]].indexOf(c[1]):null)]); } }
+  const bad=at.filter(([c,q]) => { if(!q) return true; const e=document.elementFromPoint(q.x,q.y); return !e||e.id!=='world'&&!e.closest('.pin'); }).map(([c,q]) => [c,q&&Math.round(q.x),q&&Math.round(q.y),q&&(document.elementFromPoint(q.x,q.y)||{}).className]); return bad.length?bad:null; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal']); errs = []; miss = []
     ctx = b.new_context(viewport={'width': W, 'height': HH}, device_scale_factor=2, has_touch=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
@@ -23,33 +26,40 @@ with sync_playwright() as p:
     pg.locator('[data-act=start]').first.tap(); idle(); assert pg.evaluate('!!document.body.classList.contains("v3")'), 'no 3D here'
     for k in (0, 1): q = pg.evaluate(f'WORLD.at("hand",{k})'); pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(200)
     pg.locator('[data-act=kf][data-j="3"]').tap(); pg.locator('[data-act=kf][data-j="4"]').tap(); pg.locator('[data-act=ka][data-j="0"]').tap(); pg.wait_for_timeout(500); shot('keep'); pg.locator('[data-act=kgo]').tap(); seen = {}; moves = 0; t0 = time.time()
+    pg.set_default_timeout(5000); stuck = []; under = []
+    def blocked(e):                                                  # what lay over a button that couldn't be touched
+        q = str(e); i = q.find('intercepts'); stuck.append([pg.evaluate('__DS.S.ask&&__DS.S.ask.k'), q[:140].replace('\n', ' '), q[max(0, i - 200):i + 40].replace('\n', ' ') if i > 0 else q[-160:]]); shot(f'stuck{len(stuck)}')
     while moves < TURNS * 4:
         idle()
         if pg.evaluate('!!__DS.S.over'): shot('over'); break
+        cov = pg.evaluate(COVER); cov and (under.append([pg.evaluate('__DS.S.ask.k'), cov]), shot(f'under{len(under)}'))
         k = pg.evaluate('__DS.S.ask.k'); kind, c = pg.evaluate(WANT); v = pg.evaluate('__DS.G.moves.length')
         if k not in seen or moves in (9, 21): shot(f'{len(seen):02d}-{k}' if k not in seen else f'late{moves}'); seen[k] = 1
-        if kind == 'invite':
-            h = pg.evaluate('c => { const S=__DS.S; return WORLD.at("hand",S.P[S.cur].hand.indexOf(c.slice(1,3))); }', c); to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c)
-            if moves % 2:                                             # carried with a finger
-                cdp = ctx.new_cdp_session(pg); T = lambda ty, x=None, y=None: cdp.send('Input.dispatchTouchEvent', {'type': ty, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
-                T('touchStart', h['x'], h['y'])
-                for i in range(1, 13): T('touchMove', h['x'] + (to['x'] - h['x']) * i / 12, h['y'] + (to['y'] + 18 - h['y']) * i / 12); pg.wait_for_timeout(16)
-                if 'carry' not in seen: seen['carry'] = 1; pg.wait_for_timeout(300); shot('carry')
-                T('touchEnd')
+        try:
+            if kind == 'invite':
+                h = pg.evaluate('c => { const S=__DS.S; return WORLD.at("hand",S.P[S.cur].hand.indexOf(c.slice(1,3))); }', c); to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c)
+                if moves % 2:                                             # carried with a finger
+                    cdp = ctx.new_cdp_session(pg); T = lambda ty, x=None, y=None: cdp.send('Input.dispatchTouchEvent', {'type': ty, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
+                    T('touchStart', h['x'], h['y'])
+                    for i in range(1, 13): T('touchMove', h['x'] + (to['x'] - h['x']) * i / 12, h['y'] + (to['y'] + 18 - h['y']) * i / 12); pg.wait_for_timeout(16)
+                    if 'carry' not in seen: seen['carry'] = 1; pg.wait_for_timeout(300); shot('carry')
+                    T('touchEnd')
+                else:
+                    pg.touchscreen.tap(h['x'], h['y']); pg.wait_for_timeout(350)
+                    if 'chosen' not in seen: seen['chosen'] = 1; shot('chosen')
+                    cov = pg.evaluate(COVER); cov and (under.append(['chosen', cov]), shot(f'under{len(under)}'))
+                    to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c); pg.touchscreen.tap(to['x'], to['y'])
+                pg.wait_for_timeout(150)
+                if pg.locator('.pays [data-k]').count():
+                    if 'pay' not in seen: seen['pay'] = 1; shot('pay')
+                    pg.locator('.pays [data-k]').first.tap()
             else:
-                pg.touchscreen.tap(h['x'], h['y']); pg.wait_for_timeout(350)
-                if 'chosen' not in seen: seen['chosen'] = 1; shot('chosen')
-                to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c); pg.touchscreen.tap(to['x'], to['y'])
-            pg.wait_for_timeout(150)
-            if pg.locator('.pays [data-k]').count():
-                if 'pay' not in seen: seen['pay'] = 1; shot('pay')
-                pg.locator('.pays [data-k]').first.tap()
-        else:
-            q = pg.evaluate(SPOT, c)
-            if q: pg.touchscreen.tap(q['x'], q['y'])
-            elif c[0] == 'b': pg.locator(f'.sign[data-b="{c[1]}"]').tap()
-            else: pg.locator(f'[data-act=code][data-k="{c}"]:not([aria-disabled=true])').first.tap()
+                q = pg.evaluate(SPOT, c)
+                if q: pg.touchscreen.tap(q['x'], q['y'])
+                elif c[0] == 'b': pg.locator(f'.sign[data-b="{c[1]}"]').tap()
+                else: r = pg.locator(f'[data-act=code][data-k="{c}"]:not([aria-disabled=true])').first.bounding_box(); pg.touchscreen.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)      # food buttons hop a little, a finger doesn't mind
+        except Exception as e: blocked(e)
         pg.wait_for_timeout(120)
         if pg.evaluate('__DS.G.moves.length') == v: miss.append([k, c, pg.evaluate("document.querySelector('#panel')?.innerText||''")[:80]]); pg.evaluate("__DS.DO.unsel()"); pg.evaluate('c => __DS.act(c)', c)
         moves += 1
-    print(size, 'touches that did nothing:', miss or 'none', '· moves', moves, '·', round(time.time() - t0), 's · kinds seen', list(seen), '· errors', list(dict.fromkeys(errs))[:6] or 'none', '· quality', pg.evaluate('WORLD._t.q')); b.close()
+    print(size, 'places under a panel:', under[:5] or 'none', '· blocked:', stuck or 'none', '· touches that did nothing:', miss or 'none', '· moves', moves, '·', round(time.time() - t0), 's · kinds seen', list(seen), '· errors', list(dict.fromkeys(errs))[:6] or 'none', '· quality', pg.evaluate('WORLD._t.q')); b.close()
