@@ -156,7 +156,8 @@ function build(L,gid){
   if(L.check) L.check(S,K); return {start,steps};
 }
 const ALL = [L1,L2,L3], out = ALL.map((L,i) => { const o={id:L.id,title:L.title,line:L.line,gid:PINNED[i],n:L.n,x:L.x,names:L.names||{}}; let made=null;
-  const get=() => { if(!made) try{ made=build(L,o.gid); }catch(e){ o.broken=e.message; made={start:[],steps:[]}; } return made; };      // a lesson that no longer fits stays empty, and the tests say so
+  const get=() => { if(!made) try{ made=build(L,o.gid); }catch(e){ made={start:[],steps:[],broken:e.message}; } return made; };
+  Object.defineProperty(o,'broken',{enumerable:true,get:() => get().broken||''});      // a lesson that no longer fits stays empty, and the tests say so
   Object.defineProperty(o,'start',{get:() => get().start,enumerable:true}); Object.defineProperty(o,'steps',{get:() => get().steps,enumerable:true}); return o; });
 Object.defineProperty(out,'fits',{value:(i,gid) => { try{ build(ALL[i],gid); return true; }catch(e){ if(!/doesn’t suit/.test(e.message)) throw e; return e.message; } }});
 return out;
