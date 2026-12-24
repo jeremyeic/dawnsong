@@ -66,7 +66,7 @@ function legal(S){
     case 'give': return FOODS.filter(f => p.food[f]).map(f => 'f'+f);
     case 'lay': return layable(S,a);
     case 'unlay': return spots(p,q => q.e>0);
-    case 'draw': return [...S.show.map((c,i) => c?'d'+i:null).filter(Boolean),'dd'];
+    case 'draw': return [...S.show.map((c,i) => c?'d'+i:null).filter(Boolean),...(S.deck.length+S.disc.length?['dd']:[])];
     case 'more': { const o=['n']; for(const id of new Set(p.hand)) if(canInvite(S,a.w,id,a.b)) for(const k of pays(p,id)) o.push('i'+id+a.b+packPay(k)); return o; }
     case 'toss': case 'hand': return [...new Set(p.hand)].map(c => 'h'+c);
     case 'again': return p.beds[a.b].map((q,j) => q.i!==a.i&&C[q.c].pow&&C[q.c].pow.on==='visit'&&!C[q.c].pow.do.some(d => d[0]==='again')?'e'+a.b+j:null).filter(Boolean);
@@ -80,7 +80,9 @@ function legal(S){
 const push = (S,L) => { for(let i=L.length-1;i>=0;i--) S.todo.push(L[i]); };
 const find = (p,i) => { for(let b=0;b<3;b++) for(const q of p.beds[b]) if(q.i===i) return [q,b]; return [null,-1]; };
 const tasks = (w,i,b,list) => list.map(d => ({k:'do',w,i,b,d}));
-function wake(S,w,q,b){ const pw=C[q.c].pow; if(!pw) return []; const L=tasks(w,q.i,b,pw.do); return pw.opt ? [{k:'yes',w,i:q.i,b,c:q.c,L}] : L; }
+// an optional power is only asked about when its first step can be done
+const can = (S,w,q,b,[k,u]) => { const p=S.P[w]; return k==='pay'?p.food[u]>0:k==='trade'?FOODS.some(f => p.food[f]):k==='swarm'?(u==='deck'?S.deck.length+S.disc.length>0:p.hand.length>0):k==='move'?p.beds[b][p.beds[b].length-1]===q&&legal({P:S.P,ask:{k:'move',w,i:q.i,b,c:q.c}}).length>0:k==='again'?legal({P:S.P,ask:{k:'again',w,i:q.i,b}}).length>0:true; };
+function wake(S,w,q,b){ const pw=C[q.c].pow; if(!pw||pw.opt&&!can(S,w,q,b,pw.do[0])) return []; const L=tasks(w,q.i,b,pw.do); return pw.opt ? [{k:'yes',w,i:q.i,b,c:q.c,L}] : L; }
 function watch(S,by,when){                                  // birds that look on: once between their owner's turns, never a question
   for(const w of after(S,by)) S.P[w].beds.forEach((bed,b) => bed.forEach(q => { const pw=C[q.c].pow; if(pw&&pw.on==='watch'&&pw.when===when&&!q.z){ q.z=1; say(S,w,'wake',{i:q.i}); pw.do.forEach(d => effect(S,{w,i:q.i,b,d,mute:1})); } }));
 }
@@ -88,7 +90,7 @@ function lay(S,w,q,n){ const k=Math.min(n,room(q)); if(k>0){ q.e+=k; say(S,w,'eg
 function effect(S,t){
   const p=S.P[t.w], [q,b]=find(p,t.i), [k,u,n]=t.d;
   if(k==='food'){ if(u==='*') return push(S,[{k:'ask',a:{k:'food',w:t.w}}]); p.food[u]+=n; say(S,t.w,'food',{f:u,n}); }
-  else if(k==='tray'){ if(S.tray.some(d => [...d].some(f => u.includes(f)))) push(S,[{k:'ask',a:{k:'tray',w:t.w,fs:u}}]); }
+  else if(k==='tray'){ if(!S.tray.length) roll(S); if(S.tray.some(d => [...d].some(f => u.includes(f)))) push(S,[{k:'ask',a:{k:'tray',w:t.w,fs:u}}]); }
   else if(k==='egg'){
     if(u==='me'){ if(q) lay(S,t.w,q,n); }
     else if(t.mute){ const s=layable(S,{w:t.w,at:u,b})[0]; if(s) lay(S,t.w,p.beds[+s[1]][+s[2]],n); }      // a watcher uses the first with room
@@ -98,9 +100,9 @@ function effect(S,t){
   else if(k==='store'){ if(q){ q.s++; say(S,t.w,'store',{i:q.i,f:u}); } }
   else if(k==='swarm'){ if(!q) return; if(u==='deck'){ const c=top(S); if(c){ q.u++; S.under.push(c); say(S,t.w,'swarm',{i:q.i,n:1}); } } else if(p.hand.length) push(S,[{k:'ask',a:{k:'hand',w:t.w,i:q.i}}]); else stop(S,t); }
   else if(k==='hunt'){ const c=top(S); if(!c||!q) return; const ok=C[c].w<u; say(S,t.w,'hunt',{i:q.i,c,ok}); if(ok){ q.u++; S.under.push(c); watch(S,t.w,'hunt'); } else S.disc.push(c); }
-  else if(k==='trade'){ push(S,[{k:'ask',a:{k:'give',w:t.w}},{k:'ask',a:{k:'food',w:t.w}}]); }
+  else if(k==='trade'){ if(!FOODS.some(f => p.food[f])) return stop(S,t); push(S,[{k:'ask',a:{k:'give',w:t.w}},{k:'ask',a:{k:'food',w:t.w}}]); }
   else if(k==='pay'){ if(p.food[u]){ p.food[u]--; say(S,t.w,'pay',{f:u}); } else stop(S,t); }
-  else if(k==='all'){ for(const w of [t.w,...after(S,t.w)]) effect(S,{w,i:null,b:-1,d:u,blind:1}); }
+  else if(k==='all'){ push(S,[t.w,...after(S,t.w)].map(w => ({k:'do',w,i:null,b:-1,d:u,blind:1}))); }
   else if(k==='again'){ push(S,[{k:'ask',a:{k:'again',w:t.w,i:t.i,b}}]); }
   else if(k==='invite'){ const a={k:'more',w:t.w,b}; if(p.hand.some(id => canInvite(S,t.w,id,b)&&pays(p,id).length)) push(S,[{k:'ask',a}]); }
   else if(k==='move'){ if(q&&p.beds[b][p.beds[b].length-1]===q) push(S,[{k:'ask',a:{k:'move',w:t.w,i:t.i,b,c:q.c}}]); }
@@ -120,7 +122,7 @@ function endTurn(S){
   const p=S.P[S.on]; p.left--; S.show=S.show.map(c => c||top(S)||null);
   const nx=after(S,S.on).concat(S.on).find(w => S.P[w].left>0);
   if(nx) return begin(S,nx);
-  const L=[]; for(const w of [S.first,...after(S,S.first)]) S.P[w].beds.forEach((bed,b) => bed.forEach(q => { const pw=C[q.c].pow; if(pw&&(pw.on==='season'||pw.on==='last'&&S.season===3)) L.push(...wake(S,w,q,b)); }));
+  const L=[]; for(const w of [S.first,...after(S,S.first)]) S.P[w].beds.forEach((bed,b) => bed.forEach(q => { const pw=C[q.c].pow; if(pw&&(pw.on==='season'||pw.on==='last'&&S.season===3)) L.push({k:'wake',w,i:q.i}); }));
   push(S,[...L,{k:'tally'}]);
 }
 function begin(S,w){ S.on=w; all(S.P[w]).forEach(q => { delete q.z; }); S.todo.push({k:'end'},{k:'ask',a:{k:'turn',w}}); }
