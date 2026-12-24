@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Test the computer players in macOS's jsc (no Node needed).
+
+  python3 tests/run_ai.py                 everything: whole games on every mix, matches between levels, scores, times
+  python3 tests/run_ai.py --quick         whole games only (legal, no peeking, the same every time)
+  python3 tests/run_ai.py --only 2v1 --seats 4 --games 60     one match: one player of level 2 among level 1, each deal from every seat
+"""
+import argparse, collections, json, os, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc'
+ap = argparse.ArgumentParser(); ap.add_argument('--quick', action='store_true'); ap.add_argument('--only'); ap.add_argument('--seats', type=int, default=0); ap.add_argument('--games', type=int, default=0, help='deals in a match; each is played once from every seat')
+ap.add_argument('--rounds', type=int, default=1, help='whole games for each seat count and mix'); ap.add_argument('--from', dest='frm', type=int, default=0); ap.add_argument('--mix', help='expansion mixes, such as 0,15'); ap.add_argument('--jobs', type=int, default=3); ap.add_argument('--ai', help='another ai.js to test'); opt = ap.parse_args()
+rd = lambda *p: open(os.path.join(R, *p), encoding='utf-8').read()
+code = '\n'.join([rd('src', 'cards.js'), rd('src', 'engine.js'), open(opt.ai, encoding='utf-8').read() if opt.ai else rd('src', 'ai.js')]); test = rd('tests', 'ai_test.js'); pool = ThreadPoolExecutor(min(3, opt.jobs)); bad = 0
+xs = [int(v) for v in opt.mix.split(',')] if opt.mix else list(range(16)); ms, cnt, worst = collections.Counter(), collections.Counter(), {}
+def run(part):
+    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f: f.write('const PART=' + json.dumps(part) + ';\n' + code + '\n' + test)
+    p = subprocess.run([JSC, f.name], capture_output=True, text=True); os.unlink(f.name); return p.stdout, p.stderr
+def gather(parts):
+    global bad
+    for out, err in pool.map(run, parts):
+        for l in out.split('\n'):
+            if l.startswith('FAIL'): print(l)
+        m = [l for l in out.split('\n') if l.startswith('RESULT ')]
+        if not m: bad += 1; print('FAIL no result', out[-300:], err[-900:]); continue
+        o = json.loads(m[0][7:]); bad += o['fails']; ms.update(o['ms']); cnt.update(o['cnt'])
+        for k, v in o['worst'].items(): worst[k] = max(v, worst.get(k, 0))
+        yield o
+def whole():
+    global bad
+    games = [('w%d' % (1000 * r + 100 * x + n + opt.frm), n, x, [(j + r + x) % 3 for j in range(n)]) for r in range(opt.rounds) for x in xs for n in range(1, (7 if x & 8 else 5) + 1)]; met = collections.Counter(); tot = collections.Counter(); said = {}
+    for o in gather([dict(part='whole', every=23, games=games[i:i + 4]) for i in range(0, len(games), 4)]): met.update(o['met']); tot.update({k: o[k] for k in ('games', 'moves', 'views', 'twice', 'later', 'tips')}); said.update(o.get('said', {}))
+    print(f"whole games: {tot['games']} of {len(games)}, seats 1 to 7, {len(xs)} mixes, {tot['moves']} moves, all legal\n  no peeking: {tot['views']} views re-dealt twice; asked again: {tot['twice']}; in slices: {tot['later']}; advice read: {tot['tips']}\n  choices met: {dict(sorted(met.items()))}")
+    if tot['games'] < len(games): bad += 1; print('FAIL games are missing')
+    if opt.quick: print('  advice, for example:'); [print(f'    {k}: ' + ' | '.join(v)) for k, v in sorted(said.items())]
+def match(a, b, seats, deals):
+    size = max(1, min(4, deals // 6)); n = first = places = 0; pts = [0, 0]; k = [0, 0]
+    for o in gather([dict(part='match', a=a, b=b, seats=seats, xs=xs, n=min(size, deals - i), **{'from': opt.frm + i}) for i in range(0, deals, size)]): n += o['games']; first += o['first']; places += o['places']; pts[0] += o['pts']['a']; pts[1] += o['pts']['b']; k[0] += o['na']; k[1] += o['nb']
+    r = first / max(1, n); se = (r * (1 - r) / max(1, n)) ** .5; print(f"  one level {a} among level {b}, {seats} seats: wins {100 * r:.0f}% +-{100 * se:.0f} (even would be {100 / seats:.0f}%), average place {places / max(1, n):.2f}, points {pts[0] / max(1, k[0]):.1f} and {pts[1] / max(1, k[1]):.1f}, {n} games", flush=True); return r, se
+if opt.only: a, b = map(int, opt.only.split('v')); match(a, b, opt.seats or 2, opt.games or 60)
+else:
+    whole()
+    if not opt.quick:
+        print('matches')
+        for a, b, seats, deals in ((1, 0, 2, 100), (2, 1, 2, 60), (1, 0, 4, 50), (2, 1, 4, 24)):
+            r, se = match(a, b, seats, opt.games or deals)
+            if r - 2 * se <= 1 / seats: bad += 1; print(f'FAIL level {a} is not clearly better than level {b} at {seats} seats')
+        print('average scores')
+        for lv in range(3):
+            for seats in (1, 2, 4, 7):
+                L = []; parts = collections.Counter(); birds = []; games = (12 if lv == 2 else 48) // (2 if seats > 2 else 1); mixes = [x for x in xs if x & 8] or [15] if seats == 7 else xs
+                for o in gather([dict(part='score', a=lv, seats=seats, xs=mixes, n=2, **{'from': opt.frm + i}) for i in range(0, games, 2)]): L += o['pts']; parts.update(o['parts']); birds += o['over']
+                print(f"  level {lv}, {seats} seats: {sum(L) / len(L):.1f} ({min(L)} to {max(L)}), {sum(birds) / len(birds):.1f} birds; " + ' '.join(f'{k} {v / len(L):.1f}' for k, v in parts.items() if k != 'total'), flush=True)
+print('milliseconds a move: ' + '  '.join(f'{k} {1000 * ms[k] / cnt[k]:.1f} (most {1000 * worst[k]:.0f})' for k in sorted(ms)))
+print('%d FAILED' % bad if bad else 'all passed'); sys.exit(1 if bad else 0)
