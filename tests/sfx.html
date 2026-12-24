@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dawnsong sounds</title>
+<style>
+body{margin:0;padding:20px;background:#16241f;color:#f1ead6;font:16px/1.4 system-ui,sans-serif}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:24px 0 8px;color:#f0c169}p{margin:0 0 6px;color:#b5c4b4}
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select,input[type=search]{min-height:44px;padding:0 14px;border:1px solid #4a6358;border-radius:10px;background:#22382f;color:inherit;font:inherit}button{cursor:pointer}button.on{background:#f0c169;color:#1a2620;border-color:#f0c169}button.own{border-style:dashed;color:#c9bfa5}
+label{display:inline-flex;align-items:center;gap:8px;min-height:44px}#st{font:13px/1.5 ui-monospace,monospace;color:#9dbfae;margin-top:18px;white-space:pre-wrap}#look{display:block;max-width:100%;margin-top:10px;border-radius:8px}
+</style></head><body>
+<h1>Dawnsong sounds</h1><p>The first tap starts the audio. Try a phone's own speaker as well as headphones.</p>
+<h2>A row of five</h2><div class="r" id="row"></div>
+<div class="r" style="margin-top:8px"><button id="five">Any five from here</button><button id="chorus">Sing as one row</button><button id="wake">Wake them one by one, as in the game</button></div>
+<h2>Habitat being looked at</h2><div class="r" id="pl"></div>
+<h2>Birds</h2><p>A dashed edge means the song was worked out from the bird's size and name, not written by hand. <span id="cnt"></span></p><div class="r" style="margin-bottom:8px"><input type="search" id="q" placeholder="Find a bird" aria-label="Find a bird"></div><div class="r" id="birds"></div><canvas id="look" hidden></canvas>
+<h2>Effects</h2><div class="r" id="fx"></div>
+<div class="r" style="margin-top:8px"><label>Loudness (v) <input id="v" type="range" min="0" max="1" step=".05" value="1"></label><label>Side (pan) <input id="pan" type="range" min="-1" max="1" step=".1" value="0"></label></div>
+<h2>Music</h2><div class="r" id="mu"></div>
+<h2>Switches</h2><div class="r" id="sw"></div>
+<h2>All at once</h2><div class="r"><button id="pile">Everything at once</button></div>
+<div id="st"></div>
+<script src="../src/cards.js"></script>
+<script src="../src/sfx.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), sleep = t => new Promise(r => setTimeout(r, t)), btn = (at, id, text, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = text; b.onclick = () => fn(b); $(at).append(b); return b; };
+SFX.init();
+const o = () => ({v: +$('v').value, pan: +$('pan').value}); let bed = 0;
+const lives = b => CARDS.filter(c => c[4].includes('cms'[b])).map(c => c[0]);
+for (let i = 0; i < 5; i++){ const s = document.createElement('select'); s.id = 'r' + i; s.setAttribute('aria-label', 'Bird ' + (i + 1)); $('row').append(s); }
+function fillRow(){ const L = lives(bed); for (let i = 0; i < 5; i++){ const s = $('r' + i); s.innerHTML = ''; for (const id of L) s.append(new Option(C[id].name, id)); s.value = L[(i * 3 + 1) % L.length]; } }
+const five = () => [0, 1, 2, 3, 4].map(i => $('r' + i).value);
+$('five').onclick = () => { const L = lives(bed).sort(() => Math.random() - .5); for (let i = 0; i < 5; i++) $('r' + i).value = L[i % L.length]; SFX.ready(five(), bed); };
+$('chorus').onclick = () => SFX.chorus(five(), {b: bed, v: o().v});
+$('wake').onclick = async () => { const L = five(); for (let i = 0; i < 5; i++){ const s = SFX.song(L[i], {b: bed, v: o().v, pan: -.6 + i * .3}); await sleep(Math.min(1100, s * 800)); } };
+SFX.places.forEach((n, i) => btn('pl', 'pl-' + i, n, () => look(i))); btn('pl', 'pl-n', 'whole valley', () => look(null));
+function look(b){ SFX.place(b); [...$('pl').children].forEach((x, i) => x.classList.toggle('on', (b == null ? 3 : b) === i)); if (b != null){ bed = b; fillRow(); } }
+for (const c of CARDS) btn('birds', 'b-' + c[0], c[1], () => { const s = SFX.song(c[0], o()); show(c[0]); $('cnt').textContent = `${c[1]}: ${s.toFixed(2)} s`; }).classList.toggle('own', !SFX.has(c[0]));
+$('q').oninput = () => { const q = $('q').value.toLowerCase(); for (const c of CARDS) $('b-' + c[0]).hidden = !c[1].toLowerCase().includes(q); };
+for (const n of SFX.names) btn('fx', 'fx-' + n, n, () => SFX.play(n, o()));
+for (const m of [...SFX.moods, null]) btn('mu', 'mu-' + m, m || 'no music', b => { SFX.music(m); for (const x of $('mu').children) x.classList.toggle('on', x === b && !!m); });
+for (const [k, t, v] of [['on', 'Birds and effects', true], ['musicOn', 'Music', true], ['hold', 'Hold', false]]){ let x = v; const b = btn('sw', 'sw-' + k, t, () => { x = !x; SFX[k](x); b.classList.toggle('on', x); }); b.classList.toggle('on', x); }
+$('pile').onclick = () => { for (const n of SFX.names) SFX.play(n); SFX.chorus(five(), {b: bed}); };
+look(null); fillRow(); setInterval(() => { $('st').textContent = JSON.stringify(SFX.stats()); }, 250);
+async function show(id){ const a = await SFX.render('song:' + id, 2.2, {seed: 1}); const c = $('look'); c.hidden = false; c.width = 640; c.height = 260; draw(c.getContext('2d'), a, 44100, 0, 0, 640, 260, C[id].name); }
+
+// ---- measuring, for sfx_check.py: numbers only, so a browser can hand them back ----
+const R = 44100, dB = x => 20 * Math.log10(Math.max(x, 1e-7));
+function high(a, f, r){ const k = 1 / (1 + 2 * Math.PI * f / r), o = new Float32Array(a.length); let y = 0, y2 = 0, x1 = 0, m1 = 0; for (let i = 0; i < a.length; i++){ y = k * (y + a[i] - x1); x1 = a[i]; y2 = k * (y2 + y - m1); m1 = y; o[i] = y2; } return o; }   // what a phone speaker plays: little under 250 Hz
+function loudest(a, s, r){ const w = Math.floor(s * r), e = new Float64Array(a.length + 1); let b = 0; for (let i = 0; i < a.length; i++) e[i + 1] = e[i] + a[i] * a[i]; for (let i = 0; i + w <= a.length; i += 200) b = Math.max(b, e[i + w] - e[i]); return Math.sqrt(b / w); }
+const rms = (a, i = 0, j = a.length) => { let e = 0; for (let k = i; k < j; k++) e += a[k] * a[k]; return Math.sqrt(e / Math.max(1, j - i)); };
+// how much the sound is made of fast energy in its first and last few milliseconds: a click at an end
+function ends(a){ let i = 0, j = a.length - 1; while (i < a.length && Math.abs(a[i]) < 1e-5) i++; while (j > 0 && Math.abs(a[j]) < 1e-5) j--; let pk = 0; for (const x of a) pk = Math.max(pk, Math.abs(x)); return Math.max(Math.abs(a[i] || 0), Math.abs(a[j] || 0)) / Math.max(1e-6, pk); }
+async function measure(name, sec, opt){ const a = await SFX.render(name, sec, opt), nan = a.some(x => x !== x), top = a.peak * .01; let last = 0, first = -1, dc = 0;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i]) > Math.max(1e-3, top)){ last = i; if (first < 0) first = i; } for (const x of a) dc += x;
+  return {name, nan, peak: a.peak, ends: ends(a), full: dB(loudest(a, .125, R)), phone: dB(loudest(high(a, 250, R), .125, R)), all: dB(rms(high(a, 250, R))), len: last / R, first: first / R, tail: dB(rms(a, a.length - 2205)), dc: dc / a.length}; }
+// the dry song itself, before any room or limiter
+function dry(id, b, seed){ const p = SFX.plan(id, {b, seed}), t0 = performance.now(), a = SFX.bake(p, R), t = performance.now() - t0; let pk = 0, dc = 0, nan = false; for (const x of a){ pk = Math.max(pk, Math.abs(x)); dc += x; if (x !== x) nan = true; }
+  const h = high(a, 250, R), step = i => Math.max(...[...a.slice(i, i + 40)].map(Math.abs)); return {id, len: p.len, notes: p.notes.length, ms: t, nan, peak: pk, dc: dc / a.length, loud: dB(loudest(h, .125, R)), start: Math.abs(a[0]) / pk, end: step(a.length - 40) / pk}; }
+function fft(re, im){ const n = re.length; for (let i = 1, j = 0; i < n; i++){ let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let s = 2; s <= n; s <<= 1){ const w = -2 * Math.PI / s; for (let k = 0; k < s / 2; k++){ const c = Math.cos(w * k), d = Math.sin(w * k); for (let i = k; i < n; i += s){ const j = i + s / 2, x = re[j] * c - im[j] * d, y = re[j] * d + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } } } }
+function frames(a, size, hop){ const out = [], w = new Float32Array(size).map((_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / size)); for (let s = 0; s + size <= a.length; s += hop){ const re = new Float32Array(size), im = new Float32Array(size); for (let i = 0; i < size; i++) re[i] = a[s + i] * w[i]; fft(re, im); const m = new Float32Array(size / 2); for (let i = 0; i < size / 2; i++) m[i] = Math.hypot(re[i], im[i]) / size * 4; out.push(m); } return out; }
+// the strongest pitch every 5 ms, and how much of the sound is above 4 kHz or in harmonics
+async function track(id, opt){ const p = SFX.plan(id, opt), a = SFX.bake(p, R), F = frames(a, 1024, 220), L = []; F.forEach((m, i) => { let k = 1; for (let j = 2; j < 470; j++) if (m[j] > m[k]) k = j; const [x, y, z] = [m[k - 1], m[k], m[k + 1]].map(v => Math.log(v + 1e-9)), d = (x - z) / (2 * (x - 2 * y + z) || 1); L.push([+(i * 220 / R).toFixed(3), Math.round((k + Math.max(-.5, Math.min(.5, d))) * R / 1024), +dB(m[k]).toFixed(1)]); }); return {len: p.len, L, notes: p.notes.map(n => [n.t, n.d])}; }
+const HEAT = [[8, 14, 12], [18, 54, 50], [34, 112, 92], [196, 160, 74], [255, 236, 178]], heat = x => { x = Math.max(0, Math.min(.9999, x)) * 4; const i = x | 0, f = x - i; return HEAT[i].map((v, k) => v + (HEAT[i + 1][k] - v) * f); };
+// time across, pitch up the side (200 Hz to 10 kHz, each octave the same height), waveform along the bottom
+function draw(g, a, r, x0, y0, w, h, title){
+  const F = frames(a, 1024, Math.max(64, Math.floor((a.length - 1024) / w))), hh = h - 44, im = g.createImageData(w, hh); let top = 1e-6; for (const m of F) for (const v of m) top = Math.max(top, v);
+  for (let x = 0; x < w; x++){ const m = F[Math.min(F.length - 1, x)]; for (let y = 0; y < hh; y++){ const f = 200 * Math.pow(50, 1 - y / hh), q = f * 1024 / r, i = q | 0, v = i < 511 ? m[i] + (m[i + 1] - m[i]) * (q - i) : 0, [R1, G1, B1] = heat(1 + dB(v / top) / 55), k = (y * w + x) * 4; im.data[k] = R1; im.data[k + 1] = G1; im.data[k + 2] = B1; im.data[k + 3] = 255; } }
+  g.putImageData(im, x0, y0 + 18); g.font = '12px system-ui'; g.fillStyle = '#f1ead6'; g.fillText(title, x0 + 4, y0 + 13);
+  g.strokeStyle = '#ffffff22'; for (const f of [500, 1000, 2000, 4000, 8000]){ const y = y0 + 18 + hh * (1 - Math.log(f / 200) / Math.log(50)); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); g.fillStyle = '#ffffff88'; g.font = '9px system-ui'; g.fillText(f / 1000 + 'k', x0 + 1, y - 1); }
+  g.fillStyle = '#7fb59b'; let pk = 1e-6; for (const v of a) pk = Math.max(pk, Math.abs(v)); for (let x = 0; x < w; x++){ let m = 0; for (let i = Math.floor(x / w * a.length); i < (x + 1) / w * a.length; i++) m = Math.max(m, Math.abs(a[i])); m = m / pk * 12; g.fillRect(x0 + x, y0 + h - 13 - m, 1, m * 2); }
+  g.fillStyle = '#ffffff66'; for (let t = .5; t < a.length / r; t += .5) g.fillRect(x0 + t * r / a.length * w, y0 + h - 26, 1, 26);
+}
+// a sheet of pictures: items [[what to render, title]]
+async function sheet(items, sec, cols, w, h, opt){ const c = document.createElement('canvas'); c.width = cols * (w + 8); c.height = Math.ceil(items.length / cols) * (h + 6); const g = c.getContext('2d'); g.fillStyle = '#0b1310'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < items.length; i++){ const a = await SFX.render(items[i][0], sec, Object.assign({seed: 1}, opt, items[i][2])); draw(g, a, R, (i % cols) * (w + 8), Math.floor(i / cols) * (h + 6), w, h, items[i][1]); } return c.toDataURL('image/png').split(',')[1]; }
+</script></body></html>
