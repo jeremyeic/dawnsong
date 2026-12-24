@@ -59,7 +59,8 @@ function legal(S){
     case 'lay': return layable(S,a);
     case 'unlay': return spots(p,q => q.e>0);
     case 'draw': return [...S.show.map((c,i) => c?'d'+i:null).filter(Boolean),'dd'];
-    case 'hand': return [...new Set(p.hand)].map(c => 'h'+c);
+    case 'more': { const o=['n']; for(const id of new Set(p.hand)) if(canInvite(S,a.w,id,a.b)) for(const k of pays(p,id)) o.push('i'+id+a.b+packPay(k)); return o; }
+    case 'toss': case 'hand': return [...new Set(p.hand)].map(c => 'h'+c);
     case 'again': return p.beds[a.b].map((q,j) => q.i!==a.i&&C[q.c].pow&&C[q.c].pow.on==='visit'&&!C[q.c].pow.do.some(d => d[0]==='again')?'e'+a.b+j:null).filter(Boolean);
     case 'move': return [0,1,2].filter(b => b!==a.b&&C[a.c].beds.includes('cms'[b])&&p.beds[b].length<ROOM).map(b => 'm'+b);
     case 'yes': return ['y','n'];
@@ -92,6 +93,7 @@ function effect(S,t){
   else if(k==='pay'){ if(p.food[u]){ p.food[u]--; say(S,t.w,'pay',{f:u}); } else stop(S,t); }
   else if(k==='all'){ for(const w of [t.w,...after(S,t.w)]) effect(S,{w,i:null,b:-1,d:u,blind:1}); }
   else if(k==='again'){ push(S,[{k:'ask',a:{k:'again',w:t.w,i:t.i,b}}]); }
+  else if(k==='invite'){ const a={k:'more',w:t.w,b}; if(p.hand.some(id => canInvite(S,t.w,id,b)&&pays(p,id).length)) push(S,[{k:'ask',a}]); }
   else if(k==='move'){ if(q&&p.beds[b][p.beds[b].length-1]===q) push(S,[{k:'ask',a:{k:'move',w:t.w,i:t.i,b,c:q.c}}]); }
   else throw new Error('Unknown effect '+k);
 }
@@ -99,6 +101,7 @@ const stop = (S,t) => { while(S.todo.length&&S.todo[S.todo.length-1].k==='do'&&S
 function place(S,t){ const q={c:t.c,i:S.nid++,e:0,s:0,u:0}, pw=C[t.c].pow; S.P[t.w].beds[t.b].push(q); say(S,t.w,'invite',{c:t.c,i:q.i,b:t.b}); if(pw&&pw.on==='arrive') push(S,wake(S,t.w,q,t.b)); watch(S,t.w,'invite'); }
 function visit(S,w,b){
   const p=S.P[w], n=POWER[b][p.beds[b].length], a=[{k:'tray',w},{k:'lay',w,at:'any'},{k:'draw',w}][b], L=Array.from({length:n},() => ({k:'ask',a}));
+  if(p.beds[b].length>1) L.push({k:'extra',w,b});           // once two birds live there: trade for one more
   if(b===0&&S.x&X.HIVE) L.push({k:'brew',w});
   L.push({k:'watch',w,when:BEDS[b]});
   for(let j=p.beds[b].length-1;j>=0;j--){ const q=p.beds[b][j]; if(C[q.c].pow&&C[q.c].pow.on==='visit'){ L.push({k:'wake',w,i:q.i}); if(S.lamp===b&&j===p.beds[b].length-1) L.push({k:'wake',w,i:q.i}); } }
@@ -131,6 +134,7 @@ function run(S){
     else if(t.k==='ask'){ if(t.a.k==='tray'&&!S.tray.length) roll(S); S.ask=t.a; if(!legal(S).length) S.ask=null; }
     else if(t.k==='yes') S.ask={k:'yes',w:t.w,i:t.i,b:t.b,c:t.c,L:t.L};
     else if(t.k==='brew'){ const f=S.P[t.w].food; if(f.n&&f.b) S.ask={k:'yes',w:t.w,brew:1}; }
+    else if(t.k==='extra'){ const p=S.P[t.w]; if([p.hand.length,FOODS.some(f => p.food[f])&&layable(S,{w:t.w,at:'any'}).length,eggsOf(p)][t.b]) S.ask={k:'yes',w:t.w,extra:t.b}; }
     else if(t.k==='wake'){ const [q,b]=find(S.P[t.w],t.i); if(q){ say(S,t.w,'wake',{i:q.i}); push(S,wake(S,t.w,q,b)); } }
     else if(t.k==='watch') watch(S,t.w,t.when);
     else if(t.k==='do') effect(S,t);
@@ -145,7 +149,7 @@ function apply(S0,code){
   if(!S0.ask||!legal(S0).includes(code)) throw new Error('Not a move now: '+code);
   const S=clone(S0), a=S.ask, p=S.P[a.w], c=code[0]; S.ask=null; S.v++; S.fx=[]; S.by=a.w;
   if(a.k==='keep'){ const m=parseInt(code[1],36), f=parseInt(code[2],36); S.disc.push(...p.hand.filter((_,i) => !(m>>i&1))); p.hand=p.hand.filter((_,i) => m>>i&1); FOODS.forEach((k,i) => { if(f>>i&1) p.food[k]--; }); p.aims=[p.aims[+code[3]]]; say(S,a.w,'keep',{n:p.hand.length}); }
-  else if(a.k==='turn'){
+  else if(a.k==='turn'||a.k==='more'&&c==='i'){
     if(c==='b') visit(S,a.w,+code[1]);
     else { const id=code.slice(1,3), b=+code[3], pay=openPay(code.slice(4)); [...FOODS,'h'].forEach((k,i) => { p.food[k]-=+pay[i]; }); p.hand.splice(p.hand.indexOf(id),1); push(S,[...Array.from({length:EGGCOST[p.beds[b].length]},() => ({k:'ask',a:{k:'unlay',w:a.w}})),{k:'place',w:a.w,c:id,b}]); }
   }
@@ -156,9 +160,11 @@ function apply(S0,code){
   else if(a.k==='unlay'){ const q=p.beds[+code[1]][+code[2]]; q.e--; say(S,a.w,'unlay',{i:q.i}); }
   else if(a.k==='draw'){ const i=code[1]==='d'?-1:+code[1], id=i<0?top(S):S.show[i]; if(i>=0) S.show[i]=null; if(id) p.hand.push(id); say(S,a.w,'draw',i<0?{from:'d'}:{from:i,c:id}); }
   else if(a.k==='hand'){ const id=code.slice(1), [q]=find(p,a.i); p.hand.splice(p.hand.indexOf(id),1); q.u++; S.under.push(id); say(S,a.w,'swarm',{i:a.i,n:1}); }
+  else if(a.k==='toss'){ const id=code.slice(1); p.hand.splice(p.hand.indexOf(id),1); S.disc.push(id); say(S,a.w,'toss',{c:id}); }
   else if(a.k==='again'){ const q=p.beds[a.b][+code[2]]; say(S,a.w,'wake',{i:q.i}); push(S,wake(S,a.w,q,a.b)); }
   else if(a.k==='move'){ const q=p.beds[a.b].pop(); p.beds[+code[1]].push(q); say(S,a.w,'move',{i:q.i,b:+code[1]}); }
-  else if(a.k==='yes'&&c==='y'){ if(a.brew){ p.food.n--; p.food.b--; p.food.h++; say(S,a.w,'brew',{}); } else push(S,a.L); }
+  else if(a.k==='yes'&&c==='y'){ if(a.brew){ p.food.n--; p.food.b--; p.food.h++; say(S,a.w,'brew',{}); }
+    else if(a.extra!=null) push(S,[[{k:'toss',w:a.w},{k:'tray',w:a.w}],[{k:'give',w:a.w},{k:'lay',w:a.w,at:'any'}],[{k:'unlay',w:a.w},{k:'draw',w:a.w}]][a.extra].map(z => ({k:'ask',a:z}))); else push(S,a.L); }
   if(S.ask) S.cur=S.ask.w;
   return run(S);
 }

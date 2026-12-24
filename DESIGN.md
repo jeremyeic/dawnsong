@@ -15,6 +15,7 @@ values, board, icons, art or wording. Species are real; facts about them are com
   2. **Canopy**: take food from the feeding stone (shared dice).
   3. **Meadow**: lay eggs on birds with room in their nest.
   4. **Shore**: draw birds, from the three on show or the deck.
+- Once two birds live in a habitat, a visit also lets you trade for one more: a card for food, food for an egg, an egg for a card.
 - 2 to 4 get better with every bird in that habitat. Then its birds wake one by one, from the newest back to the first.
 - **Foods**: seed, berry, grub, fish, nectar. Any two foods stand in for one you lack.
 - **Nests**: cup, hollow, scrape, ledge, or any. Each holds a number of eggs.

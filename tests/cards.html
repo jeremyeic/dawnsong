@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Dawnsong cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:22px;background:radial-gradient(120% 90% at 70% 0,#3b4a5e,#141a28 70%);font:600 11px Figtree}#a{display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:14px}
+.card{background:linear-gradient(#fdf7ea,#f1e4cb);border-radius:14px;overflow:hidden;color:#33291f;box-shadow:0 10px 24px #0007,inset 0 0 0 1px #fff8}.card svg{display:block;width:100%}.top{display:flex;align-items:center;gap:6px;padding:7px 9px 5px}.top b{font:700 17px/1 "Cormorant Garamond";flex:1}
+.pt{background:#2d4a4a;color:#ffe9b8;border-radius:9px;padding:3px 7px;font-weight:700}.low{padding:5px 9px 9px}.low i{font:italic 500 12px "Cormorant Garamond";opacity:.75}.row{display:flex;gap:4px;margin-top:4px;align-items:center}.fd{width:15px;height:15px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:9px}</style>
+<div id="a"></div><script src="../src/cards.js"></script><script src="../src/art.js"></script><script>
+const Q=new URLSearchParams(location.search), F={s:'#c99a3a',b:'#a83a5e',g:'#6b8e4e',f:'#3c7fa6',n:'#e07a4a','*':'#6d6474'}, only=(Q.get('ids')||'').split(',').filter(Boolean); a.style.setProperty('--n',Q.get('n')||8);
+a.innerHTML=CARDS.filter(c=>!only.length||only.includes(c[0])).map(([id])=>{ const c=C[id]; return `<div class="card"><div class="top"><b>${c.name}</b><span class="pt">${c.pts}</span></div>${ART.picture(id)}<div class="low"><i>${c.latin}</i><div class="row">${[...c.cost].map(k=>`<span class="fd" style="background:${F[k]}">${k==='*'?'?':k.toUpperCase()}</span>`).join('')}<span style="margin-left:auto">${c.w} cm · ${c.sh} · ${c.eggs} eggs</span></div></div></div>`; }).join('');
+</script>

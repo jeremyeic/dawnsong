@@ -2,7 +2,7 @@
 // id, name, latin, w: wingspan in cm, beds (c canopy, m meadow, s shore), cost (letters s seed b berry g grub f fish n nectar, * any),
 // pts, sh nest (cup hollow scrape ledge any), eggs it can hold, pow {on, do:[effects], opt, see}, x: the expansion it needs
 // Effects: food f n | tray fs | egg where n (me, bed, any, or a nest) | draw n | store f | swarm hand/deck | hunt cm |
-//          trade a b | all effect | again | move | pay f (then the rest)
+//          trade a b | all effect | again | move | invite (another bird here) | pay f (then the rest)
 const CARDS = [
   ['01','Goldfinch','Carduelis carduelis',23,'cm','s',3,'cup',3,{on:'visit',do:[['food','s',1]]}],
   ['02','Wren','Troglodytes troglodytes',15,'cm','g',2,'hollow',5,{on:'visit',do:[['egg','me',1]]}],
@@ -19,7 +19,7 @@ const CARDS = [
   ['0d','Lapwing','Vanellus vanellus',85,'ms','gs',4,'scrape',4,{on:'arrive',do:[['draw',2]]}],
   ['0e','Avocet','Recurvirostra avosetta',78,'s','g',3,'scrape',3,{on:'visit',do:[['draw',1]]}],
   ['0f','Magpie','Pica pica',56,'cm','*',1,'cup',3,{on:'visit',do:[['trade','*','*']],opt:1}],
-  ['0g','Rainbow Lorikeet','Trichoglossus moluccanus',46,'c','nn',4,'hollow',2,{on:'visit',do:[['tray','n']]}],
+  ['0g','Rainbow Lorikeet','Trichoglossus moluccanus',46,'c','nn',4,'hollow',2,{on:'arrive',do:[['invite']]}],
   ['0h','Waxwing','Bombycilla garrulus',33,'cm','bb',4,'cup',3,{on:'arrive',do:[['food','b',2]]}],
   ['0i','Nuthatch','Sitta europaea',25,'c','sg',4,'hollow',4,{on:'visit',do:[['store','s']]}],
   ['0j','Woodpigeon','Columba palumbus',78,'cm','s',2,'ledge',2,{on:'watch',when:'canopy',do:[['food','s',1]]}],
