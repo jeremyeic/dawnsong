@@ -3,7 +3,7 @@
 const v3=() => !!(WD&&ui.w3&&!prefs.simple);
 let offMap=new Map(), viewK='', ghost=null, handL=[];
 const okey=t => t.kind+':'+[t.b,t.j,t.i,t.k,t.h].map(v => v==null?'':v).join(','), key3=t => ({bed:'bed:'+t.b,spot:'spot:'+t.b+','+t.j,bird:'bird:'+t.i,food:'food:'+t.k+(t.h==null?'':','+t.h),wader:'wader:'+t.k,leaf:'leaf:'+t.k})[t.kind]||t.kind;
-const mineNow=() => live()&&S.ask&&looking()===S.ask.w&&!gate();       // nothing answers a touch until the device has changed hands
+const mineNow=() => live()&&S.ask&&looking()===S.ask.w&&!gate();       // nothing answers a touch until the device has changed hands (legalNow says so too)
 
 // What can be touched now, each with the move it makes
 function offersNow(){

@@ -1,5 +1,5 @@
 // Dawnsong service worker. Pages: network first (so updates arrive), everything else: cache first.
-const CACHE = 'dawnsong-20261224-1434-6325f60d', BIRDS = 'dawnsong-birds', LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js', CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'dawnsong-20261224-1434-9575d25a', BIRDS = 'dawnsong-birds', LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js', CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => { await c.addAll(CORE); try { const r = await fetch(LIB, {mode: 'cors'}); if (r.ok) await c.put(LIB, r); } catch (_) {} }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dawnsong-') && k !== CACHE && k !== BIRDS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

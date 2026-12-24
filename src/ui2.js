@@ -19,7 +19,7 @@ function render(){
   document.body.className=(ui.home?'in-home':'in-game')+(isTable()?' table':'')+(G&&!G.known?' waiting':'')+(NEAR.on?' app':'')+(v3()?' v3':' plain'); if(ui.home){ put('home',homeHTML()); renderLayer(); return; }
   if(!V) return; if(v3()){ renderValley(); renderLayer(); fillPics(); return; } put('tags',''); put('top',topHTML()); put('board',boardHTML()); put('deck',deckHTML()); drawSay(); markWake(); renderLayer(); fillPics(); pointOut();
 }
-const legalNow=() => live()?E.legal(S).filter(c => !isTable()||tableMay(c)):[], SEASON=['Spring','Summer','Autumn','Winter’s edge'];
+const legalNow=() => live()&&!gate()?E.legal(S).filter(c => !isTable()||tableMay(c)):[], SEASON=['Spring','Summer','Autumn','Winter’s edge'];
 function topHTML(){ const w=looking(), g=GOALS.find(z => z.id===V.goals[V.season]);
   return `<div class="bar"><button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><div class="ttl"><b>${SEASON[V.season]}</b><span>${isTable()?'Table · ':G.oneSeat&&!oneHere()?'Watching · ':''}${V.phase==='setup'?'Getting ready':V.over?'The valley rests':sN(V.P[V.on].left,'turn')+' left'}</span></div><button class="goal" data-act="goals"><small>Season goal</small>${esc(g.t)}</button>${linkDot()}${canUndo()?`<button class="ib" data-act="undo" aria-label="Take back">${ic('back')}</button>`:''}</div>
   <div class="pls">${seats().map(s => `<button class="pl ${s===V.on&&!V.over?'on':''} ${s===w?'at':''}" style="--h:${HUE[s]}" data-act="look" data-s="${s}"><b>${nm(s)}</b><span>${E.all(V.P[s]).reduce((t,q) => t+C[q.c].pts+q.e+q.s+q.u,0)+V.P[s].goal}</span></button>`).join('')}</div>${netBar()}`; }
