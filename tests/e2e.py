@@ -85,7 +85,7 @@ def t_resume(b):
 def t_crossed(b):
     a, c, _, _ = pair(b); play([a, c], "X.S.ask.k==='turn'&&X.G.moves.length>3"); t = next(d for d in (a, c) if d.ev('X.canAct()')); o = c if t is a else a
     RELAY.lag = .4; w = t.ev('X.S.cur'); t.ev("X.act('b1')"); h = o.ev('X.G.moves.length'); time.sleep(1.6); RELAY.lag = 0; check('a slow line still gets there', settle(a, c) and o.ev('X.G.moves.length') >= h + 1, where(a, c))
-    RELAY.go_down(); play([t], 'false', limit=1); time.sleep(.5); RELAY.come_up(); check('moves made while offline arrive afterwards', settle(a, c, t=30), where(a, c)); play([a, c], 'X.G.moves.length>18'); check('and play goes on', same(a, c))
+    RELAY.go_down(); m = next((d for d in (a, c) if d.ev('X.canAct()')), t); m.ev(f'X.act({PICK})'); time.sleep(.5); RELAY.come_up(); check('moves made while offline arrive afterwards', settle(a, c, t=30), where(a, c)); play([a, c], 'X.G.moves.length>18'); check('and play goes on', same(a, c))
 def t_undo(b):
     a, c, _, _ = pair(b); play([a, c], "X.S.ask.k==='turn'&&X.G.moves.length>3"); t = next(d for d in (a, c) if d.ev('X.canAct()')); t.ev("X.act('b1')"); settle(a, c)
     if t.p.locator('[data-act=undo]').count(): t.tap('[data-act=undo]'); check('a take-back reaches the other device', settle(a, c) and a.ev("X.G.moves.slice(-1)[0]") == 'u', where(a, c)); play([a, c], 'X.G.moves.length>14'); check('and play goes on after it', same(a, c))

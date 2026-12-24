@@ -14,7 +14,7 @@ for(const [n,x] of [[1,0],[2,0],[2,15],[3,4],[5,7],[7,15]]) for(let k=0;k<3;k++)
   const N=P.parse(P.msgN(G)); ok(N&&N.n===n&&N.x===x&&N.hostSeat==='A'&&N.name==='Pl 0'&&!N.newer,'N'); if(n>2) same(P.parse(P.msgC(G)[0]).bots,G.bots,'C');
 }
 const G={gid:'abcde',n:3,x:2,nonce:'q1z',moves:[],names:{A:'Ana'},hostSeat:'A'};
-same(P.parse(P.msgH(G,'Bo')),{type:'H',gid:'abcde',nonce:'q1z',name:'Bo'},'H'); same(P.parse(P.msgK(G,'B','q1z','Bo')),{type:'K',gid:'abcde',seat:'B',nonce:'q1z',name:'Bo'},'K'); ok(P.parse(P.msgK(G,null,'q1z','Bo')).seat===null,'K when full');
+same(P.parse(P.msgH(G,'Bo')),{type:'H',gid:'abcde',nonce:'q1z',seat:null,name:'Bo'},'H'); same(P.parse(P.msgH(G,'Bo','C')),{type:'H',gid:'abcde',nonce:'q1z',seat:'C',name:'Bo'},'H with a wish'); same(P.parse(P.msgK(G,'B','q1z','Bo')),{type:'K',gid:'abcde',seat:'B',nonce:'q1z',name:'Bo'},'K'); ok(P.parse(P.msgK(G,null,'q1z','Bo')).seat===null,'K when full');
 ok(P.parse('Nabcdeb32AAna').newer===true,'a newer card list must be noticed'); ok(P.parse(P.msgR(G)).n===0,'R'); same(P.parse(P.msgA(G,'C','12345678')),{type:'A',gid:'abcde',seat:'C',id:'12345678'},'A');
 for(const t of ['','N','Mabcde','Mabcde000zz1','Nabcdea60AAna','Nabcdea92AAna','Kabcde?','Sabcdea20A|x','M'+'a'.repeat(40)]) ok(P.parse(t)===null,'should not be read: '+t);
 print('longest move line '+longest+' characters, longest snapshot '+bytes+', slowest rebuild '+worst+' ms'); print(bad?bad+' FAILED':'all passed');

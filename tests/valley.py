@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Plays in the 3D valley with real touches at the places WORLD.at() gives, and takes pictures. valley.py [WxH] [turns] [x]"""
+import functools, http.server, os, sys, threading, time
+from playwright.sync_api import sync_playwright
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(R, 'shots'); os.makedirs(OUT, exist_ok=True)
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=R)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+size = sys.argv[1] if len(sys.argv) > 1 else '393x852'; W, HH = map(int, size.split('x')); TURNS = int(sys.argv[2]) if len(sys.argv) > 2 else 8; XP = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+IDLE = "() => { const D=__DS; return D.S && (D.S.over || (D.V===D.S && !D.playing && D.legal().length)); }"
+WANT = """() => { const D=__DS, S=D.S, L=D.legal(), p=S.P[S.cur], a=S.ask; if(a.k==='turn'){ const i=L.filter(c=>c[0]==='i').sort((x,y)=>C[y.slice(1,3)].pts-C[x.slice(1,3)].pts); if(i.length) return ['invite',i[0]]; const f=Object.values(p.food).reduce((q,b)=>q+b); return ['tap',f<3?'b0':p.hand.length<2?'b2':'b1']; } if(a.k==='more') return ['tap','n']; return ['tap',L.includes('y')?'y':L.includes('r')?'r':L[(S.v*5)%L.length]]; }"""
+# where a move is made by touch: a place in the valley, or a button of the page
+SPOT = """(c) => { const D=__DS, S=D.S, a=S.ask, p=S.P[S.cur]; const w=c==='y'||c==='n'||a.k==='food'||a.k==='give'?null:c[0]==='b'||c[0]==='m'?null:c[0]==='e'?['bird',p.beds[+c[1]][+c[2]].i]:c==='dd'?['mist']:c[0]==='d'?['wader',+c[1]]:c[0]==='t'?['leaf',parseInt(c.slice(1),36)]:c[0]==='h'?['hand',p.hand.indexOf(c.slice(1))]:c==='r'?['shake']:c[0]==='f'?(() => { const f=c[1], two=c.length>2; const k=S.tray.findIndex(d=>two?d.length>1&&d.includes(f):d===f); return two?['food',k,S.tray[k].indexOf(f)]:['food',k]; })():null; if(!w) return null; return WORLD.at(...w); }"""
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', args=['--use-angle=metal']); errs = []; miss = []
+    ctx = b.new_context(viewport={'width': W, 'height': HH}, device_scale_factor=2, has_touch=True); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
+    n = [0]
+    def shot(name): pg.screenshot(path=os.path.join(OUT, f'valley-{size}-{name}.png')); n[0] += 1
+    idle = lambda: (pg.wait_for_function(IDLE, timeout=60000), pg.wait_for_timeout(750))
+    pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); pg.evaluate('() => WORLD._t.done'); pg.wait_for_timeout(1200); shot('home')
+    for bit in (1, 2, 4, 8):
+        if XP & bit: pg.locator(f'[data-act=xp][data-b="{bit}"]').tap()
+    pg.locator('[data-act=start]').first.tap(); idle(); assert pg.evaluate('!!document.body.classList.contains("v3")'), 'no 3D here'
+    for k in (0, 1): q = pg.evaluate(f'WORLD.at("hand",{k})'); pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(200)
+    pg.locator('[data-act=kf][data-j="3"]').tap(); pg.locator('[data-act=kf][data-j="4"]').tap(); pg.locator('[data-act=ka][data-j="0"]').tap(); pg.wait_for_timeout(500); shot('keep'); pg.locator('[data-act=kgo]').tap(); seen = {}; moves = 0; t0 = time.time()
+    while moves < TURNS * 4:
+        idle()
+        if pg.evaluate('!!__DS.S.over'): shot('over'); break
+        k = pg.evaluate('__DS.S.ask.k'); kind, c = pg.evaluate(WANT); v = pg.evaluate('__DS.G.moves.length')
+        if k not in seen or moves in (9, 21): shot(f'{len(seen):02d}-{k}' if k not in seen else f'late{moves}'); seen[k] = 1
+        if kind == 'invite':
+            h = pg.evaluate('c => { const S=__DS.S; return WORLD.at("hand",S.P[S.cur].hand.indexOf(c.slice(1,3))); }', c); to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c)
+            if moves % 2:                                             # carried with a finger
+                cdp = ctx.new_cdp_session(pg); T = lambda ty, x=None, y=None: cdp.send('Input.dispatchTouchEvent', {'type': ty, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
+                T('touchStart', h['x'], h['y'])
+                for i in range(1, 13): T('touchMove', h['x'] + (to['x'] - h['x']) * i / 12, h['y'] + (to['y'] + 18 - h['y']) * i / 12); pg.wait_for_timeout(16)
+                if 'carry' not in seen: seen['carry'] = 1; pg.wait_for_timeout(300); shot('carry')
+                T('touchEnd')
+            else:
+                pg.touchscreen.tap(h['x'], h['y']); pg.wait_for_timeout(350)
+                if 'chosen' not in seen: seen['chosen'] = 1; shot('chosen')
+                to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c); pg.touchscreen.tap(to['x'], to['y'])
+            pg.wait_for_timeout(150)
+            if pg.locator('.pays [data-k]').count():
+                if 'pay' not in seen: seen['pay'] = 1; shot('pay')
+                pg.locator('.pays [data-k]').first.tap()
+        else:
+            q = pg.evaluate(SPOT, c)
+            if q: pg.touchscreen.tap(q['x'], q['y'])
+            elif c[0] == 'b': pg.locator(f'.sign[data-b="{c[1]}"]').tap()
+            else: pg.locator(f'[data-act=code][data-k="{c}"]:not([aria-disabled=true])').first.tap()
+        pg.wait_for_timeout(120)
+        if pg.evaluate('__DS.G.moves.length') == v: miss.append([k, c, pg.evaluate("document.querySelector('#panel')?.innerText||''")[:80]]); pg.evaluate("__DS.DO.unsel()"); pg.evaluate('c => __DS.act(c)', c)
+        moves += 1
+    print(size, 'touches that did nothing:', miss or 'none', '· moves', moves, '·', round(time.time() - t0), 's · kinds seen', list(seen), '· errors', list(dict.fromkeys(errs))[:6] or 'none', '· quality', pg.evaluate('WORLD._t.q')); b.close()

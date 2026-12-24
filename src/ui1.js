@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({hide:true,explain:true,alerts:null,nseats:{},via:'here',seen:{},fx:true,music:true,haptic:true,gfx:'auto',fast:false,lvl:1,n:2,x:0,seats:{}},LS.get('prefs',{})||{});
+const prefs = Object.assign({simple:false,follow:true,hide:true,explain:true,alerts:null,nseats:{},via:'here',seen:{},fx:true,music:true,haptic:true,gfx:'auto',fast:false,lvl:1,n:2,x:0,seats:{}},LS.get('prefs',{})||{});
 const savePrefs = () => LS.set('prefs',prefs);
 const NOP = () => {}, WD = typeof WORLD!=='undefined'?WORLD:null, SX = typeof SFX!=='undefined'?SFX:{init:NOP,unlock:NOP,play:NOP,song:()=>0,music:NOP,on:NOP,musicOn:NOP,hold:NOP};
 const snd = (n,o) => { try{ SX.play(n,o); }catch(_){} }, sing = (c,o) => { try{ return SX.song(c,o)||0; }catch(_){ return 0; } };
@@ -11,7 +11,7 @@ function hap(kind){ if(!prefs.haptic) return; try{ if(NEAR.on){ window.webkit.me
 
 // S is the real state, always up to date. V is what the screen shows: it follows S as each move is played out.
 let games = LS.get('games',{})||{}, G=null, S=null, V=null, stack=[], applied=0, myName=LS.get('name','');
-const ui = {home:true,sheet:null,sel:null,pay:null,keep:null,look:null,open:-1,toastQ:[],over:false,overSeen:null,cap:'',wake:null,n:prefs.n,x:prefs.x,via:prefs.via==='sound'?'here':prefs.via,joining:null,invite:null,jcode:'',nearBox:false,asTable:false,quietUntil:0,quietCap:0};
+const ui = {home:true,sheet:null,sel:null,pay:null,keep:null,peek:null,from:null,look:null,follow:null,moved:false,w3:false,open:-1,toastQ:[],over:false,overSeen:null,cap:'',wake:null,n:prefs.n,x:prefs.x,via:prefs.via==='sound'?'here':prefs.via,joining:null,invite:null,jcode:'',nearBox:false,asTable:false,quietUntil:0,quietCap:0};
 // ---------- who is who ----------
 const seats = () => E.seatsOf(V||S), bot = s => !!(G&&G.bots&&G.bots[s]!=null), isNet = () => !!(G&&G.role!=='local'), isTable = () => !!(G&&G.table);
 const people = () => seats().filter(s => !bot(s)), oneHere = () => !!(G&&G.oneSeat&&G.oneSeat===G.mySeat), shared = () => !!(G&&(G.role==='local'||oneHere())&&people().length>1);       // several people on this device
@@ -22,11 +22,14 @@ const canAct = () => !S||!G||S.over||!S.cur||bot(S.cur)?false:G.role==='local'||
 // May this screen show w's hand and aims? On a shared device only on that player's turn, after they have said they're holding it.
 const sees = w => !!V&&!isTable()&&(!!V.over||(shared()?w===V.cur&&(!prefs.hide||ui.open===w):w===me()));
 const gate = () => shared()&&prefs.hide&&!V.over&&V.cur&&!bot(V.cur)&&ui.open!==V.cur&&!playing;
-const nm = w => esc(G&&G.names[w]||w), looking = () => ui.look&&seats().includes(ui.look)?ui.look:me()||V.on, HUE = {A:'#f0b450',B:'#6cc7d8',C:'#e2788f',D:'#9fcf6a',E:'#b79af0',F:'#f08f55',G:'#d8d2c0'};
+const nm = w => esc(G&&G.names[w]||w), looking = () => ui.look&&seats().includes(ui.look)?ui.look:ui.follow||me()||V.on, HUE = {A:'#f0b450',B:'#6cc7d8',C:'#e2788f',D:'#9fcf6a',E:'#b79af0',F:'#f08f55',G:'#d8d2c0'};
 
 // ---------- playing moves out ----------
 const Q=[]; let playing=false, tok=0;
-const wait = ms => new Promise(r => setTimeout(r,ms*(prefs.fast?.45:1)));
+let hurryF=() => {}; const wait = ms => new Promise(r => { const t=setTimeout(r,ms*(prefs.fast?.45:1)); hurryF=() => { clearTimeout(t); r(); }; });
+const hurry = () => { if(!playing) return; if(WD) WD.rush(); hurryF(); };       // a finger on the valley hurries what is being shown, one thing at a time
+// With one other player, the view goes along to their garden while they play
+const goesAlong = w => w&&prefs.follow&&!prefs.fast&&!isTable()&&!ui.look&&!shared()&&seats().length===2&&w!==me()?w:null; let followT=0;
 const HAB = ['Canopy','Meadow','Shore'], FOOD = {s:'seed',b:'berry',g:'grub',f:'fish',n:'nectar',h:'honey'}, nameOf = c => esc(C[c].name), sN = (n,w) => n+' '+w+(n===1?'':'s');
 const birdAt = (st,i) => { for(const w of E.seatsOf(st)) for(const b of [0,1,2]) for(const q of st.P[w].beds[b]) if(q.i===i) return [q,w,b]; return [null]; };
 function said(f,st=V){ const w=f.w?nm(f.w):'', q=f.i!=null?birdAt(st,f.i)[0]:null, t=q?nameOf(q.c):'';
@@ -36,20 +39,23 @@ const DUR = {visit:420,wake:620,hunt:800,invite:600,season:1300,goal:900,over:90
 async function pump(){
   if(playing) return; playing=true; const t=tok;
   while(Q.length&&t===tok){
-    const N=Q.shift(); V=N; render();
+    const N=Q.shift(), was=ui.follow; clearTimeout(followT); V=N; ui.follow=goesAlong(N.by||(N.fx[0]||{}).w); if(was!==ui.follow&&v3()){ playing=false; setModel(); playing=true; } render();
     for(const f of N.fx){
       if(t!==tok) return; const c=typeof CUE[f.k]==='function'?CUE[f.k](f):CUE[f.k]; if(c) snd(c); const cap=said(f); if(cap){ ui.cap=cap; drawSay(); }
       if(f.k==='wake'){ const q=birdAt(V,f.i)[0]; ui.wake=f.i; markWake(); if(q) sing(q.c); }
-      const ms=RM?Math.min(200,DUR[f.k]||0):DUR[f.k]||0; await Promise.race([Promise.all([WD?WD.play(open4(f)).catch(NOP):null,wait(ms)]),wait(3200)]);
+      const ms=RM?Math.min(200,DUR[f.k]||0):DUR[f.k]||0; if(!v3()){ await wait(ms); continue; }
+      if(!(f.k==='food'&&f.tray||f.k==='draw'||f.k==='roll'||f.k==='pay'||f.k==='climb')) setView('board',420); else if(f.k==='climb'&&f.w===looking()) setView('trellis',420);
+      const from=f.k==='invite'?ui.from:null; if(from) ui.from=null; const shown=WD.play(open4(f),from?{from}:undefined).catch(NOP); await (prefs.fast||RM?wait(ms).then(() => WD.rush()):Promise.all([shown,wait(ms)]));
     }
+    if(v3()&&t===tok){ playing=false; setModel(); playing=true; }
   }
-  if(t!==tok) return; playing=false; ui.cap=''; ui.wake=null; if(WD) WD.sync(model()); render(); after();
+  if(t!==tok) return; playing=false; ui.cap=''; ui.wake=null; if(ui.follow){ const go=() => { ui.follow=null; if(!playing&&!ui.home) render(); }; if(V.on===me()||V.over) ui.follow=null; else followT=setTimeout(go,2600); } render(); after();
 }
 // What the valley is told to act out. A card id stays in only when everybody at the table saw it, or this screen may see that player's hand.
 const open4 = f => { if(f.c==null||f.k==='invite'||f.k==='hunt'||(f.k==='draw'&&f.from!=null&&f.from!=='d')||(f.w&&sees(f.w))) return f; const o=Object.assign({},f); delete o.c; return o; };
-const model = () => { const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:V.season,lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w]}; };
-function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; clearPick(); if(WD){ WD.rush(); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
-function clearPick(){ ui.sel=ui.pay=ui.keep=null; }
+const model = () => { const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:Math.min(3,V.season),lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w],show:V.show,deck:V.deck.length,basket:p.food,goals:V.goals.map((_,i) => ({state:i<V.season||V.over?'past':i===V.season?'now':'next'})),trellis:V.trellis||null}; };
+function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; ui.follow=null; clearTimeout(followT); clearPick(); if(v3()){ WD.rush(); modK=JSON.stringify(model()); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
+function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=null; }
 let botT=0, turnSeen='';
 function after(){                                           // things that wait until the valley is still
   if(!S||ui.home||playing||V!==S) return; SX.music(S.season>2?'late':S.season?'day':'dawn');

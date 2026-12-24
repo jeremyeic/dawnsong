@@ -38,7 +38,7 @@ function onText(text,via,time){
   else if(m.type==='H'){ if(g.role!=='host') return; let s=P.seatsN(g.n).find(t => (g.roster[t]||{}).nonce===m.nonce); const first=!s; if(first) s=m.seat&&isOpen(g,m.seat)?m.seat:openSeats(g)[0];
     if(s&&first){ g.roster[s]={nonce:m.nonce}; g.names[s]=m.name; ch=true; if(cur&&!quiet()){ const k=openSeats(g).length; snd('join'); toast(`${esc(m.name)} is here`,k?`${sN(k,'seat')} still open.`:'Everybody is here.'); } }
     if(first||via!=='internet'||!time||Date.now()/1000-time<120) tellG(g,[s?P.msgK(g,s,m.nonce,m.name):P.msgK(g,null,m.nonce,'')]); }
-  else if(m.type==='K'){ if(m.nonce===NAMED){ if(m.seat&&isOpen(g,m.seat)&&g.names[m.seat]!==m.name){ g.names[m.seat]=m.name; ch=true; } }
+  else if(m.type==='K'){ if(m.nonce===NAMED){ g.named=true; if(m.seat&&isOpen(g,m.seat)&&g.names[m.seat]!==m.name){ g.names[m.seat]=m.name; ch=true; } }
     else { if(m.seat){ for(const t of Object.keys(g.roster)) if(t!==m.seat&&g.roster[t].nonce===m.nonce) delete g.roster[t]; if((g.roster[m.seat]||{}).nonce!==m.nonce&&(g.roster[m.seat]||{}).nonce!==HOST){ g.roster[m.seat]={nonce:m.nonce}; ch=true; } if(m.seat!==g.mySeat&&g.names[m.seat]!==m.name){ g.names[m.seat]=m.name; ch=true; } }
       if(g.awaitSeat&&m.nonce===g.nonce){ g.awaitSeat=false; ch=true; if(m.seat){ g.mySeat=m.seat; g.names[m.seat]=g.joinName||m.name; tellG(g,[alertLine(g)]); if(cur){ snd('join'); toast('You’re in',`${sN(g.n,'player')}, and you are ${esc(g.names[m.seat])}.`); } } else { delete games[g.gid]; if(cur) goHome(); else LS.set('games',games); toast('That game is full','Every seat is taken. You can still open it as the table.'); return; } } } }
   else if(m.type==='M'){ const r=SYNC.move(g,m,via); if(r&&r.disagree!==undefined) toast('The devices disagree','Tap Resend everything on either one.'); else if(r){ ch=true; rw=r.rewrite; if(cur&&(r.mine||r.crossed)&&lastOf(g.moves)!=='u') toast(r.crossed?'Take-back cancelled':'Already played',r.crossed?'It crossed with the next move, so that move stands.':'That had just been played on another device.'); } }
@@ -55,7 +55,7 @@ function syncCurrent(rw){ let st=rw?P.fresh(G):stack; const news=[]; for(let i=r
 // ---------- joining: read the game first, then take a seat, or ask who this is ----------
 const LOOK={};
 async function startLook(g){ const K=LOOK[g.gid]={}; renderLayer(); const h=await NET.history(g.gid); if(LOOK[g.gid]!==K||!looking4(g)) return; if(h) h.forEach(r => r.lines.forEach(t => onText(t,'internet',r.time))); else await new Promise(r => setTimeout(r,3000)); if(LOOK[g.gid]===K){ K.read=true; decide(g); } }
-function decide(g){ const K=LOOK[g.gid]; if(!K||!K.read||!looking4(g)) return; if(g.known){ if(!g.moves.length&&!g.hadX&&openSeats(g).length&&Object.keys(g.roster).length<2){ askSeat(g); if(g===G) renderLayer(); } else if(g===G){ ui.sheet={k:'seat'}; render(); } return; } if(!K.none){ K.none=true; NET.publish(g.gid,[P.msgR(g)]); } if(g===G) renderLayer(); }
+function decide(g){ const K=LOOK[g.gid]; if(!K||!K.read||!looking4(g)) return; if(g.known){ if(!g.named&&!g.hadX&&openSeats(g).length&&!P.seatsN(g.n).some(s => !isOpen(g,s)&&!(s in g.bots)&&g.names[s]===myName)){ askSeat(g); if(g===G) renderLayer(); } else if(g===G){ ui.sheet={k:'seat'}; render(); } return; } if(!K.none){ K.none=true; NET.publish(g.gid,[P.msgR(g)]); } if(g===G) renderLayer(); }
 function askSeat(g,wish){ delete LOOK[g.gid]; let c=g.nonce; while(!c||c===NAMED) c=P.rand3(); Object.assign(g,{awaitSeat:true,nonce:c,joinName:P.cleanName(myName)||'Guest',wish:wish||null}); tellG(g,[P.msgH(g,g.joinName,g.wish)]); LS.set('games',games); }
 function resumeSeat(s){ const g=G; if(!g) return; delete LOOK[g.gid]; ui.sheet=null; if(isOpen(g,s)){ askSeat(g,s); openGame(g.gid); return; } Object.assign(g,{role:s===g.hostSeat?'host':'join',mySeat:s}); openGame(g.gid); toast(`Welcome back, ${esc(g.names[s])}`); }
 function joinCode(c,near){ const had=games[c], t=ui.asTable; if(near) NEAR.mark(c); if(!had) games[c]=makeGame({gid:c,role:'join',net:{internet:true,sound:false},...(t?{table:true}:{})}); else if(had.role!=='local') had.net.internet=true; openGame(c); if(had&&t&&!had.table) toast('You already have a seat here','So this device can’t be the table.'); }
@@ -111,6 +111,7 @@ Object.assign(DO,{
   invjoin:() => { const m=ui.invite, old=games[m&&m.from]||G; ui.invite=null; if(!m) return; if(m.near||old&&NEAR.has(old.gid)) NEAR.mark(m.gid); if(!games[m.gid]){ const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{...old.net},...(old.table?{table:true}:{})}); learn(g,m); if(!g.table) askSeat(g,m.wish||old.mySeat); } openGame(m.gid); }
 });
 
+if(ui.w3) listenValley();
 // ---------- hooks for the shared blocks ----------
 NET.onText=onText; SND.onText=onText;
 SYNC.setup({games:() => games,cur:() => ui.home?null:G,start:g => P.fresh(g),step:(st,c) => P.step(st,c),hash:st => P.stateHash(lastOf(st)),undo:c => c==='u',moves:(g,from) => { const ch=checksOf(g); return g.moves.slice(from).map((_,k) => P.msgM(g,from+k,ch[from+k])); },full:g => asG(g,() => fullSync()),ask:g => P.msgR({gid:g.gid,moves:[]}),
