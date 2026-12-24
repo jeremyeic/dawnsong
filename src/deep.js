@@ -12,6 +12,7 @@ const {FOODS,BEDS,POWER,EGGCOST,ROOM,TURNS} = E;
 const FOOD = {s:['seed','seeds'],b:['berry','berries'],g:['grub','grubs'],f:['fish','fish'],n:['nectar','nectar'],h:['honey','honey'],'*':['food','foods']};
 const NEST = {cup:'cup nest',hollow:'nest in a hollow',scrape:'nest on the ground',ledge:'nest on a ledge',any:'nest of any kind'};
 const IN = {cup:['in a cup nest','in cup nests'],hollow:['in a hollow','in hollows'],scrape:['in a nest on the ground','in nests on the ground'],ledge:['in a nest on a ledge','in nests on ledges']};
+const HOME = (b,whose='your') => `${b===2?'on':'in'} ${whose} ${BEDS[b]}`;                       // in the canopy, in the meadow, on the shore
 // ---------- small words ----------
 const n_ = (n,w,ws) => n+' '+(n===1?w:ws||w+'s'), fd = (f,n=1) => n+' '+FOOD[f][n===1?0:1];
 const list = (a,and='and') => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+and+' '+a[a.length-1];
@@ -37,7 +38,7 @@ function phrase(d,mute,they){
     case 'hunt': return ['hunt',(m>1?m+' times ':'')+`for wings under ${u} cm`];
     case 'trade': return ['swap',(m>1?`up to ${m} foods`:'1 food')+' for any other'];
     case 'pay': return ['pay',fd(u,m)];
-    case 'again': return ['wake','another bird in this habitat once more'];
+    case 'again': return ['wake',`another bird in this habitat once more${m>1?' and then do the same again':''}`];
     case 'move': return ['move','to another habitat, if it’s the newest here'];
     case 'invite': return ['invite',(m>1?m+' more birds':'another bird')+' to this habitat, for its usual cost'];
   }
@@ -46,7 +47,7 @@ function phrase(d,mute,they){
 const third = v => ({do:'does',go:'goes'})[v]||v+'s';
 // the same effect twice in a row reads as one with a bigger number
 const same = (a,b) => JSON.stringify([...a])===JSON.stringify([...b]);
-const merge = L => { const o=[]; for(const d of L){ const l=o[o.length-1]; if(l&&same(l,d)&&!['again','move'].includes(d[0])) l.m++; else { const c=[...d]; c.m=1; o.push(c); } } return o; };
+const merge = L => { const o=[]; for(const d of L){ const l=o[o.length-1]; if(l&&same(l,d)&&d[0]!=='move') l.m++; else { const c=[...d]; c.m=1; o.push(c); } } return o; };
 // each clause has a plain form ("every player takes 1 berry") and one that can follow "may" or "to" ("let every player take 1 berry")
 function clauses(pw){
   const mute=pw.on==='watch', out=[];
@@ -102,13 +103,13 @@ function example(d,pw){                                      // what it comes to
 function note(d,pw){                                         // what a new player would ask next
   const [k,u]=d, mute=pw.on==='watch';
   switch(k){
-    case 'food': return u==='*'?'You choose which one. It comes from the supply, not from the feeding stone.':'It comes from the supply, not from the feeding stone.';
+    case 'food': { const many=(d.m||1)*(d[2]||1)>1; return u==='*'?'You choose which food. It comes from the supply, not from the feeding stone.':`The ${FOOD[u][many?1:0]} ${many&&FOOD[u][1]!==FOOD[u][0]?'come':'comes'} from the supply, not from the feeding stone.`; }
     case 'egg': return u==='me'?'If its nest is full, no egg is laid.':(mute?'It doesn’t ask. The first bird that fits gets the egg, looking from your canopy to your shore.':'You choose the bird, and its nest needs room.')+(NAMED(u)?' A bird that nests anywhere fits too.':'');
     case 'draw': return mute?'Only you see what it is.':'Each card can be a bird on show or the top one of the deck.';
     case 'store': return 'Stored food comes from the supply and stays on the bird. You can’t pay with it, but each one is worth 1 point at the end.';
     case 'swarm': return (u==='hand'?'Choose a card you won’t miss, because it can’t be invited any more. ':'The card goes under the bird face down. ')+'Every card in a flock is worth 1 point at the end.';
     case 'hunt': return `The deck’s top card is turned over. If that bird’s wings are under ${u} cm, it’s caught: the card joins the flock and is worth 1 point at the end. If not, it’s thrown away.`;
-    case 'trade': return 'You choose what to give and what to take.';
+    case 'trade': return 'You choose what to give and what to take. With no food to give, there’s no swap.';
     case 'pay': { const i=pw.do.findIndex(z => z[0]==='pay'), end=pw.do.slice(i).every(z => z[0]==='pay'); return `Only ${FOOD[u][1]} will do here: other foods and honey can’t stand in. If you have none, ${!i?'nothing happens':end?'you get the rest all the same':'it ends there'}.`; }
     case 'again': return 'Choose one with a power for each visit. A bird that wakes others can’t be chosen.';
     case 'move': return 'Its eggs, stored food and flock go with it. The other habitat has to be one it can live in, with a free place.';
@@ -120,7 +121,7 @@ function note(d,pw){                                         // what a new playe
 function deep(pw){
   const mute=pw.on==='watch', may=asks(pw), L=merge(pw.do), notes=[...new Set(L.map(d => note(d,pw)))].filter(Boolean), eg=L.map(d => example(d,pw)).find(Boolean), first=clauses(pw)[0], hand=pw.do.findIndex(d => d[0]==='swarm'&&d[1]==='hand');
   return [mute?`This happens on somebody else’s turn, when another player ${OTHER[pw.when]}. It works once between your own turns, and you don’t have to do anything.`:LONG[pw.on],
-    dot(may?'You may '+does(pw,true):first.every||first.own?cap(does(pw)):'You '+does(pw)),...notes,hand>=0&&hand<pw.do.length-1?'With an empty hand, the rest doesn’t happen either.':'',may?'You’re asked every time, and you can say no.':'',eg?'Example: '+eg:''].filter(Boolean).join(' ');
+    dot(may?'You may '+does(pw,true):first.every||first.own?cap(does(pw)):'You '+does(pw)),...notes,hand>=0&&hand<pw.do.length-1?'With an empty hand, the rest doesn’t happen either.':'',may?'You’re asked whenever it can do something, and you can say no.':'',eg?'Example: '+eg:''].filter(Boolean).join(' ');
 }
 
 // ---------- paying ----------
@@ -139,14 +140,14 @@ function whyFood(p,c){
 }
 
 // ---------- why not ----------
-const LIVES = c => list([...c.beds].map(b => BEDS['cms'.indexOf(b)]),'or'), LATER='Finish what you’re doing first.';
+const LIVES = c => list([...c.beds].map(b => HOME('cms'.indexOf(b),'the')),'or'), LATER='Finish what you’re doing first.';
 const FULL = b => `Your ${BEDS[b]} is full: a habitat holds ${ROOM} birds.`;
 function whyInvite(S,w,id,b){
   const p=S.P[w], c=C[id], k=p.beds[b]?p.beds[b].length:0, e=E.eggsOf(p);
   if(!c) return 'There’s no such bird.'; if(!p.hand.includes(id)) return `${c.name} isn’t in your hand.`; if(!p.beds[b]) return 'Choose the canopy, the meadow or the shore.';
-  if(!c.beds.includes('cms'[b])) return `${c.name} can’t live in the ${BEDS[b]}. It lives in the ${LIVES(c)}.`;
+  if(!c.beds.includes('cms'[b])) return `${c.name} can’t live ${HOME(b,'the')}. It lives ${LIVES(c)}.`;
   if(k>=ROOM) return FULL(b);
-  return [e<EGGCOST[k]?`The next place in your ${BEDS[b]} costs ${n_(EGGCOST[k],'egg')}, and your birds have ${e||'none'}. Visit the meadow to lay some.`:'',whyFood(p,c)].filter(Boolean).join(' ');
+  return [e<EGGCOST[k]?`The next place ${HOME(b)} costs ${n_(EGGCOST[k],'egg')}, and your birds have ${e||'none'}. Visit the meadow to lay some.`:'',whyFood(p,c)].filter(Boolean).join(' ');
 }
 function why(S,x){
   const a=S.ask; if(S.phase==='over'||!a) return 'The game is over.';
@@ -160,12 +161,12 @@ function why(S,x){
       return a.k==='tray'?(a.fs&&!a.fs.includes(f)?`This time it has to be ${either(a.fs)}.`:`There’s no ${FOOD[f][0]} on the feeding stone right now.`):a.k==='give'?`You have no ${FOOD[f][1]} to give.`:'You can’t choose a food right now.'; }
     case 'r': return a.k!=='tray'?'You can’t fill the feeding stone right now.':a.fs?'You can only do this when you visit your canopy.':'You can only fill it again when everything left on it is the same.';
     case 'e': if(!['lay','unlay','again'].includes(a.k)) return 'You can’t choose a bird right now.'; if(!q) return 'No bird lives in that place yet.';
-      if(a.k==='lay') return a.at==='bed'&&b!==a.b?`This time it has to be a bird in your ${BEDS[a.b]}.`:NEST[a.at]&&C[q.c].sh!==a.at&&C[q.c].sh!=='any'?`${nameOf(q)} doesn’t have a ${NEST[a.at]}.`:`${nameOf(q)}’s nest is full: it holds ${n_(C[q.c].eggs,'egg')}.`;
+      if(a.k==='lay') return a.at==='bed'&&b!==a.b?`This time it has to be a bird ${HOME(a.b)}.`:NEST[a.at]&&C[q.c].sh!==a.at&&C[q.c].sh!=='any'?`${nameOf(q)} doesn’t have a ${NEST[a.at]}.`:`${nameOf(q)}’s nest is full: it holds ${n_(C[q.c].eggs,'egg')}.`;
       if(a.k==='unlay') return `${nameOf(q)} has no eggs.`;
-      return b!==a.b?`This time it has to be a bird in your ${BEDS[a.b]}.`:q.i===a.i?`${nameOf(q)} can’t wake itself.`:!has(q,'visit')?`${nameOf(q)} has no power for visits.`:`${nameOf(q)} wakes others too, so it can’t be chosen.`;
-    case 'd': return a.k==='draw'?'That place is empty until this turn ends.':'You can’t draw right now.';
+      return b!==a.b?`This time it has to be a bird ${HOME(a.b)}.`:q.i===a.i?`${nameOf(q)} can’t wake itself.`:!has(q,'visit')?`${nameOf(q)} has no power for visits.`:`${nameOf(q)} wakes others too, so it can’t be chosen.`;
+    case 'd': return a.k==='draw'?(code==='dd'?'The deck is empty.':'That place is empty until this turn ends.'):'You can’t draw right now.';
     case 'h': return a.k==='toss'||a.k==='hand'?'That card isn’t in your hand.':'You can’t give up a card right now.';
-    case 'm': return a.k!=='move'?'No bird can move right now.':b===a.b?`${C[a.c].name} lives in your ${BEDS[b]} already.`:!C[a.c].beds.includes('cms'[b])?`${C[a.c].name} can’t live in the ${BEDS[b]}.`:FULL(b);
+    case 'm': return a.k!=='move'?'No bird can move right now.':b===a.b?`${C[a.c].name} lives ${HOME(b)} already.`:!C[a.c].beds.includes('cms'[b])?`${C[a.c].name} can’t live ${HOME(b,'the')}.`:FULL(b);
     case 't': { if(!S.trellis) return 'The Trellis isn’t in this game.'; if(a.k!=='climb') return 'You climb right after you invite a bird.'; const f=S.trellis.leaf[parseInt(code.slice(1),36)];
       return !f?'There’s no leaf there.':f.w?(f.w===a.w?'That leaf is yours already.':'Somebody else has that leaf.'):f.h!==a.b?`That’s a ${BEDS[f.h]} leaf. You invited a bird to your ${BEDS[a.b]}, so it has to be a ${BEDS[a.b]} leaf.`:'Too far. Start on the bottom row, or climb to a leaf that touches one of yours.'; }
     case 'y': case 'n': return a.k==='turn'?'This isn’t a yes or no question.':'You can’t skip this one.';
@@ -189,7 +190,7 @@ function can(S,w){
   out.b1=(!all(p).length?'You have no birds yet, so nobody can lay an egg.':!room?'Your nests are all full, so nobody can lay an egg.':room<n[1]?`Lay ${n_(room,'egg')}. It could be ${n[1]}, but your nests have room for only ${room} more.`:`Lay ${n_(n[1],'egg')}. Your nests have room for ${room} more.`)
     +(two(1)&&food&&room>n[1]?' You may give 1 food to lay 1 more.':'')+chorus(S,w,1);
   { const L=S.show.filter(Boolean).map(id => C[id].name); out.b2=`Draw ${n_(n[2],'card')}, ${L.length?`from the birds on show (${list(L)}) or from the deck`:'from the deck'}.`+(two(2)&&eggs?' You may take 1 egg off a bird to draw 1 more.':'')+chorus(S,w,2); }
-  const H=[...new Set(p.hand)], fed=H.filter(id => !lacks(p,C[id]).short), ok=fed.filter(id => [0,1,2].some(b => E.canInvite(S,w,id,b))), names=L => list(L.map(id => C[id].name),'or');
+  const H=[...new Set(p.hand)], fed=H.filter(id => !lacks(p,C[id]).short), ok=fed.filter(id => [0,1,2].some(b => E.canInvite(S,w,id,b))), names=L => { const N=L.map(id => C[id].name); return N.length>5?`${N.slice(0,4).join(', ')} or ${n_(N.length-4,'other bird')}`:list(N,'or'); };
   const cost=[0,1,2].map(b => { const k=p.beds[b].length; return `${BEDS[b]} ${k>=ROOM?'full':EGGCOST[k]?n_(EGGCOST[k],'egg'):'no eggs'}`; });
   out.i=(!H.length?'Your hand is empty. Visit the shore to draw cards.':ok.length?`You can invite ${names(ok)} now.`:fed.length?`You have the food for ${names(fed)}, but not the eggs or the space.`:H.length>1?`You don’t have the food for any of your ${H.length} birds yet.`:`You don’t have the food for ${names(H)} yet.`)
     +` What the next place costs: ${cost.join(', ')}.`;
@@ -216,13 +217,13 @@ function question(S){                                        // -> [heading, mea
       +(!a.fs&&new Set(S.tray).size===1?` ${S.tray.length>1?'Everything left on it is the same':'Only 1 is left'}, so you may fill it again first.`:'')+left];
     case 'food': return ['Choose 1 food','Take 1 food of any kind from the supply. Think of the birds in your hand and what they cost.'+left];
     case 'give': return ['Give 1 food',`Choose a food to give${isAsk(next,'food')?', and then any other to take':isAsk(next,'lay')?'. For it you lay 1 more egg':''}. You have ${stock(p)}.`];
-    case 'lay': return [m?`Lay ${m+1} eggs`:'Lay 1 egg',(a.at==='bed'?`Choose a bird in your ${BEDS[a.b]} with room in its nest.`:a.at==='any'?'Choose a bird with room in its nest.':`Choose a bird with a ${NEST[a.at]}, and with room for an egg. A bird that nests anywhere fits too.`)+' An egg is worth 1 point at the end, and it can pay for a later place in a habitat.'+left];
+    case 'lay': return [m?`Lay ${m+1} eggs`:'Lay 1 egg',(a.at==='bed'?`Choose a bird ${HOME(a.b)} with room in its nest.`:a.at==='any'?'Choose a bird with room in its nest.':`Choose a bird with a ${NEST[a.at]}, and with room for an egg. A bird that nests anywhere fits too.`)+' An egg is worth 1 point at the end, and it can pay for a later place in a habitat.'+left];
     case 'unlay': return [m?`Pay ${m+1} eggs`:'Pay 1 egg',isAsk(next,'draw')?'Choose a bird to take 1 egg off. For it you draw 1 more card.':'This place in the habitat costs eggs. Choose a bird to take 1 off. It can live anywhere in your garden.'+left];
     case 'draw': return [m?`Draw ${m+1} cards`:'Draw 1 card','Take a bird on show, which everybody sees, or the deck’s top card, which only you see. Empty places on show are filled when the turn ends.'+left];
     case 'more': return ['Invite one more?',`You may invite another bird to your ${BEDS[a.b]} right now. You pay its food, and eggs if the place costs any, just as on a turn.`];
     case 'toss': return ['Give up 1 card','Choose a card from your hand to throw away. For it you take 1 more food.'];
     case 'hand': return ['Choose a card for the flock','It goes under the bird face down, and is worth 1 point at the end. You can’t invite it any more, so choose one you won’t miss.'];
-    case 'again': return ['Who wakes once more?',`Choose another bird in your ${BEDS[a.b]}. It does again what it does on every visit.`];
+    case 'again': return ['Who wakes once more?',`Choose another bird ${HOME(a.b)}. It does again what it does on every visit.`];
     case 'move': return ['Where should it live?',`${C[a.c].name} can move to another habitat it can live in. Its eggs, stored food and flock go with it, and that habitat gets stronger.`];
     case 'climb': return ['Climb the Trellis?',`You may climb to a free ${BEDS[a.b]} leaf that’s on the bottom row or touches one of yours, and take the gift on it. You can reach ${n_(E.climbs(S,a.w,a.b).length,'leaf','leaves')}. At the end, your largest group of touching leaves is worth 1 point a leaf. You have ${E.longest(S,a.w)||'none'} so far.`];
     case 'yes': return a.brew?['Brew honey?','Give 1 nectar and 1 berry for 1 honey. When you invite a bird, 1 honey pays for any 1 food. When a season ends you can keep only 2.']

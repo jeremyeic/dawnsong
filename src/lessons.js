@@ -9,7 +9,7 @@
 // so a changed cost changes the words. The deal hangs on the whole card list, though: when cards.js or newGame changes,
 //   python3 tests/run_words.py find    looks for new codes and writes them into PINNED below.
 const LESSONS = (() => {
-/*PINNED*/const PINNED = ['first-161883','chorus-187359','goals-611'];/*END*/
+/*PINNED*/const PINNED = ['first-161883','chorus-187359','goals-71'];/*END*/
 const {FOODS,BEDS,EGGCOST,POWER,TURNS,PLACE} = E;
 const W = {s:['seed','seeds'],b:['berry','berries'],g:['grub','grubs'],f:['fish','fish'],n:['nectar','nectar']}, fd = (f,n=1) => n+' '+W[f][n===1?0:1], n_ = (n,w,ws) => n+' '+(n===1?w:ws||w+'s');
 const list = (a,and='and') => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+and+' '+a[a.length-1], nm = id => C[id].name, bed = b => BEDS[b];

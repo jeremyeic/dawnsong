@@ -88,6 +88,13 @@ for(const s of [1,2,5]){ const v=E.newGame({gid:'v',n:s,x:4}).trellis, t=strip(G
 { const L=T0.match(/In all: (\d+) points/), z=T0.match(/That’s (\d+) for the birds. There are (\d+) eggs, (\d+) stored seeds and a flock of (\d+), and season goals brought (\d+)/); ok(L&&z&&z.slice(1).reduce((a,b) => a+ +b,0)===+L[1],'the scoring example adds up'); const S=E.newGame({gid:'w',n:2,x:0}); ok(S.P.A.aims.length===2,'aims'); }
 { // alone nobody looks on
   const w=Object.keys(C).find(k => C[k].pow&&C[k].pow.on==='watch'&&C[k].pow.when==='canopy'); let S=E.newGame({gid:'solo',n:1,x:0}); S=E.apply(S,'k000'); S.P.A.beds[2]=[at(w,5)]; ok(!E.apply(S,'b0').fx.some(f => f.k==='wake'),'alone, birds that look on never wake'); }
+// every aim and goal a page names must really count the bird: put four of it in a real, otherwise empty garden and count again
+{ const T=E.newGame({n:2,gid:'recount',x:15}), bare={...T.P.A,hand:[],beds:[[],[],[]],food:{s:0,b:0,g:0,f:0,n:0,h:0}}, uses={};
+  for(const id in C){ const c=C[id], h=GUIDE.card(id).replace(/<[^>]+>/g,'\n'), has=k => c.pow&&c.pow.do.some(d => k.includes(d[0]==='all'?d[1][0]:d[0]));
+    const named=[...AIMS.map(z => [z.name,z.s,/Aims that count it: ([^\n]*)/]),...GOALS.map(z => ['“'+z.t+'”',z.n,/Season goals that count it: ([^\n]*)/])].filter(([t,,re]) => { const m=h.match(re); return m&&m[1].includes(t); });
+    for(const [t,f] of named){ uses[t]=(uses[t]||0)+1; const best=Math.max(...[...c.beds].map(k => { const beds=[[],[],[]]; beds['cms'.indexOf(k)]=[0,1,2,3].map(i => ({c:id,i,e:c.eggs,s:has(['store'])?1:0,u:has(['swarm','hunt'])?1:0})); return f([].concat(...beds),{...bare,beds}); })), none=f([],bare);
+      ok(best>none,`${c.name}: “${t}” counts it (${none} without, ${best} with)`); } }
+  for(const t in uses) ok(uses[t]<CARDS.length*.7,`“${t}” is named on ${uses[t]} of ${CARDS.length} pages, which says nothing`); }
 const none=[]; for(const id in C){ const h=GUIDE.card(id); page(h,'page of '+C[id].name,'button'); ok(h.includes(DEEP.power(C[id].pow,true).split(' ').slice(0,6).join(' ')),'the page of '+C[id].name+' tells its power'); ok(!h.includes(`data-c="${id}"`),C[id].name+' doesn’t go well with itself'); if(!GUIDE.facts[C[id].name]) none.push(C[id].name); }
 const names=new Set(Object.values(C).map(c => c.name)), lost=Object.keys(GUIDE.facts).filter(k => !names.has(k)); ok(!lost.length,'facts about birds that aren’t in the game: '+lost); for(const k in GUIDE.facts){ const f=GUIDE.facts[k]; clean(f.replace(/[“”]/g,''),'fact about '+k,{max:230}); ok((f.match(/[.!?](\s|$)/g)||[]).length<=3,'the fact about '+k+' is long'); } ok(new Set(Object.values(GUIDE.facts)).size===Object.keys(GUIDE.facts).length,'no fact twice');
 

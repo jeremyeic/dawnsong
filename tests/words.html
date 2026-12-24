@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Dawnsong: all the words</title>
+<!-- Everything the guide, the lessons and "Explain everything" say, on one page.  ?part=guide|birds|powers|lessons|deep  &x=15 (expansions)  &n=3 (players)  &p=1.. (page of birds) -->
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#33291f;--paper:#fbf4e4;--gold:#c07f1e;--line:#33291f22;--c0:#5f9a5b;--c1:#d59a55;--c2:#4f94b5;--ser:"Cormorant Garamond",Georgia,serif}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#f3d3b0,#f8ead2 480px,#efe6cf);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:20px 16px 48px}.narrow main{max-width:560px}h1,h2,h3{font-family:var(--ser);font-weight:700;line-height:1.05;margin:0}h1{font-size:44px}h2{font-size:32px;margin:30px 0 8px}h3{font-size:27px;margin:26px 0 6px}
+h4{margin:12px 0 3px;font-size:13px;font-weight:700;color:var(--gold)}p{margin:0 0 9px}.ex{margin:0 0 9px;padding:8px 12px;border-left:3px solid var(--gold);background:#fffaf0a0;border-radius:0 10px 10px 0}ul,ol{margin:0 0 9px;padding-left:20px}li{margin:0 0 5px}nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px}a{color:var(--gold);font-weight:600}
+table{border-collapse:collapse;width:100%;margin:4px 0 12px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}.pan{background:var(--paper);border-radius:16px;padding:14px 16px;box-shadow:0 2px 10px #33291f1f}.pan>h3{margin:0}.pan small{color:#33291fa6}.cl{font:inherit;font-weight:600;color:var(--gold);background:none;border:0;padding:0;text-align:left}
+.pw td:first-child{width:210px;font-weight:600}.pw td:nth-child(3){width:46px;text-align:right;color:#33291f80}.long{color:#b3361f!important;font-weight:700}
+.step{display:flex;gap:12px;margin:0 0 8px}.step>b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper);font-size:14px}.step>div{flex:1;min-width:0}.step small{display:block;color:#33291f99;overflow-wrap:anywhere}
+</style></head><body><main id="m"></main>
+<script src="../src/cards.js"></script><script src="../src/engine.js"></script><script src="../src/deep.js"></script><script src="../src/guide.js"></script><script src="../src/lessons.js"></script>
+<script>
+const q=new URLSearchParams(location.search), part=q.get('part')||'guide', x=q.has('x')?+q.get('x'):15, n=+(q.get('n')||3), m=document.getElementById('m'), esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const PARTS={
+  guide(){ document.body.className='narrow'; return `<h1>How to play</h1><nav>${GUIDE.toc.map(t=>`<a href="#${t.id}">${t.title}</a>`).join('')}</nav>${GUIDE.html({x,n})}`; },
+  birds(){ const L=Object.values(C), k=24, at=+(q.get('p')||1); return `<h1>Bird pages</h1><p>${(at-1)*k+1} to ${Math.min(L.length,at*k)} of ${L.length}. For the others add &amp;p=2 to &amp;p=${Math.ceil(L.length/k)} to the address.</p><div class="grid">${L.slice((at-1)*k,at*k).map(c=>`<div class="pan"><h3>${c.name}</h3><small>${DEEP.costWords(c)} · ${c.pts} points · ${c.w} cm · ${c.eggs} eggs</small>${GUIDE.card(c.id)}</div>`).join('')}</div>`; },
+  powers(){ return `<h1>Powers</h1><table class="pw">${Object.values(C).map(c=>{ const t=DEEP.power(c.pow); return `<tr><td>${c.name}</td><td>${esc(t)}</td><td class="${t.length>90?'long':''}">${t.length}</td></tr>`; }).join('')}</table>`; },
+  lessons(){ return `<h1>Lessons</h1>${LESSONS.map(l=>`<h2>${l.title}</h2><p>${l.line}</p>${l.broken?`<p class="long">${esc(l.broken)}</p>`:''}${l.steps.map((s,i)=>`<div class="step"><b>${i+1}</b><div>${esc(s.say)}<small>points at ${esc(s.at)}${s.want?` · waits for ${esc(s.want)}`:' · waits for a tap'}${s.reply.length?` · then the other player: ${esc(s.reply.join(' '))}`:''}</small></div></div>`).join('')}`).join('')}`; },
+  // the first few of every question and every happening, from random games
+  deep(){ let r=7; const rnd=k=>(r=(r*1103515245+12345)&0x7fffffff)%k, asks={}, dids={}, whys={}; const names={A:'You',B:'Mira',C:'Sol',D:'Ada'}, put=(o,k,t,max=3)=>{ (o[k]=o[k]||new Set()); if(o[k].size<max&&t) o[k].add(t); };
+    for(let g=0;g<14;g++){ let S=E.newGame({n:2+g%3,gid:'deep'+g,x:15}); for(let i=0;i<900&&!S.over;i++){ const L=E.legal(S), w=S.ask.w; put(asks,S.ask.k,DEEP.prompt(S)+'|'+DEEP.ask(S),2);
+        if(S.ask.k==='turn') for(const id of S.P[w].hand) for(const b of [0,1,2]){ const t=DEEP.why(S,{card:id,habitat:b}); if(t&&t!==true) put(whys,String(t).split(C[id].name).join('~').replace(/\d+/g,'0').split(' ').slice(0,4).join(' '),t,1); }
+        const T=E.apply(S,L[rnd(L.length)]); for(const f of T.fx||[]) put(dids,f.k||f[0],DEEP.did(T,f,names)); S=T; } }
+    const rows=(o,f)=>`<table>${Object.keys(o).sort().map(k=>`<tr><th>${k}</th><td>${[...o[k]].map(f).join('<br>')}</td></tr>`).join('')}</table>`;
+    return `<h1>Explain everything</h1><h2>What is being asked</h2>${rows(asks,t=>{ const [a,b]=t.split('|'); return `<b>${esc(a)}</b> ${esc(b)}`; })}<h2>What just happened</h2>${rows(dids,esc)}<h2>Why a bird can’t move in</h2><ul>${Object.values(whys).map(s=>`<li>${esc([...s][0])}</li>`).join('')}</ul>`; },
+};
+m.innerHTML=(PARTS[part]||PARTS.guide)();
+</script></body></html>

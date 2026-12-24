@@ -34,7 +34,7 @@ def shots():
     with sync_playwright() as p:
         b = p.chromium.launch(channel='chrome')
         for part, w in (('guide', 393), ('birds', 1180), ('powers', 1180), ('lessons', 820), ('deep', 820)):
-            pg = b.new_page(viewport={'width': w, 'height': 852}, device_scale_factor=2 if w < 500 else 1.25); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+            pg = b.new_page(viewport={'width': w, 'height': 852}, device_scale_factor=1); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
             pg.goto(f'{base}?part={part}', wait_until='networkidle'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(out, f'words-{part}.png'), full_page=True)
             wide = pg.evaluate('document.documentElement.scrollWidth - innerWidth');
             if wide > 0: errs.append(f'{part} is {wide} px too wide')

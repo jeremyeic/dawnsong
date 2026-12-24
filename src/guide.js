@@ -17,7 +17,7 @@ const FOURTH = E.PLACE4||(() => { try{ return PLACE.map((_,s) => { const S=game(
 const p = (...s) => s.filter(Boolean).map(x => `<p>${x}</p>`).join(''), ul = (...s) => `<ul>${s.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, ex = t => `<div class="ex"><b>Example</b> ${t}</div>`;
 const table = (head,rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const grows = (b,what) => table(['Birds there',...POWER[b].map((_,k) => k)],[[what,...POWER[b]]]);
-const live = c => c.beds.length===3?'any habitat':list([...c.beds].map(k => 'the '+BEDS['cms'.indexOf(k)]),'or');
+const live = c => c.beds.length===3?'in any habitat':list([...c.beds].map(k => (k==='s'?'on the ':'in the ')+BEDS['cms'.indexOf(k)]),'or');
 
 // ---------- the sections: [id, title, body({x,n})] ----------
 const SECTIONS = [
@@ -32,7 +32,7 @@ const SECTIONS = [
   `<b>Points</b>: what it’s worth at the end.`,`<b>Cost</b>: the food you pay to invite it.`,`<b>Habitats</b>: where it can live. Some birds give you a choice.`,
   `<b>Nest</b>: a cup, a hollow, a scrape on the ground or a ledge, and how many eggs fit. A few birds nest anywhere, and they count as every kind.`,
   `<b>Wingspan</b>: in centimetres. It matters for hunting, and for some goals.`,`<b>Power</b>: what it does, and when. Some birds have none.`)
-  +ex(`${c.name} costs ${costWords(c)} and can live in ${live(c)}. It’s worth ${n_(c.pts,'point')}, and its nest holds ${n_(c.eggs,'egg')}.`); }],
+  +ex(`${c.name} costs ${costWords(c)} and can live ${live(c)}. It’s worth ${n_(c.pts,'point')}, and its nest holds ${n_(c.eggs,'egg')}.`); }],
 
 ['places','Where everything is',x => table(['In the valley','What it is'],[
   ['The branch in front','Your hand: the birds you can invite. Only you see them.'],['The basket','Your food.'],['The tree, the meadow, the water','Your canopy, meadow and shore.'],
@@ -51,7 +51,7 @@ const SECTIONS = [
 ['invite','Inviting a bird',() => { const c=pick(named('Blackbird'),c => c.cost.length===2&&c.beds.length>1), at=[...c.beds].map(z => 'cms'.indexOf(z)), up=b => [2,3,1,4].find(k => EGGCOST[k]&&POWER[b][k+1]>POWER[b][k]), b=at.find(b => up(b)===2)||at[0]||0, k=up(b), what=[['food','foods'],['egg','eggs'],['card','cards']][b]; return p(
   `Choose a card from your hand and a habitat it can live in. It takes the next free place there. You pay the food on the card, and <b>later places also cost eggs</b>, which you take off any of your birds.`)
   +table(['Place',...EGGCOST.map((_,i) => i+1)],[['Eggs',...EGGCOST]])
-  +ex(`You already have ${k} birds in your ${BEDS[b]} and invite ${c.name}. You pay ${costWords(c)}, and ${n_(EGGCOST[k],'egg')} for the ${ORD[k]} place. With ${k+1} birds there, each visit now brings ${n_(POWER[b][k+1],...what)} instead of ${POWER[b][k]}.`)
+  +ex(`You already have ${k} birds ${BEDS[b]==='shore'?'on':'in'} your ${BEDS[b]} and invite ${c.name}. You pay ${costWords(c)}, and ${n_(EGGCOST[k],'egg')} for the ${ORD[k]} place. With ${k+1} birds there, each visit now brings ${n_(POWER[b][k+1],...what)} instead of ${POWER[b][k]}.`)
   +p(`A bird that has moved in never leaves your garden. You don’t get back what you paid.`); }],
 
 ['pay','Paying with other food',x => { const c=pick(named('Kingfisher'),c => c.cost==='ff'), f=c.cost[0], o=FOODS.filter(k => k!==f).slice(0,2), any=birds().some(c => c.cost.includes('*')); return p(
@@ -88,7 +88,7 @@ const SECTIONS = [
   `<b>Hunt.</b> The deck’s top card is turned over. If that bird’s wings are small enough, it’s caught and joins the flock. If not, it’s thrown away.`,
   `<b>Swap</b> 1 food for another, <b>wake</b> another bird once more, <b>move</b> to another habitat, or let you <b>invite</b> one more bird.`)
   +ex(`${h.name} catches birds with wings under ${u} cm. If the card is ${y.name}, ${y.w} cm, it’s caught. ${z.name}, ${z.w} cm, gets away.`)
-  +p(`If a power gives you a choice, you’re asked every time. Powers you can say no to say “you may”.`); }],
+  +p(`If a card says “you may”, you’re asked first, and you can say no. When it couldn’t do anything, you aren’t asked.`); }],
 
 ['seasons','The four seasons',() => p(`The game lasts ${TURNS.length} seasons, and each one is shorter than the last:`)+table(['Season',...TURNS.map((_,i) => i+1)],[['Turns each',...TURNS]])
   +p(`That makes ${sum(TURNS)} turns for each player. When everybody has had their turns, a season ends like this:`)+ul(
@@ -147,10 +147,11 @@ const visits = c => !!c.pow&&c.pow.on==='visit';
 // a few others that fit, best first, the same every time
 const some = (c,ok,val,n=3) => birds().filter(o => o.id!==c.id&&(!o.x||o.x===c.x)&&ok(o)).map((o,i) => [o,val?val(o):0,i]).sort((a,b) => b[1]-a[1]||a[2]-b[2]).slice(0,n).map(z => link(z[0]));
 // does this goal or aim count the bird, once it has lived in the garden for a while? Goals that count nearly everybody say nothing about it
+const NOFOOD = {s:0,b:0,g:0,f:0,n:0,h:0};
 function counted(c,L,f){
   const made={e:c.eggs,s:does(c,'store')?1:0,u:does(c,'swarm')||does(c,'hunt')?1:0}, score=f => c2 => { const m=c2===c?made:{e:c2.eggs,s:does(c2,'store')?1:0,u:does(c2,'swarm')||does(c2,'hunt')?1:0};
-    return Math.max(...[...c2.beds].map(k => { const L=Array.from({length:4},(_,i) => ({c:c2.id,i,...m})), beds=[[],[],[]]; beds['cms'.indexOf(k)]=L; try{ return f(L,{beds,hand:[],food:{}}); }catch(e){ return 0; } })); };
-  const out=[]; for(const z of L){ const v=score(z[f]); if(v(c)<=0) continue; const share=birds().filter(o => v(o)>0).length/CARDS.length; if(share<=.6) out.push([share,z.name||z.t]); }
+    return Math.max(...[...c2.beds].map(k => { const L=Array.from({length:4},(_,i) => ({c:c2.id,i,...m})), beds=[[],[],[]]; beds['cms'.indexOf(k)]=L; return f(L,{beds,hand:[],food:NOFOOD}); })); };
+  const out=[]; for(const z of L){ const v=score(z[f]); if(!(v(c)>0)) continue; const share=birds().filter(o => v(o)>0).length/CARDS.length; if(share<=.6) out.push([share,z.name||z.t]); }
   return out.sort((a,b) => a[0]-b[0]).slice(0,3).map(z => z[1]);
 }
 function fits(c){
@@ -250,7 +251,7 @@ const FACTS = {
   'Greater Flamingo':'It’s pink because of what it eats: tiny shrimps and algae. It feeds with its head upside down.',
   'Roseate Spoonbill':'It swings its open bill from side to side through the water, and snaps it shut when it feels something.',
   'Scarlet Ibis':'Young ones are brown. They turn red as they grow up, from the crabs and shrimps they eat.',
-  'Black Swan':'It lives in Australia. Before they went there, people in Europe were sure that every swan was white.',
+  'Black Swan':'It lives in Australia. Until they saw one there, people from Europe were sure that every swan was white.',
   'Red-breasted Goose':'In the Arctic it likes to nest close to falcons and owls, because they keep the foxes away.',
   'Bar-headed Goose':'On its journeys it crosses the Himalayas, and few birds ever fly higher.',
   'Shelduck':'It often nests in old rabbit holes. Later, the ducklings of several families may be looked after together.',
@@ -307,7 +308,7 @@ const FACTS = {
   'Eastern Bluebird':'It became rare when it ran out of holes to nest in. Nest boxes that people put up helped to bring it back.',
   'Blackburnian Warbler':'The throat of the male glows like a flame. His song ends on a note so high that not everybody can hear it.',
   'Red-winged Blackbird':'The male shows his red shoulders when he sings. When he’d rather not be noticed, he covers them up.',
-  'Western Meadowlark':'It sings like a flute from fence posts on the prairie. 6 of the United States chose it as their bird.',
+  'Western Meadowlark':'It sings like a flute from fence posts on the prairie. Several of the United States chose it as their state bird.',
   'Baltimore Oriole':'It weaves a deep bag for its nest and hangs it from the tip of a branch. It loves ripe fruit.',
   'Pileated Woodpecker':'It chops deep, square holes in dead trees to get at the ants inside. Other animals move into its old nest holes.',
   'Acorn Woodpecker':'A family fills a tree with acorns, each in its own little hole. There can be thousands of them.',
