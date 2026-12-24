@@ -215,7 +215,7 @@ function* onward(S,w,cx,job,deep){                              // the best this
   let m=-Infinity, to=null; for(const c of openers(S,w,5)){ const N=finish(E.apply(S,c),job); job.n++; const v=judge(N,w,cx.R,cx.base); if(v>m){ m=v; to=N; } yield; }
   return deep>1?yield* onward(to,w,cx,job,deep-1):m;
 }
-const PLAN = [null,{first:1,deep:0,limit:0},{first:2,deep:1,keep:4,limit:1500}];
+const PLAN = [null,{first:1,deep:0,limit:0},{first:2,deep:1,keep:4,limit:1500,small:700,clear:1.5}];
 // Every option once or twice to the end of the turn, then the best few further, over several guesses at what is hidden.
 function* think(V,level){
   const w=V.ask.w, L=E.legal(V); if(L.length<2) return [{c:L[0],v:0}];
@@ -225,7 +225,8 @@ function* think(V,level){
   for(let r=0;r<first;r++){ const T=thin(V,w,rand); for(const a of A){ a.t+=yield* onward(finish(E.apply(T,a.c),job),w,cx,job,at?1:0); a.n++; job.n++; yield A; } }
   A.sort(by); if(!pl.deep) return A.map(a => ({c:a.c,v:a.t/a.n}));
   const near=A.filter(a => a.t/a.n>A[0].t/A[0].n-6).slice(0,pl.keep+1); rest=A.filter(a => !near.includes(a)); A=near; for(const a of A){ a.t=0; a.n=0; }
-  while(A.length>1&&job.n<pl.limit){ const T=thin(V,w,rand); for(const a of A){ a.t+=yield* onward(finish(E.apply(T,a.c),job),w,cx,job,at?2:pl.deep); a.n++; job.n++; yield A; } A.sort(by); if(A[0].n>1&&A.length>2) rest.unshift(A.pop()); }
+  const most=['turn','keep','more','draw'].includes(k)?pl.limit:pl.small;                      // small choices get less thought
+  while(A.length>1&&job.n<most){ if(A[0].n>1&&A[0].t/A[0].n-A[1].t/A[1].n>pl.clear) break; const T=thin(V,w,rand); for(const a of A){ a.t+=yield* onward(finish(E.apply(T,a.c),job),w,cx,job,at?2:pl.deep); a.n++; job.n++; yield A; } A.sort(by); if(A[0].n>1&&A.length>2) rest.unshift(A.pop()); }
   return [...A,...rest].map(a => ({c:a.c,v:a.n?a.t/a.n:-1e9}));
 }
 // Level 0: does what looks nice. A bird when there is one to invite, otherwise whatever is running short.
@@ -235,7 +236,11 @@ function stroll(V){
   if(a.k==='turn'){ const I=invites(V,p,E.legal(V)), v=c => C[c.slice(1,3)].pts+rand()*3; if(I.length&&rand()<.85) return firstBest(I,v); const n=FOODS.reduce((t,f) => t+p.food[f],0); if(T>2&&p.hand.length<2) return 'b2'; if(T>2&&n<3) return 'b0'; return rand()<.7?'b1':rand()<.5?'b0':'b2'; }
   return quick(V);
 }
-function run(V,level,budgetMs){ const g=think(V,level), end=budgetMs?Date.now()+budgetMs:0; let r, seen=null; do { r=g.next(); if(Array.isArray(r.value)&&r.value.length&&r.value[0].n) seen=r.value; if(end&&!r.done&&seen&&Date.now()>end) return seen.filter(a => a.n).sort((a,b) => b.t/b.n-a.t/a.n).map(a => ({c:a.c,v:a.t/a.n})); } while(!r.done); return r.value; }
+// With a time limit it stops at the last round in which every option had its try, so it never goes by half a comparison.
+function run(V,level,budgetMs){
+  const g=think(V,level), end=budgetMs?Date.now()+budgetMs:0; let r, full=null, part=null; const rank=L => L.map(a => ({c:a.c,v:a.t/a.n})).sort((a,b) => b.v-a.v||(a.c<b.c?-1:1));
+  for(;;){ r=g.next(); if(r.done) return r.value; if(!end) continue; const L=Array.isArray(r.value)?r.value.filter(a => a.n):[]; if(L.length){ if(L.length===r.value.length) full=rank(L); else if(!full) part=rank(L); if(Date.now()>end) return full||part; } }
+}
 const move = (V,level,budgetMs) => { if(!V.ask) return null; const L=E.legal(V); return L.length<2?L[0]:level?run(V,level,budgetMs)[0].c:stroll(V); };
 // The same answer as move(view, level, null), a few milliseconds at a time. Returns a function that calls it off.
 function moveAsync(V,level,onDone){

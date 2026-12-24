@@ -40,7 +40,7 @@ if(PART.part==='whole'){
       const V=checkView(S,w,d); for(const o of E.seatsOf(S)) if(o!==w&&step%3===0) checkView(S,o,d);
       if(AI.move(AI.view(scramble(S,w,d),w),l,null)!==c) fail('other hidden cards, another move at level '+l,S);
       const kept=JSON.stringify(V); if(AI.move(V,l,null)!==c) fail('asked twice, two answers at level '+l,S); if(JSON.stringify(V)!==kept) fail('choosing changed the view',S); out.twice++;
-      const q=AI.move(V,l,5); if(!E.legal(S).includes(q)) fail('not legal when hurried: '+q,S);
+      for(const ms of [1,5]){ const q=AI.move(V,l,ms); if(!E.legal(S).includes(q)) fail('not legal when hurried ('+ms+' ms): '+q,S); }
       if(AI.advice&&step%2===0){ const A=AI.advice(V); out.tips++; if(!A.length||A.length>3) fail('advice: '+A.length+' tips',S); for(const a of A){ if(!E.legal(S).includes(a.code)) fail('advice is not legal: '+a.code,S); if(!/^[A-Z].{8,110}[.!]$/.test(a.why)) fail('advice reads badly: '+a.why,S); } if(new Set(A.map(a => a.code)).size<A.length) fail('the same advice twice',S); (out.said=out.said||{})[S.ask.k]=A.map(a => a.code+' '+a.why); }
       if(later.length<30) later.push([V,l,c,S]); }); }
   let i=0; const next=() => { if(i>=later.length) return end(); const [V,l,c,S]=later[i++]; const off=i%7===0?AI.moveAsync(V,l,() => fail('called off, but it answered',S)):null; if(off) off(); AI.moveAsync(V,l,z => { out.later++; if(z!==c) fail('in small slices another move at level '+l+': '+z+' / '+c,S); next(); }); }; next();

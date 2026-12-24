@@ -22,7 +22,7 @@ def gather(parts):
         for l in out.split('\n'):
             if l.startswith('FAIL'): print(l)
         m = [l for l in out.split('\n') if l.startswith('RESULT ')]
-        if not m: bad += 1; print('FAIL no result', out[-300:], err[-900:]); continue
+        if not m: bad += 1; print('FAIL no result', out[:900], err[:900]); continue
         o = json.loads(m[0][7:]); bad += o['fails']; ms.update(o['ms']); cnt.update(o['cnt'])
         for k, v in o['worst'].items(): worst[k] = max(v, worst.get(k, 0))
         yield o
