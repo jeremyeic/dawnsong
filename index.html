@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dawnsong">
-<meta name="build" content="20261224-1412-238c7949">
+<meta name="build" content="20261224-1429-e189c898">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -63,6 +63,9 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 @media (max-height:500px) and (min-aspect-ratio:108/100){.v3 .keep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;max-width:none;padding:5px 8px 8px}.v3 .keep>.say,.v3 .keep>.tag,.v3 .keep>.aims{grid-column:1/-1}.v3 .keep .say small{display:none}.v3 .keep:has(.tag)>.say{display:none}.v3 .keep .tag .cp{font-size:13px;line-height:1.2}.v3 .keep .aim b{line-height:1.1}.v3 .keep .tag{margin:0;padding:5px 10px 6px}.v3 .keep .aims{padding:0;gap:6px}.v3 .keep .aim{padding:5px 9px;font-size:13px;line-height:1.2}.v3 .keep .aim b{font-size:15px}.v3 .keep .foods{padding:0;gap:3px;order:1;justify-content:flex-start}.v3 .keep .fb{min-width:42px}.v3 .keep .fb{min-height:44px;padding:4px 7px}.v3 .keep .btn{order:2;width:auto;min-width:138px;padding:6px 12px}.v3 .keep{position:relative}.k-keep .pls{visibility:hidden}.k-keep #panel{position:fixed;left:max(8px,env(safe-area-inset-left));right:auto;top:62px;bottom:8px;width:54%;max-height:none;padding:0;align-content:start}.k-keep .v3 .keep,.k-keep .keep{max-height:calc(100vh - 70px)}.less p{font-size:15px;line-height:1.28}.less{padding:8px 13px 9px}.less .btn{margin-top:6px;min-height:44px}}
 /* where to play: four of them in the app, each on one line */
 .seg.ways button{white-space:nowrap;padding:0 4px;flex:1 1 auto}.seg.ways:has(button:nth-child(4)) button{font-size:clamp(12.5px,3.7vw,15px)}
+/* words straight on the valley: a soft dark cloud behind them, so blossom and snow don't swallow them */
+.ttl,.hero p{position:relative;isolation:isolate}.ttl::before,.hero p::before{content:'';position:absolute;z-index:-1;inset:-10px -14px;border-radius:40px;background:radial-gradient(closest-side,#16232fc4,#16232f8a 60%,#16232f00);pointer-events:none}.hero p{display:inline-block;padding:0 14px}.hero p::before{inset:-16px -34px}
+.hero h1{text-shadow:0 2px 6px #16232f99,0 4px 34px #16232fcc}
 
 </style>
 </head>
@@ -382,7 +385,10 @@ const FACES = ['s','b','g','f','n','gs'];                        // the split fa
 const PLACE = [[4,2,1],[5,3,1],[6,4,2],[8,5,2]], PLACE4 = [0,1,1,1];
 // Playing alone, a season goal is measured against a target instead of the others: about what a good player reaches by the end of
 // each season without trying (tests/run_ai.py --alone works these out). Never below 1. A goal without a row here asks for 1, 2, 3, 4.
-const ALONE = {};
+const ALONE = {
+  0:[2,4,5,6],1:[2,4,5,6],2:[1,2,3,4],3:[1,2,3,3],4:[1,2,3,3],5:[1,2,3,3],6:[3,5,7,10],7:[2,2,3,6],8:[1,1,2,3],9:[1,1,1,1],
+  a:[1,2,3,3],b:[1,1,2,3],c:[2,4,8,13],d:[1,2,2,3],e:[1,1,2,2],f:[2,3,4,5],g:[2,3,4,4],h:[1,2,3,4],i:[2,3,2,1],j:[3,3,4,4],
+  k:[2,2,3,3],l:[1,2,3,4],m:[3,6,12,21],n:[1,2,4,8],o:[2,3,5,5],p:[1,1,3,9],q:[1,1,1,1],r:[1,1,1,1],s:[2,3,4,5],t:[3,4,4,4]};
 const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s]);
 // points for a count of v alone: the target is first place, two thirds of it second, anything at all third
 const alone = (id,s,v) => { const t=target(id,s); return v>=t?PLACE[s][0]:v>=Math.ceil(t*2/3)?PLACE[s][1]:v>0?PLACE[s][2]:0; };
@@ -4578,8 +4584,9 @@ const hurry = () => { if(!playing) return; if(WD) WD.rush(); hurryF(); };       
 const goesAlong = w => w&&prefs.follow&&!prefs.fast&&!isTable()&&!ui.look&&!shared()&&seats().length===2&&w!==me()?w:null; let followT=0;
 const HAB = ['Canopy','Meadow','Shore'], FOOD = {s:'seed',b:'berry',g:'grub',f:'fish',n:'nectar',h:'honey'}, nameOf = c => esc(C[c].name), sN = (n,w) => n+' '+w+(n===1?'':'s');
 const birdAt = (st,i) => { for(const w of E.seatsOf(st)) for(const b of [0,1,2]) for(const q of st.P[w].beds[b]) if(q.i===i) return [q,w,b]; return [null]; };
+const vb = (w,v) => nm(w)==='You'?v:v+'s', aAn = n => (/^([AIO]|E(?!u)|U(?!ni))/.test(n)?'an ':'a ')+n;       // someone who gave no name is spoken to
 function said(f,st=V){ const w=f.w?nm(f.w):'', q=f.i!=null?birdAt(st,f.i)[0]:null, t=q?nameOf(q.c):'';
-  return {visit:()=>`${w} visits the ${HAB[f.b].toLowerCase()}`,wake:()=>`${t} sings`,hunt:()=>f.ok?`${t} catches a ${nameOf(f.c)}`:`${t} misses: ${nameOf(f.c)} is too big`,invite:()=>`${w} invites ${nameOf(f.c)}`,season:()=>`Season ${f.s+1} begins`,goal:()=>'Season goal scored',brew:()=>`${w} makes honey`,roll:()=>'The feeding stone is filled again',swarm:()=>`${t}’s flock grows`,store:()=>`${t} stores a ${FOOD[f.f]}`}[f.k]?.()||''; }
+  return {visit:()=>`${w} ${vb(f.w,'visit')} the ${HAB[f.b].toLowerCase()}`,wake:()=>`${t} sings`,hunt:()=>f.ok?`${t} catches ${aAn(nameOf(f.c))}`:`${t} misses: ${aAn(nameOf(f.c))} is too big`,invite:()=>`${w} ${vb(f.w,'invite')} ${aAn(nameOf(f.c))}`,season:()=>`Season ${f.s+1} begins`,goal:()=>'Season goal scored',brew:()=>`${w} ${vb(f.w,'make')} honey`,roll:()=>'The feeding stone is filled again',swarm:()=>`${t}’s flock grows`,store:()=>`${t} stores ${{s:'a seed',b:'a berry',g:'a grub',f:'a fish',n:'nectar',h:'honey'}[f.f]}`}[f.k]?.()||''; }
 const CUE = {visit:'move',food:'food',pay:'pay',egg:'egg',unlay:'unlay',draw:'draw',store:'store',swarm:'flock',hunt:f=>f.ok?'hunt':'miss',invite:'invite',move:'move',toss:'pay',brew:'brew',roll:'roll',goal:'goal',season:'season',over:'over',climb:'move'};
 const DUR = {visit:420,wake:620,hunt:800,invite:600,season:1300,goal:900,over:900,swarm:380,store:380,egg:240,food:240,draw:240,climb:500};
 async function pump(){
@@ -4913,7 +4920,8 @@ function joinHTML(){ if(!G||ui.home||G.role!=='join'||G.known&&(G.mySeat||G.tabl
 
 // ---------- hosting ----------
 const readName=() => { const e=$('#myname'); if(e){ myName=P.cleanName(e.value); LS.set('name',myName); } };
-function startGame(){ readName(); const via=ui.via, here=via==='here', kinds=here?prefs.seats:prefs.nseats, n=here?ui.n:Math.max(2,via==='sound'?2:ui.n), names={A:myName||(here?'You':'Host')}, bots={}; for(let i=1;i<n;i++){ const s=E.SEATS[i], k=kinds[i]||(here?'1':'p'); if(k!=='p') bots[s]=+k; }
+function startGame(){ readName(); const via=ui.via, here=via==='here', kinds=here?prefs.seats:prefs.nseats, n=here?ui.n:Math.max(2,via==='sound'?2:ui.n), names={}, bots={}; for(let i=1;i<n;i++){ const s=E.SEATS[i], k=kinds[i]||(here?'1':'p'); if(k!=='p') bots[s]=+k; }
+  names.A=myName||(here?Object.keys(bots).length===n-1?'You':'Player 1':'Host');
   const g=makeGame({n,x:ui.x,names,bots,...(here?{}:{role:'host',hostSeat:'A',mySeat:'A',roster:{A:{nonce:HOST}},net:{internet:via!=='sound',sound:via==='sound'}})}); if(via==='nearby') NEAR.mark(g.gid,true); games[g.gid]=g; openGame(g.gid); if(!here){ sendAll([...inviteLines(g),alertLine(g)]); openSheet({k:'link'}); } }
 function rematch(){ if(!G||isTable()||isNet()&&!G.mySeat) return; if(isNet()&&ui.invite&&!games[ui.invite.gid]) return DO.invjoin(); const old=G, net=isNet(), s=old.mySeat;
   const g=makeGame({n:old.n,x:old.x,names:{...old.names},bots:{...old.bots},net:{...old.net},...(net?{role:'host',hostSeat:s,mySeat:s,named:true,roster:{[s]:{nonce:HOST}}}:{})}); games[g.gid]=g; old.inv=(old.inv||[]).concat(g.gid); if(NEAR.has(old.gid)) NEAR.mark(g.gid,true); if(net&&old.net.internet) NET.publish(old.gid,[P.msgN(g)]); openGame(g.gid); if(net) sendAll(inviteLines(g));
@@ -4936,14 +4944,14 @@ Object.assign(SHEET,{
   listen:() => `<h2>Listening…</h2><p>On the other device choose <b>By sound</b> and start the game. Hold them close.</p><div class="meter"><i id="lvl"></i></div><div class="stack">${btn('joinsndcancel','Cancel')}</div>`,
   confirm:s => `<h2>${s.title}</h2><p>${s.text}</p><div class="stack two">${btn('close','Cancel')}${btn('confirmok',s.ok,'','main')}</div>`,
   names:() => `<h2>Names</h2>${people().map(s => `<div class="who" style="--h:${HUE[s]}"><input data-name="${s}" maxlength="8" value="${nm(s)}" aria-label="Name"></div>`).join('')}<div class="stack">${btn('rename','Save','','main')}</div>`,
-  log:() => { let st=P.fresh(G); const out=[]; for(const c of G.moves){ st=P.step(st,c); const N=lastOf(st); for(const f of N.fx){ const t=f.k==='undo'?`${nm(f.w)} takes a step back`:said(f,N); if(t) out.push([f,t]); } } return `<h2>What happened</h2>${out.slice(-160).reverse().map(([f,t]) => `<div class="lg ${f.k}" ${f.w?`style="--h:${HUE[f.w]}"`:''}>${t}</div>`).join('')||'<p>Nothing yet.</p>'}`; }
+  log:() => { let st=P.fresh(G); const out=[]; for(const c of G.moves){ st=P.step(st,c); const N=lastOf(st); for(const f of N.fx){ const t=f.k==='undo'?`${nm(f.w)} ${vb(f.w,'take')} a step back`:said(f,N); if(t) out.push([f,t]); } } return `<h2>What happened</h2>${out.slice(-160).reverse().map(([f,t]) => `<div class="lg ${f.k}" ${f.w?`style="--h:${HUE[f.w]}"`:''}>${t}</div>`).join('')||'<p>Nothing yet.</p>'}`; }
 });
 const inviteHTML=() => ui.invite&&!ui.home?`<div class="toast inv"><b>${esc(ui.invite.name)} started a new game</b>${sN(ui.invite.n,'player')}, same company.<div class="stack two">${btn('invno','Not now')}${btn('invjoin','Join','','main')}</div></div>`:'';
 const ask=(title,text,ok,f) => { ui.pending=f; openSheet({k:'confirm',title,text,ok}); };
 Object.assign(DO,{
   link:() => openSheet({k:'link'}),log:() => openSheet({k:'log'}),names:() => openSheet({k:'names'}),confirmok:() => { const f=ui.pending; ui.pending=null; closeSheet(); if(f) f(); },rematch,askagain:() => ask('Start a new game?','The same players and expansions. This one stays in your list.','Start',rematch),
   via:d => { readName(); ui.via=prefs.via=d.v; if(d.v!=='here') ui.n=Math.max(2,d.v==='sound'?2:ui.n); savePrefs(); snd('tap'); render(); },apphome:() => NEAR.home(),
-  joingo:() => { readName(); const c=($('#jcode').value||'').trim().toLowerCase(); if(!/^[0-9a-z]{5}$/.test(c)){ snd('no'); toast('Check the code','It’s 5 letters or numbers.'); return; } ui.jcode=''; joinCode(c); },joinnear:() => { readName(); if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } else browse(); render(); },nearjoin:d => { readName(); if(/^[0-9a-z]{5}$/.test(d.g)) joinCode(d.g,true); },astable:() => { readName(); ui.asTable=!ui.asTable; snd('tap'); render(); },
+  joingo:() => { readName(); const c=($('#jcode').value||'').trim().toLowerCase(); if(!/^[0-9a-z]{5}$/.test(c)){ snd('no'); toast('Check the code','It’s 5 letters or numbers.'); return; } ui.jcode=''; joinCode(c); },joinnear:() => { readName(); if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } else browse(); render(); },nearjoin:d => { readName(); if(/^[0-9a-z]{5}$/.test(d.g)) joinCode(d.g,true); },astable:() => { readName(); ui.asTable=!ui.asTable; snd('tap'); if(NEAR.on&&ui.asTable&&!ui.nearBox) browse(); render(); },
   joinsnd:() => { readName(); soundOn().then(ok => { if(ok){ ui.joining=true; openSheet({k:'listen'}); } }); },joinsndcancel:() => { ui.joining=null; SND.stop(); SX.hold(false); closeSheet(); },
   joincancel:() => { const g=G; if(g&&!g.mySeat){ delete games[g.gid]; delete LOOK[g.gid]; } goHome(); },seatpick:d => resumeSeat(d.s),
   share:() => { const url=(NEAR.on?SITE:location.origin+location.pathname)+'?j='+G.gid; if(navigator.share) navigator.share({title:'Dawnsong',text:`Join my game of Dawnsong. Code ${G.gid}`,url}).catch(NOP); else (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(() => toast('Link copied'),() => toast(esc(url))); },
