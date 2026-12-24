@@ -113,7 +113,7 @@ const SECTIONS = [
   +on.map(e => `<h4>${e.name}</h4>`+e.full(x,n)).join('')+(off.length?(on.length?p(`<b>Also there</b>, for another game:`):'')+ul(...off.map(e => `<b>${e.name}.</b> ${e.short}`)):''); }],
 
 ['alone','Playing alone',() => p(`You can play by yourself, with the same rules and the same number of turns. Nobody else takes food or birds from under your nose. Two things are different:`)+ul(
-  `Nobody competes for the season goals. You get the points for first place (${list(PLACE.map(r => r[0]))}) if you have at least 1 of what the goal asks for.`,
+  `Each season goal has a target to reach instead of others to beat. Reach it for the points of first place (${list(PLACE.map(r => r[0]))}), get two thirds of the way for second place, and anything above 0 still counts as third.`,
   `Birds that wake on others’ turns never wake. They’re still worth their points and their nests, but choose others if you can.`)+p(`Play for your own best score, then try to beat it.`)],
 
 ['tips','Good to know',() => { const nest=pick(c => c.eggs===Math.max(...birds().map(c => c.eggs))); return ul(

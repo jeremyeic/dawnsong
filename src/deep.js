@@ -28,7 +28,7 @@ const when = pw => pw.on==='watch'?SEEN[pw.when]:ON[pw.on];
 function phrase(d,mute,they){
   const [k,u,n]=d, m=d.m||1, your=they?'their':'your';
   switch(k){
-    case 'food': return u==='*'?['take',fd('*',m)+` of ${your} choice`]:['take',fd(u,n*m)];
+    case 'food': return u==='*'?['take',fd('*',n*m)+` of ${your} choice`]:['take',fd(u,n*m)];
     case 'tray': return ['take',m>1?`up to ${m} ${either(u,m)} from the feeding stone`:`1 ${either(u)} from the feeding stone`];
     case 'egg': { const e=n*m; return ['lay',n_(e,'egg')+' '+(u==='me'?'on this bird':u==='bed'?(mute?'on your first bird here with room':e>1?'on birds in this habitat':'on a bird in this habitat')
       :u==='any'?(mute?'on your first bird with room':`on any of ${your} birds`):mute?`on your first bird with a ${NEST[u]}`:IN[u][e>1?1:0])]; }
