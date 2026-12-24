@@ -38,11 +38,13 @@ async function pump(){
     for(const f of N.fx){
       if(t!==tok) return; const c=typeof CUE[f.k]==='function'?CUE[f.k](f):CUE[f.k]; if(c) snd(c); const cap=said(f); if(cap){ ui.cap=cap; drawSay(); }
       if(f.k==='wake'){ const q=birdAt(V,f.i)[0]; ui.wake=f.i; markWake(); if(q) sing(q.c); }
-      const ms=RM?Math.min(200,DUR[f.k]||0):DUR[f.k]||0; await Promise.race([Promise.all([WD?WD.play(f).catch(NOP):null,wait(ms)]),wait(3200)]);
+      const ms=RM?Math.min(200,DUR[f.k]||0):DUR[f.k]||0; await Promise.race([Promise.all([WD?WD.play(open4(f)).catch(NOP):null,wait(ms)]),wait(3200)]);
     }
   }
   if(t!==tok) return; playing=false; ui.cap=''; ui.wake=null; if(WD) WD.sync(model()); render(); after();
 }
+// What the valley is told to act out. A card id stays in only when everybody at the table saw it, or this screen may see that player's hand.
+const open4 = f => { if(f.c==null||f.k==='invite'||f.k==='hunt'||(f.k==='draw'&&f.from!=null&&f.from!=='d')||(f.w&&sees(f.w))) return f; const o=Object.assign({},f); delete o.c; return o; };
 const model = () => { const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:V.season,lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w]}; };
 function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; clearPick(); if(WD){ WD.rush(); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
 function clearPick(){ ui.sel=ui.pay=ui.keep=null; }
