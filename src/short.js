@@ -142,7 +142,7 @@ function newGame(o){
   const S={gid:o.gid,n,x,v:0,rng:seedOf('ds:'+o.gid+':'+n+':'+x),season:0,phase:'setup',on:'A',first:'A',cur:'A',P:{},deck:[],disc:[],show:[],tray:[],pile:[],goals:[],won:[],lamp:null,todo:[],ask:null,over:null,fx:[],under:[],nid:1,round:1,last:null};
   S.deck=shuffle(S,SHORT_CARDS.map(a => a[0])); if(x&GOALBIT) S.goals=shuffle(S,SHORT_GOALS.map(g => g[0])).slice(0,2);
   for(const w of seatsOf(S)) S.P[w]={hand:S.deck.splice(0,6),aims:[],food:{s:0,b:0,g:0,f:0,n:0,h:0},beds:[[],[],[]],left:0,goal:0,nest:1};
-  S.show=S.deck.splice(0,SHOW); for(let i=0;i<SHOW;i++) pile(S,i);
+  S.show=S.deck.splice(0,SHOW); for(let i=0;i<SHOW;i++) pile(S,i); S.first=seatsOf(S)[Math.floor(rnd(S)*n)];         // who begins is drawn by lot: going last is a little better
   S.todo=seatsOf(S).map(w => ({k:'ask',a:{k:'keep',w}})).reverse(); return run(S);
 }
 

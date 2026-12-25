@@ -59,7 +59,7 @@ Under half an hour, two to five players, any of them the computer. No seasons, h
   other for good. Reserves lie open: everybody sees them, so no device has to be passed face down.
 - **On show**: four birds (`S.show`) and four foods (`S.tray`, the tops of four piles; `S.pile` are the cards themselves, whose birds nobody knows).
   A food taken is replaced at once, a bird only when the turn ends.
-- **Setup**: six cards each; two become birds, the other four are food. One egg in everybody's nest (`p.nest`).
+- **Setup**: six cards each; two become birds, the other four are food. One egg in everybody's nest (`p.nest`). Who begins (`S.first`) is drawn by lot.
 - **A turn**: one of three things, begun by touching what you want: **invite** a bird from the reserve to the right end of your **flock**
   (`p.beds[0]`, up to six) for its food and eggs; **take two cards**, any mix of birds and foods on show; **lay up to three eggs**, each on a different
   bird with room. Any two foods stand in for one you lack. Then every bird of your flock that sings `visit` ("Every turn") wakes, left to right,
