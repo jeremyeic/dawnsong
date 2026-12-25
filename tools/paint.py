@@ -4,6 +4,7 @@
   paint.py            only the birds whose description or the painter changed (tools/painted.json remembers)
   paint.py --all      everything
   paint.py 05 0u      just these
+  paint.py --same     paints nothing: the painter changed, but it was checked that these pictures come out the same
 Runs a few headless Chromes side by side. Takes about a second a bird."""
 import base64, concurrent.futures as cf, hashlib, json, os, sys
 from playwright.sync_api import sync_playwright
@@ -23,6 +24,7 @@ if __name__ == '__main__':
     brush = open(J('src/paint.js')).read() + open(J('src/birds.js')).read().split('// ---- pictures')[0]
     mark = {i: hashlib.sha1((brush + about[i]).encode()).hexdigest()[:12] for i in ids}; f = J('tools/painted.json'); old = json.load(open(f)) if os.path.exists(f) else {}
     only = [a for a in sys.argv[1:] if not a.startswith('-')]; todo = only or [i for i in ids if '--all' in sys.argv or old.get(i, {}).get('mark') != mark[i] or not os.path.exists(J(f'bird-{i}.webp'))]
+    if '--same' in sys.argv: todo = []; [old[i].update(mark=mark[i]) for i in ids if i in old]
     n = min(4, max(1, len(todo) // 6)); done = {}
     if todo:
         with cf.ProcessPoolExecutor(n) as ex:
