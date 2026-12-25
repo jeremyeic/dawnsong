@@ -79,7 +79,10 @@ Under half an hour, two to five players, any of them the computer. No seasons, h
   `all effect` everybody, without a question. `always` powers have `is`: `[key, food or number]`, listed in `short.js`.
 - **On the page**: `src/ui5.js` has its screens and `src/shortsay.js` its words. The shared screens ask `short()` and hand over. Nothing in a reserve is
   hidden; what stays secret is the deck and the bird behind each food on show (`S.pile`), so taking a food can't be taken back.
-- **Between devices**: links into games with a newer card set carry `j=` (code), `v=` (set letter) and `x=`; a copy that doesn't know them asks for an update.
+- **Between devices**: a turn alert's link always has the game's code as `g=`: the app and the relay know the game by it. With a newer card set it also has `j=` (the code again),
+  `v=` (set letter) and `c=` for the number of players instead of `n=`. A copy from before finds no `n`, looks the game up by `j` and asks for an update.
+- **In the valley** the short game has its own place by the lake: a bough for birds 1 to 3, one for 4 to 6, the birds on show on stones, the foods on lily pads.
+  On upright pages the foods lie in a row below the visitors, on broad or short pages to their right (`tall`/`broad`, `notes/world.md`).
 
 ## Birds on cards move (`src/cardbirds.js`)
 `LB` finds every `.bp` picture on screen (up to 16), makes the same living bird the valley uses (`BIRDS.make`) and draws them all on one small WebGL surface,
