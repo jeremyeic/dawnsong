@@ -50,7 +50,7 @@ function question(S){
   switch(a.k){
     case 'keep': return ['Choose 2 birds','Two of these cards join your reserve as birds. The other four turn over and are the food on their backs, so look at that too.'];
     case 'turn': { const m=2+SHORT.helps(p,'take'), e=3+SHORT.helps(p,'lay'); return ['Your turn',`Do 1 thing: invite a bird, take ${m} cards, or lay up to ${e} eggs. Then your flock wakes from left to right.${S.last?' This is the last round.':''}`]; }
-    case 'take': return ['Take 1 more card','A bird or a food on show. The birds are filled up again when your turn ends.'];
+    case 'take': return ['Take 1 more card','A bird or a food on show. Birds are refilled after your turn.'];
     case 'lay': return a.act?[a.left?`Lay up to ${a.left+1} more`:'Lay 1 more','Each egg goes on a different bird with room for it.']:[a.at==='any'?'Lay 1 egg':`Lay 1 egg in ${IN[a.at][0]}`,`${who} brings an egg. It’s worth 1 point at the end.`];
     case 'tray': { const f=SHORT.looks(p,a.fs); return [`Take ${either(f)}`,`${who} finds food on show.${f!==a.fs?' With your helper any food will do.':''}`]; }
     case 'tuck': { const f=SHORT.looks(p,a.fs); return [`Add ${a_(f)} to the flock`,`It goes under ${who} and is worth 1 point at the end.${f!==a.fs?' With your helper any food will do.':''}`]; }

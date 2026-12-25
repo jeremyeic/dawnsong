@@ -29,17 +29,19 @@ const factsS=(c,q) => q?`<span class="kv">${q.e} of ${c.eggs} ${ic('egg')}</span
 const plineS=c => c.pow?`<b class="w-${c.pow.on}">${whenOf(c)}</b> ${SAY.line(c.pow)}`:'<em>No power</em>';
 const skipB=t => `<button class="btn" data-act="code" data-k="n">${t}</button>`;
 function takeB(k){ const a=ASKING(); return a&&legalWith('d'+k)?`<button class="btn main" data-act="code" data-k="d${k}">${a.k==='hunt'?'Catch it':'Take this bird'}</button>`:''; }
+// a question with its buttons beside it: low enough to leave the foods on the water free
+const flat=(line,b) => b?`<div class="flat">${line}<div class="yn">${b}</div></div>`:line;
 function panelS(a,L,les,line){
   if(a&&a.k==='keep'&&!isTable()) return les+keepS(a);
   const w=looking(), away=w!==me()&&(me()||isTable())&&ui.look; if(away) return `<div class="say"><span>${nm(w)}’s flock<small>Reserve: ${foodRow(V.P[w])}${V.P[w].hand.length?' and '+V.P[w].hand.map(c => esc(C[c].name)).join(', '):''}</small></span></div>${peekHTML()}<div class="yn"><button class="btn main" data-act="look" data-s="${me()||''}">${isTable()?'Close':'Back to yours'}</button></div>`;
   if(ui.all) return `<div class="show3 four">${V.show.map((c,k) => c?`<button class="wc ${a&&L.includes('d'+k)?'':'off'}" data-act="${a&&L.includes('d'+k)?'code':'journal'}" data-k="d${k}" data-c="${c}"><span class="ct"><b>${esc(C[c].name)}</b><i>${C[c].pts}</i></span><span class="cc">${costS(C[c])}<span class="kv">${C[c].w} cm</span></span><span class="cp">${plineS(C[c])}</span></button>`:'<span></span>').join('')}</div><div class="yn">${a&&L.some(c => c[0]==='d')?'<span class="hint">Touch the one you want</span>':''}<button class="btn" data-act="showall">Close</button></div>`;
   if(ui.peek&&ui.peek.w!=null){ const c=V.show[ui.peek.w]; if(c) return `${les}${tagHTML(c)}<div class="yn">${takeB(ui.peek.w)}<button class="btn" data-act="unsel">Not now</button></div>`; }
   const pk=peekHTML(); if(pk) return les+pk; if(!a) return line;
-  if(a.k==='turn'){ if(ui.lay) return `<div class="say"><span>Lay up to ${3+SHORT.helps(S.P[a.w],'lay')} eggs<small>Each on a different bird. Touch the first one.</small></span></div><div class="yn"><button class="btn" data-act="unsel">Not now</button></div>`;
+  if(a.k==='turn'){ if(ui.lay) return flat(`<div class="say"><span>Lay up to ${3+SHORT.helps(S.P[a.w],'lay')} eggs<small>Each on a different bird. Touch the first one.</small></span></div>`,'<button class="btn" data-act="unsel">Not now</button>');
     return `${line}<div class="yn">${L.some(c => c[0]==='e')?`<button class="btn" data-act="layeggs">${ic('egg')} Lay eggs</button>`:''}<button class="btn" data-act="showall">Birds on show</button>${L.includes('n')?skipB('Pass'):''}</div>`; }
-  const all=L.some(c => c[0]==='d')&&a.k!=='hunt'?'<button class="btn" data-act="showall">Compare them</button>':'';
-  if(a.k==='yes') return `${line}<div class="yn"><button class="btn main" data-act="code" data-k="y">Give it</button>${skipB('Skip')}</div>`;
-  return `${line}${all||L.includes('n')?`<div class="yn">${all}${L.includes('n')?skipB(a.act?'Enough':'Skip'):''}</div>`:''}`; }
+  const all=L.some(c => c[0]==='d')&&a.k!=='hunt'?'<button class="btn" data-act="showall">Compare</button>':'';
+  if(a.k==='yes') return flat(line,`<button class="btn main" data-act="code" data-k="y">Give it</button>${skipB('Skip')}`);
+  return flat(line,all+(L.includes('n')?skipB(a.act?'Enough':'Skip'):'')); }
 // choosing the first two: the other four show what they'll be
 function keepS(a){ const p=S.P[a.w], k=ui.keep=ui.keep||{l:[],at:-1}, got=p.hand.filter((_,i) => !k.l.includes(i)).map(backOf), n=SHORT.FOOD4.map(f => got.filter(b => b===f).length), c=k.at>=0?p.hand[k.at]:null, ok=k.l.length===2;
   return `<div class="keep short"><div class="say"><span>${shared()?nm(a.w)+': choose':'Choose'} 2 birds to keep<small>The other four turn over and become food. The sign on each card is the food on its back.</small></span></div>${c?tagHTML(c):''}<div class="backs">${ok?'Your first food:':'Food on the backs:'} ${SHORT.FOOD4.map((f,i) => n[i]?`<span>${fd(f)}${n[i]}</span>`:'').join('')}</div><button class="btn main" data-act="kgos" ${ok?'':'disabled'}>${ok?`Begin with ${k.l.map(i => esc(C[p.hand[i]].name)).join(' and ')}`:k.l.length?'Choose 1 more':'Choose 2 birds'}</button></div>`; }

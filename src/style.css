@@ -60,3 +60,5 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 @media (min-width:900px) and (min-height:640px){.show3.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:860px}}
 @media (max-height:500px) and (min-aspect-ratio:108/100){.show3.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}.pl.six{row-gap:1px}}
 .flyer{position:fixed;left:0;top:0;z-index:12;pointer-events:none;will-change:transform}.bigc .bp{cursor:pointer}
+#panel .flat{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:520px}.flat .say{flex:0 1 auto;min-width:0}#panel .flat .say span{text-align:left;padding:8px 14px}.flat .yn{flex:none;flex-wrap:nowrap}
+.pl.six b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
