@@ -25,8 +25,8 @@ const lessonRow=(L,i) => `<button class="btn lrow" data-act="lesson" data-l="${L
 Object.assign(SHEET,{
   learn:() => `<h2>Learn to play</h2><p>Each lesson is a short real game. The words point, and you make every move.</p><div class="stack">${LESSONS.map((L,i) => L.broken?'':lessonRow(L,i)).join('')}</div><div class="stack">${btn('guide','The full guide')}</div>`,
   ldone:s => { const i=LESSONS.findIndex(l => l.id===s.l), nx=LESSONS[i+1]; return `<h2>${nx?'Lesson finished':'You know the valley'}</h2><p>${nx?'Carry on, or start a game of your own.':'That was the last lesson. The guide has the rest whenever you want it.'}</p><div class="stack">${nx&&!nx.broken?lessonRow(nx,i+1):''}${btn('lhome','Start a game','',nx?'':'main')}</div>`; },
-  guide:() => { const g=G||{x:ui.x,n:ui.n}; return `<h2>How to play</h2><nav class="toc" aria-label="Chapters">${GUIDE.toc.map(t => `<button data-act="gto" data-g="${t.id}">${t.title}</button>`).join('')}</nav><div class="guide">${GUIDE.html({x:g.x,n:Math.max(1,g.n)})}</div>`; },
-  bird:s => { const c=C[s.c]; return `${s.back?'<button class="tx gback" data-act="gback">‹ Back</button>':''}${big(s.c,s.q)}${prefs.explain?`<div class="guide">${GUIDE.card(s.c)}</div>`:''}`; }
+  guide:() => { if(G?isShort(G):prefs.short) return `<h2>The short game</h2><nav class="toc" aria-label="Chapters">${SAY.toc.map(t => `<button data-act="gto" data-g="${t.id}">${t.title}</button>`).join('')}</nav><div class="guide">${SAY.guide(G?G.x:prefs.sgoals?E.X.AIMED:0)}</div>`; const g=G||{x:ui.x,n:ui.n}; return `<h2>How to play</h2><nav class="toc" aria-label="Chapters">${GUIDE.toc.map(t => `<button data-act="gto" data-g="${t.id}">${t.title}</button>`).join('')}</nav><div class="guide">${GUIDE.html({x:g.x,n:Math.max(1,g.n)})}</div>`; },
+  bird:s => { const c=C[s.c]; return `${s.back?'<button class="tx gback" data-act="gback">‹ Back</button>':''}${big(s.c,s.q)}${prefs.explain?`<div class="guide">${c.short?SAY.card(s.c):GUIDE.card(s.c)}</div>`:''}`; }
 });
 const sheetTop=() => { const e=$('#lsheet .sheet'); return e?e.scrollTop:0; };
 Object.assign(DO,{
