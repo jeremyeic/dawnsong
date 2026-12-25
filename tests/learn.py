@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plays the three lessons on the real page, in the valley and in the simple view: learn.py [WxH]. Also opens the guide and a bird page. Pictures: shots/learn-*.png"""
+"""Plays the four lessons on the real page, in the valley and in the simple view: learn.py [WxH]. Also opens the guide and a bird page. Pictures: shots/learn-*.png"""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(R, 'shots')
@@ -16,7 +16,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text[:200]) if m.type in ('error', 'warning') and '404' not in m.text and 'GPU stall' not in m.text else None)
         pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); pg.wait_for_timeout(900 if view == 'valley' else 200)
         if view == 'valley': pg.screenshot(path=f'{OUT}/learn-home.png')
-        pg.locator('[data-act=learn]').first.tap(); pg.wait_for_timeout(250); view == 'valley' and pg.screenshot(path=f'{OUT}/learn-list.png'); check(f'{view}: three lessons on the list', pg.locator('[data-act=lesson]').count() == 3)
+        pg.locator('[data-act=learn]').first.tap(); pg.wait_for_timeout(250); view == 'valley' and pg.screenshot(path=f'{OUT}/learn-list.png'); check(f'{view}: four lessons on the list', pg.locator('[data-act=lesson]').count() == 4)
         for k, l in enumerate(pg.evaluate('LESSONS.map(l=>l.id)')):
             if k and pg.locator(f'[data-act=lesson][data-l="{l}"]').count(): pg.locator(f'[data-act=lesson][data-l="{l}"]').first.tap()
             elif k: pg.evaluate("l => __DS.DO.lesson({l})", l)
