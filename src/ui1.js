@@ -23,7 +23,7 @@ const canAct = () => !S||!G||S.over||!S.cur||bot(S.cur)?false:G.role==='local'||
 // May this screen show w's hand and aims? On a shared device only on that player's turn, after they have said they're holding it.
 const sees = w => !!V&&(short()||!isTable()&&(!!V.over||(shared()?w===V.cur&&(!prefs.hide||ui.open===w):w===me())));
 const gate = () => !short()&&shared()&&prefs.hide&&!V.over&&V.cur&&!bot(V.cur)&&ui.open!==V.cur&&!playing;
-const nm = w => esc(G&&G.names[w]||w), looking = () => ui.look&&seats().includes(ui.look)?ui.look:ui.follow||me()||V.on, HUE = {A:'#f0b450',B:'#6cc7d8',C:'#e2788f',D:'#9fcf6a',E:'#b79af0',F:'#f08f55',G:'#d8d2c0'};
+const nm = w => esc(G&&G.names[w]||w), whose = w => nm(w)==='You'?'Your':nm(w)+'’s', looking = () => ui.look&&seats().includes(ui.look)?ui.look:ui.follow||me()||V.on, HUE = {A:'#f0b450',B:'#6cc7d8',C:'#e2788f',D:'#9fcf6a',E:'#b79af0',F:'#f08f55',G:'#d8d2c0'};
 
 // ---------- playing moves out ----------
 const Q=[]; let playing=false, tok=0;

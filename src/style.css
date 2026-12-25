@@ -62,3 +62,5 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 .flyer{position:fixed;left:0;top:0;z-index:12;pointer-events:none;will-change:transform}.bigc .bp{cursor:pointer}
 #panel .flat{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:520px}.flat .say{flex:0 1 auto;min-width:0}#panel .flat .say span{text-align:left;padding:8px 14px}.flat .yn{flex:none;flex-wrap:nowrap}
 .pl.six b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-act=layeggs]{flex-direction:row!important;gap:6px}
+@media (max-width:600px){.five .pl.six{padding:5px 9px;font-size:14px;column-gap:5px;min-width:0}.five .pl.six b{flex:1 1 100%}.five .pl.six .six6{flex:1;width:auto;order:1;gap:2px;align-self:center}.five .pl.six span{order:2;line-height:1}.five .pl.on b:before{display:none}.five .pl.on{box-shadow:inset 0 0 0 2px var(--h)}}
