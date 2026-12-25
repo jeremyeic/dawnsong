@@ -1,15 +1,15 @@
-// ===== LESSONS: three short lessons, each a real game on a fixed code. The words point, the player makes every move. Needs cards.js and engine.js. =====
+// ===== LESSONS: four short lessons, each a real game on a fixed code. The words point, the player makes every move. Needs cards.js, engine.js, short.js and shortsay.js. =====
 // LESSONS = [{id,title,line,gid,n,x,names, start:[codes], steps:[{say,at,want,reply}]}]
 //   start  codes to play before the first step, without showing them (E.newGame, then E.apply one after another)
 //   want   the one move this step waits for, or null: then it waits for a tap. Any other move: say it again, nothing is lost.
 //   reply  what the other seat does right after `want`, all of its codes in order. Empty when nobody else moves.
-//   at     what to point at, in the valley's own words:  garden | hand | card:<id> (in the hand) | basket | aim | turns | ask (the yes and no) | score |
+//   at     what to point at, in the valley's own words:  garden | hand | card:<id> (in the hand) | basket | aim | turns | ask (the yes and no) | score | lay:<b>:<place> (the button, then the bird) |
 //          bed:<b> | bird:<b>:<place> | food (the feeding stone) | food:<letter> | wader:<k> | mist | stone:<season>
 // Only the game codes are pinned. start, want, reply and the names of the birds are worked out from the engine the first time a lesson is opened,
 // so a changed cost changes the words. The deal hangs on the whole card list, though: when cards.js or newGame changes,
 //   python3 tests/run_words.py find    looks for new codes and writes them into PINNED below.
 const LESSONS = (() => {
-/*PINNED*/const PINNED = ['first-161883','chorus-187359','goals-626'];/*END*/
+/*PINNED*/const PINNED = ['first-161883','chorus-187359','goals-626','short-65'];/*END*/
 const {FOODS,BEDS,EGGCOST,POWER,TURNS,PLACE} = E;
 const W = {s:['seed','seeds'],b:['berry','berries'],g:['grub','grubs'],f:['fish','fish'],n:['nectar','nectar']}, fd = (f,n=1) => n+' '+W[f][n===1?0:1], n_ = (n,w,ws) => n+' '+(n===1?w:ws||w+'s');
 const list = (a,and='and') => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+and+' '+a[a.length-1], nm = id => C[id].name, bed = b => BEDS[b];
@@ -143,6 +143,34 @@ const L3 = {id:'goals', title:'Seasons, goals and scoring', line:'The last two t
   ],
   check(S,K){ must(S.over&&S.over.win.join()==='A'&&S.won[3].pts.A===PLACE[3][0]&&S.won[3].pts.B===PLACE[3][1],'a win'); must(E.score(S,'A').aims>0,'an aim that scores'); }};
 
+// ---------- the short game ----------
+// the other seat's hand there: the best bird it can pay for, else food it needs, else whatever comes first
+const steadyS = S => { const L=E.legal(S), p=S.P[S.ask.w], inv=L.filter(c => c[0]==='i').sort((x,y) => C[y.slice(1,3)].pts-C[x.slice(1,3)].pts||(x<y?-1:1)); if(S.ask.k!=='turn') return L.find(c => c!=='n'&&c[0]!=='p')||L.find(c => c!=='n')||L[0];
+  return inv[0]||L.find(c => c[0]==='p'&&p.hand.some(id => C[id].cost.includes(S.tray[+c[1]])&&!p.food[S.tray[+c[1]]]))||L.find(c => c[0]==='d')||L[0]; };
+const onShow = (S,f) => { const k=S.tray.indexOf(f); return k<0?null:'p'+k; }, eats = id => SAY.costWords(C[id]), flock = S => S.P.A.beds[0], payS = (S,id) => E.legal(S).filter(c => c.startsWith('i'+id)).sort((x,y) => [...E.openPay(x.slice(4))].reduce((t,z) => t+ +z,0)-[...E.openPay(y.slice(4))].reduce((t,z) => t+ +z,0)||(x<y?-1:1))[0];
+const nums = t => (String(t).match(/\d+/g)||[]).map(Number), brings = id => { const w=C[id].pow; return w&&w.on==='visit'&&w.do.length===1&&w.do[0][0]==='take'&&w.do[0][1].length===1&&w.do[0][1]!=='*'?w.do[0][1]:null; }, alone = id => { const w=C[id].pow; return w&&w.on==='visit'&&w.do.every(d => d[0]==='egg'&&['me','left','right'].includes(d[1])||d[0]==='gift'||d[0]==='draw'||d[0]==='swarm'&&d[1]==='deck'); }, lacks = (S,id) => { const n=count([...C[id].cost]); return Object.keys(n).filter(k => S.P.A.food[k]<n[k]); };
+const L4 = {id:'short', title:'The short game', line:'One row, six birds, and the whole flock wakes every turn', n:2, x:E.X.SHORT, names:{B:'Moss'},
+  cast(S){
+    const h=S.P.A.hand.filter(short), plainBird=id => !C[id].ec&&!C[id].cost.includes('*'), a=must(h.find(id => plainBird(id)&&C[id].cost.length===1&&brings(id)&&C[id].eggs>1),'a bird that brings food');
+    const b=must(h.find(id => id!==a&&plainBird(id)&&alone(id)&&C[id].cost.length===2&&C[id].eggs>1),'a bird that works alone'), rest=S.P.A.hand.filter(id => id!==a&&id!==b), food=rest.map(id => C[id].back);
+    must(food.includes(C[a].cost)&&new Set(food).size>2,'mixed food'); must(!!onShow(S,brings(a)),'its food on show'); return {a,b,food,f:brings(a)};
+  },
+  script:[
+    {say:'A short game has no habitats and no seasons. Your birds stand in one row, your flock. When somebody has 6 birds, the round is finished and the game is over.', at:'garden', now:S => [SHORT.FLOCK,S.goals.length===0]},
+    {say:(S,K) => `You have 6 cards. 2 of them stay birds, and the other 4 are turned over: on their backs is your first food. Keep ${nm(K.a)} and ${nm(K.b)}.`, at:'hand', go:(S,K) => { const h=S.P.A.hand, m=1<<h.indexOf(K.a)|1<<h.indexOf(K.b); return 'k'+(m>>5).toString(32)+(m&31).toString(32)+'0'; }, now:S => [S.P.A.hand.length,2,S.P.A.hand.length-2]},
+    {say:(S,K) => `Now you have ${foods(K.food)}. ${nm(K.a)} costs ${eats(K.a)}. Invite it.`, at:(S,K) => 'card:'+K.a, go:(S,K) => payS(S,K.a), now:(S,K) => [...nums(foods(K.food)),...nums(eats(K.a)),K.food.every(f => S.P.A.food[f]===K.food.filter(z => z===f).length)]},
+    {say:(S,K) => `Your flock wakes at the end of every turn, even a bird that has just landed. ${nm(K.a)} finds food: take the ${W[K.f][0]} on show.`, at:(S,K) => 'food:'+K.f, go:(S,K) => onShow(S,K.f), now:S => [S.ask.k==='tray']},
+    {say:(S,K) => `Moss has had a turn. ${nm(K.b)} costs ${eats(K.b)}. On a turn you may also take 2 cards on show, food or birds. Take the ${W[K.need][0]}.`, at:(S,K) => 'food:'+K.need, go:(S,K) => { const L=lacks(S,K.b), f=L[0]; K.need=must(L.length===1&&onShow(S,f)&&f,'one food still to find'); return onShow(S,f); }, now:(S,K) => [...nums(eats(K.b)),2,S.ask.k==='turn'&&lacks(S,K.b).join()===K.need]},
+    {say:(S,K) => `And 1 more. Take a bird this time: ${nm(K.see[0])}. Touch it to look at it, then take it.`, at:(S,K) => 'wader:'+K.see[1], go:(S,K) => { K.see=must(S.show.map((id,i) => [id,i]).filter(z => z[0]&&short(z[0])).sort((x,y) => C[x[0]].cost.length-C[y[0]].cost.length||x[1]-y[1])[0],'a bird on show'); return 'd'+K.see[1]; }, now:S => [1,S.ask.k==='take']},
+    {each(S,K){ if(S.ask.k!=='tray') return null; return {say:`${nm(K.a)} wakes again. Take the ${W[K.f][0]}.`, at:'food:'+K.f, go:onShow(S,K.f), now:[flock(S)[0].c===K.a]}; }},
+    {say:(S,K) => `Now you can pay for ${nm(K.b)}. If you were missing a food, any 2 others could stand in for it. Invite it: it lands to the right of ${nm(K.a)}.`, at:(S,K) => 'card:'+K.b, go:(S,K) => { must(!lacks(S,K.b).length,'enough food'); return payS(S,K.b); }, now:S => [2,S.ask.k==='turn']},
+    {each(S,K){ if(S.ask.k!=='tray') return null; return {say:`The flock wakes from left to right, so ${nm(K.a)} comes first.`, at:'food:'+K.f, go:onShow(S,K.f), now:[flock(S).length===2]}; }},
+    {say:(S,K) => `The third thing you can do is lay eggs: up to 3, each on a different bird. Every egg is worth 1 point, and some birds cost one. Start with ${nm(K.a)}.`, at:'lay:0:0', go:() => 'e00', now:S => [3,1,S.ask.k==='turn'&&SHORT.room(flock(S)[0])>0]},
+    {say:(S,K) => `And 1 on ${nm(K.b)}.`, at:'bird:0:1', go:() => 'e01', now:S => [1,S.ask.k==='lay']},
+    {each(S,K){ if(S.ask.k!=='tray') return null; return {say:`Take the ${W[K.f][0]} for ${nm(K.a)}.`, at:'food:'+K.f, go:onShow(S,K.f), now:[true]}; }},
+    {say:S => `That’s everything: invite a bird, take 2 cards or lay eggs, and then your flock sings. You have ${E.score(S,'A').total} points and ${flock(S).length} birds. With ${SHORT.FLOCK-flock(S).length} more, the last round begins.`, at:'score', now:S => [2,E.score(S,'A').total,flock(S).length,SHORT.FLOCK-flock(S).length]},
+  ]};
+
 // ---------- play a lesson through once, and write down its codes and its words ----------
 const val = (v,S,K) => typeof v==='function'?v(S,K):v;
 function build(L,gid){
@@ -150,12 +178,12 @@ function build(L,gid){
   if(L.lead) L.lead(() => S,K,play); if(L.ready) L.ready(S,K);
   const add=s => {
     const want=s.go==null?null:must(val(s.go,S,K),'a move'), T=S, now=Array.isArray(s.now)?s.now:val(s.now,S,K), t={say:val(s.say,S,K),at:val(s.at,S,K),want,reply:[]}; Object.defineProperty(t,'now',{value:now});
-    if(want){ must(E.legal(S).includes(want),'the move '+want); S=E.apply(S,want); while(L.n>1&&S.cur&&S.cur!=='A'){ const c=steady(S); t.reply.push(c); S=E.apply(S,c); } } steps.push(t);
+    if(want){ must(E.legal(S).includes(want),'the move '+want); S=E.apply(S,want); while(L.n>1&&S.cur&&S.cur!=='A'){ const c=S.x&E.X.SHORT?steadyS(S):steady(S); t.reply.push(c); S=E.apply(S,c); } } steps.push(t);
   };
   for(const s of L.script){ if(!s.each) add(s); else for(let t; t=s.each(S,K);) add(t); }
   if(L.check) L.check(S,K); return {start,steps};
 }
-const ALL = [L1,L2,L3], out = ALL.map((L,i) => { const o={id:L.id,title:L.title,line:L.line,gid:PINNED[i],n:L.n,x:L.x,names:L.names||{}}; let made=null;
+const ALL = [L1,L2,L3,L4], out = ALL.map((L,i) => { const o={id:L.id,title:L.title,line:L.line,gid:PINNED[i],n:L.n,x:L.x,names:L.names||{}}; let made=null;
   const get=() => { if(!made) try{ made=build(L,o.gid); }catch(e){ made={start:[],steps:[],broken:e.message}; } return made; };
   Object.defineProperty(o,'broken',{enumerable:true,get:() => get().broken||''});      // a lesson that no longer fits stays empty, and the tests say so
   Object.defineProperty(o,'start',{get:() => get().start,enumerable:true}); Object.defineProperty(o,'steps',{get:() => get().steps,enumerable:true}); return o; });

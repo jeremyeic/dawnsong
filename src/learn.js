@@ -15,7 +15,8 @@ function lessonHTML(){ const L=lessonOf(), t=stepNow(); if(!L||!lessonWaits()) r
 // Where the hint points: a place in the valley gets an arrow, a part of the page a glow
 function lessonAt(){ const t=lessonWaits()?stepNow():null, a=t&&t.at?String(t.at).split(':'):null; if(!a) return {}; const p=S.P.A, k=a[0], n=+a[1];
   if(k==='card'){ const j=p.hand.indexOf(a[1]); return j<0?{}:{w:['hand',j],q:`.card[data-c="${a[1]}"]`}; } if(k==='bed') return {q:v3()&&S.ask&&S.ask.k==='turn'?`.sign[data-b="${n}"]`:`.bed.h${n} .do`,w:ui.sel?['spot',n,p.beds[n].length]:null};
-  if(k==='bird'){ const q=(p.beds[n]||[])[+a[2]]; return q?{w:['bird',q.i],q:`.bird[data-i="${q.i}"]`}:{}; } if(k==='food'){ const j=S.tray.findIndex(d => d.includes(a[1]||'')); return {w:['food',Math.max(0,j)],q:a[1]?`.tray [data-k^="f${a[1]}"]`:'.tray'}; }
+  if(k==='lay'&&S.ask&&S.ask.k==='turn'&&!ui.lay) return {q:'[data-act=layeggs]'};
+  if(k==='bird'||k==='lay'){ const q=(p.beds[n]||[])[+a[2]]; return q?{w:['bird',q.i],q:`.bird[data-i="${q.i}"]`}:{}; } if(k==='food'){ const j=S.tray.findIndex(d => d.includes(a[1]||'')); return {w:['food',Math.max(0,j)],q:a[1]?`.tray [data-k^="f${a[1]}"]`:'.tray'}; }
   return {wader:{w:['wader',n],q:`.show3 [data-k=d${n}],.show [data-k=d${n}]`},mist:{q:'[data-k=dd]'},stone:{w:['stone',n],q:'.goal'},hand:{q:'#branch,.hand'},basket:{q:'.basket,.foods'},aim:{q:'.aims,.goal'},turns:{q:'.ttl'},ask:{q:'.yn'},score:{q:'.pls'}}[k]||{}; }
 function pointOut(){ document.querySelectorAll('.point').forEach(e => e.classList.remove('point')); const q=lessonAt().q; if(q) document.querySelectorAll(q).forEach(e => e.classList.add('point')); }
 const ARROW='<svg viewBox="0 0 34 40" aria-hidden="true"><path d="M17 38L3 20h8V3h12v17h8z" fill="#ffd07a" stroke="#2c1c06" stroke-width="2.500" stroke-linejoin="round"/></svg>';

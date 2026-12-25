@@ -17,10 +17,18 @@ Four seasons, each with fewer turns than the last. A turn is one of four things:
 - **Shore**: draw birds, from the ones on show or out of the mist.
 
 After the last three, that habitat’s birds wake, newest first. Season goals are compared at the end of each season, secret aims
-at the end of the game. The guide in the game has every rule, and three short lessons teach it in the valley.
+at the end of the game. The guide in the game has every rule, and short lessons teach it in the valley.
+
+## The short game
+Two to five players, under half an hour. No habitats or seasons: your birds stand in one row, and on every turn you invite a bird, take
+two cards or lay up to three eggs, and then the whole row wakes from left to right. Cards have a bird on one side and a food on the
+other. When somebody’s sixth bird lands, the round is finished and the points are counted. Two goals can be switched on. It has 108 cards
+of its own, with their own costs and powers, on the same painted birds.
 
 ## What’s in it
-- 224 painted birds that breathe, sway, blink and sing, in a 3D valley that is the board. A simple view shows the same game flat.
+- 287 painted birds that breathe, sway, blink and sing, in the valley and on their cards. The 3D valley is the board, and a simple view
+  shows the same game flat.
+- A full game and a short one.
 - One to five players, or up to seven with The Long Table. Alone, you play against each goal’s target.
 - Four expansions, each with a switch: Lamplight, The Hive, The Trellis, The Long Table. Any mix works.
 - Computer players in three levels, which only know what a player in their seat would know.
@@ -34,13 +42,14 @@ GitHub Pages serves. Don’t edit those by hand. `DESIGN.md` has the rules in sh
 | File | What it is |
 |---|---|
 | `src/engine.js`, `src/cards.js` | the rules; the birds, goals and aims as data |
+| `src/short.js`, `src/shortsay.js` | the short game’s rules and cards; its words and guide |
 | `src/ai.js` | the computer players |
 | `src/dawnsong.src.html`, `src/proto.js`, `src/link.js` | the page, move codes, everything between devices |
-| `src/world.js`, `src/birds.js` | the 3D valley, and the painted birds brought to life in it |
-| `src/paint.js`, `src/art.js` | how each bird is painted, and what each species looks like |
+| `src/world.js`, `src/birds.js`, `src/cardbirds.js` | the 3D valley, and the painted birds brought to life in it and on cards |
+| `src/paint.js`, `src/art.js`, `src/art1.js`, `src/art2.js` | how each bird is painted, and what each species looks like |
 | `src/sfx.js` | songs, sounds and music, all made in code |
 | `src/guide.js`, `src/deep.js`, `src/lessons.js`, `src/learn.js` | the guide, the explanations and the lessons |
-| `src/ui1.js` to `src/ui4.js`, `src/style.css` | everything you tap: `ui4` is the valley, `ui2` the simple view |
+| `src/ui1.js` to `src/ui5.js`, `src/style.css` | everything you tap: `ui4` is the valley, `ui2` the simple view, `ui5` the short game |
 | `bird-*.webp`, `src/places.js` | the finished paintings, and where each one’s parts are |
 
 After changing how a bird looks, run `tools/paint.py` (it repaints only what changed), then `build.py`.
@@ -50,4 +59,5 @@ Card, goal and aim ids are for life once released: add at the end, never reuse o
 ## Tests
 Rules, without a page: `tests/run_engine.py`, `tests/run_rules.py`, `tests/run_words.py`, `tests/run_ai.py`, `tests/run_balance.py`.
 On the page (need Playwright): `tests/e2e.py` devices together, `tests/valley.py` whole games by touch in the valley,
+`tests/short_play.py` whole short games by touch in both views, `tests/old_new.py` old games and copies against the new version,
 `tests/learn.py` lessons and guide, `tests/hidden.py` nothing private shows, `tests/offline.py` no internet and updates.

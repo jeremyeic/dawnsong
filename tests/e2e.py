@@ -113,6 +113,18 @@ def t_alerts(b):
     time.sleep(1.2); new = RELAY.alerts[k:]; check('a player who has put the game away gets an alert', len(new) == 1, new); link = new[0]['click'] if new else ''; print('     alert:', new[0]['title'] + ' | ' + new[0]['message'] if new else '-')
     e = Dev(b, 'Ann3'); e.p.close(); e.open('?' + link.split('?')[-1]); check('its link opens that seat', bool(link) and e.wait('X.G&&X.G.mySeat==="A"') and settle(e, c), link)
 
+def t_short(b):
+    a = Dev(b, 'Ann'); a.p.fill('#myname', 'Ann'); a.tap('[data-act=mode][data-v="1"]'); a.tap('[data-act=via][data-v=internet]'); a.tap('[data-act=n][data-n="3"]'); a.tap('[data-act=sgoals]'); a.tap('[data-act=start]'); a.wait('X.G'); a.tap('#lsheet .x'); code = a.ev('X.G.gid')
+    check('a short game starts with its two goals', a.ev('X.S.x===96&&X.S.goals.length===2'), a.ev('[X.S.x,X.S.goals]')); c, e, t = Dev(b, 'Ben'), Dev(b, 'Cleo'), Dev(b, 'Table'); c.join('Ben', code); ok = c.wait('X.G&&X.G.mySeat==="B"')
+    e.p.close(); e.open(f'?j={code}&s=C&h=A&n=3&v=s&x=1'); check('a link into a short game opens it', ok and e.wait('X.G&&X.G.gid==="' + code + '"&&X.G.mySeat==="C"&&X.S&&X.S.x===96'), e.ev('X.G&&[X.G.gid,X.G.mySeat,X.G.x]'))
+    t.table(code); check('a table joins', t.wait('X.G&&X.G.table&&X.G.known')); play([a, c, e], "X.S.phase==='turn'&&X.G.moves.length>12", watch=[t]); w = t.ev('X.S.cur')
+    for _ in range(60):
+        if t.ev("X.S.ask.k==='turn'&&!X.playing") and settle(a, c, e, t): break
+        m = next((d for d in (a, c, e) if d.ev('X.canAct()&&X.legal().length')), None); m and m.ev(f'X.act({PICK})')
+    n = t.ev('X.G.moves.length'); t.ev("X.act(X.legal().find(c=>c[0]==='p'))"); check('food can be taken on the table', settle(a, c, e, t) and a.ev('X.G.moves.length') == n + 1, where(a, c, e, t))
+    play([a, c, e], watch=[t]); check('a whole short game ends the same everywhere', same(a, c, e, t) and all(d.ev('!!X.S.over') for d in (a, c, e, t)), where(a, c, e, t)); check('it ends when somebody has six birds', a.ev('Object.values(X.S.P).some(p=>p.beds[0].length===6)'))
+    a.tap('[data-act=rematch]'); check('playing again stays short', c.wait('X.ui.invite') and a.ev('X.G.x') == 96)
+
 if __name__ == '__main__':
     want = sys.argv[1:]
     with sync_playwright() as p:

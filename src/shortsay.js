@@ -32,7 +32,9 @@ const gives = d => d[0]==='pay'||d[0]==='swarm'&&d[1]==='hand';
 function line(pw){
   if(!pw) return 'No power'; if(pw.on==='always') return HELP[pw.is[0]](pw.is[1])+'.';
   const L=[]; for(const d of pw.do){ const l=L[L.length-1]; if(l&&same(l.d,d)) l.m++; else L.push({d,m:1}); }
-  const t=L.map(z => deed(z.d,z.m)); return gives(pw.do[0])&&t.length>1?`${cap(t[0])}. If you do, ${list(t.slice(1))}.`:cap(list(t))+'.';
+  const t=L.map(z => deed(z.d,z.m)); for(let i=t.length-1;i>0;i--) if(L[i].d[0]==='take'&&L[i-1].d[0]==='take'){ t[i-1]=t[i-1].replace(' on show','')+' and '+t[i].replace('take ',''); t.splice(i,1); }      // take 1 seed and 1 berry on show
+  if(L[0].d[0]==='all'&&t.length>1) return `${cap(t[0])}. You also ${list(t.slice(1))}.`;
+  return gives(pw.do[0])&&t.length>1?`${cap(t[0])}. If you do, ${list(t.slice(1))}.`:cap(list(t))+'.';
 }
 const MORE = {take:'If none is there, nothing happens. The food goes into your reserve.',flock:'The card is worth 1 point at the end, and nobody can use it any more.',bird:'It goes into your reserve.',hunt:'It goes under this bird and is worth 1 point at the end. Wings have to be shorter than the number, not the same.',
   egg:'An egg is worth 1 point at the end, and some birds cost one. A nest holds only as many as its card says.',eggs:'Full nests get none.',gift:'It’s the food on the back of the deck’s top card.',draw:'It’s the deck’s top card, bird side up.',swarm:'Every card in a flock is worth 1 point at the end.',pay:'You can always skip it.',all:'You get it too.'};
@@ -40,7 +42,7 @@ function full(pw){
   if(!pw) return ['It has no power, so it’s worth its points and gives eggs a place.']; if(pw.on==='always') return [line(pw),'It helps from the next thing you do and never needs waking. Two such birds help twice.'];
   return [line(pw),`It wakes on each of your turns, the one you invite it on too, after the birds to its left.`,...new Set(pw.do.map(d => MORE[d[0]]))];
 }
-const costWords = c => { const o={}; for(const k of c.cost) o[k]=(o[k]||0)+1; const L=Object.keys(o).map(k => k==='*'?`${o[k]} food of any kind`:o[k]+' '+FOOD[k][o[k]===1?0:1]); if(c.ec) L.push(n_(c.ec,'egg')); return list(L)||'nothing'; };
+const costWords = c => { const o={}; for(const k of c.cost) o[k]=(o[k]||0)+1; const L=Object.keys(o).map(k => k==='*'?`${o[k]} ${o[k]===1?'food':'foods'} of any kind`:o[k]+' '+FOOD[k][o[k]===1?0:1]); if(c.ec) L.push(n_(c.ec,'egg')); return list(L)||'nothing'; };
 
 // ---------- what a question means: [heading, meaning] ----------
 function question(S){
@@ -79,7 +81,7 @@ const SECTIONS = [
 ['s-turn','Your turn',() => p_('Do <b>one</b> of these three things:')+ul('<b>Invite a bird</b> from your reserve. Pay its cost, and it lands at the right end of your flock.','<b>Take 2 cards</b> on show, birds or foods in any mix. A new food appears at once, new birds when your turn ends.','<b>Lay up to 3 eggs</b>, each on a different bird with room.')+p_('Then your flock wakes <b>from left to right</b>, the bird you’ve just invited too. You can skip any of them.')],
 ['s-pay','Paying',() => p_('Pay the foods on the card. Any food pays for a grey sign. If a food is missing, <b>any 2 other foods stand in for it</b>. An egg comes from your nest or from a bird.')],
 ['s-order','The order matters',() => { const g=some(c => c.pow&&c.pow.on==='visit'&&c.pow.do[0][0]==='take'&&c.pow.do.length===1&&c.pow.do[0][1]==='s'), n=some(c => c.pow&&c.pow.on==='visit'&&c.pow.do[0][0]==='pay'&&c.pow.do[0][1]==='s'); return p_('Birds always land at the right end and never change places. Those that bring something should come before those that need it.')+(g&&n?ex(`${bird(g)} brings a seed. ${bird(n)} further right can give it away on the same turn.`):''); }],
-['s-end','The end and the score',x => p_('When somebody has 6 birds, the round is finished, so everybody has had the same number of turns. Then count:')+ul('the points on your birds','1 point for each egg, those in your nest too','1 point for each card in a flock',x&64&&'1 point for each egg on a bird that fits a goal, for each goal')+p_('If it’s a tie, whoever has more cards left in the reserve wins.')],
+['s-end','The end and the score',x => p_('When somebody has 6 birds, the round is finished, so everybody has had the same number of turns. The same happens if the cards ever run out. Then count:')+ul('the points on your birds','1 point for each egg, those in your nest too','1 point for each card in a flock',x&64&&'1 point for each egg on a bird that fits a goal, for each goal')+p_('If it’s a tie, whoever has more cards left in the reserve wins.')],
 ['s-goals','Goals',x => p_(x&64?'This game has 2 goals. Each egg on a bird that fits a goal is worth 1 more point, and 1 more again if the bird fits both.':'You can switch on goals when you start a game. Two are drawn, and each egg on a bird that fits is worth 1 more point.')],
 ['s-tips','A few tips',() => ul('Your first bird should bring something every turn.','Look at the backs too: a bird you can’t use may be the food you need.','Count the others’ birds. With five, the next turn may be the last round.','Late in the game, birds with many points beat birds with good powers.')],
 ['s-other','How it differs from the full game',() => p_('There are no habitats, seasons, feeding stone, secret aims or expansions. The birds are the same animals, but their cards are different, so look at them afresh.')]];

@@ -59,3 +59,4 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 .kc2{position:relative}.kc2 .bk{position:absolute;left:6px;top:36px;background:#16232fe6;border-radius:10px;padding:2px 6px;display:flex}
 @media (min-width:900px) and (min-height:640px){.show3.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:860px}}
 @media (max-height:500px) and (min-aspect-ratio:108/100){.show3.four{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}.pl.six{row-gap:1px}}
+.flyer{position:fixed;left:0;top:0;z-index:12;pointer-events:none;will-change:transform}.bigc .bp{cursor:pointer}

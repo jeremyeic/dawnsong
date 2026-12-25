@@ -53,7 +53,7 @@ bit 16, `s` a short game. A copy that doesn't know a letter says "Update needed"
 7u Orange Fruit Dove, 7v Long-tailed Broadbill, 7w Asian Fairy-bluebird, 7x Red-billed Blue Magpie, 7y Collared Kingfisher, 7z Mrs Gould’s Sunbird
 
 ## The short game (bit 32; bit 64 adds the two goals)
-Ten to thirty minutes, two to five players, any of them the computer. No seasons, habitats, dice, aims or expansions. The rules live in
+Under half an hour, two to five players, any of them the computer. No seasons, habitats, dice, aims or expansions. The rules live in
 `src/short.js`; `E.newGame/legal/apply/score` hand over to it when `x & 32`. The normal game's code path stays as it is.
 - **Cards have two sides**: a bird, and one food on the back (`backOf(id)`, fixed by the id for ever). In your **reserve** a card is one or the
   other for good. Reserves lie open: everybody sees them, so no device has to be passed face down.
@@ -63,8 +63,10 @@ Ten to thirty minutes, two to five players, any of them the computer. No seasons
 - **A turn**: one of three things, begun by touching what you want: **invite** a bird from the reserve to the right end of your **flock**
   (`p.beds[0]`, up to six) for its food and eggs; **take two cards**, any mix of birds and foods on show; **lay up to three eggs**, each on a different
   bird with room. Any two foods stand in for one you lack. Then every bird of your flock that sings `visit` ("Every turn") wakes, left to right,
-  the one just invited too. `always` birds help all the time. Then the birds on show are filled up.
-- **The end**: when somebody has six birds the round is finished, so all have had the same number of turns.
+  the one just invited too. Anything a power offers may be skipped (`n`); skipping what a power costs drops the rest of it. `always` birds help all
+  the time. Then the birds on show are filled up.
+- **The end**: when somebody has six birds the round is finished, so all have had the same number of turns. The same when a place on show can't be
+  filled any more, because deck and discards are empty (`last` with `dry`).
 - **Score**: points on birds, eggs (the nest's too), flocked cards, and with goals 1 for each egg on a bird that fits a goal (twice if it fits both).
   Ties: most cards left in the reserve, then shared.
 - **Short cards** are rows of their own in `src/short.js` (`SHORT`), ids from `p0`: `[id, art, cost, pts, eggs, pow]`. `art` is the id of the bird in
@@ -73,8 +75,17 @@ Ten to thirty minutes, two to five players, any of them the computer. No seasons
 - **Move codes**: `k..0` the two birds kept (a bit mask), `d0`-`d3` a bird on show, `p0`-`p3` a food on show, `e0j` an egg on bird j, `e10` the nest's
   egg (only to pay with), `i<id>0<food>` invite, `n` enough, `y`/`n`, `h<id>` / `f<food>` a card from the reserve.
 - **Effects here**: `take fs` a food on show among these (`*` any); `flock fs` the same, but under this bird; `bird` one of the birds on show; `hunt cm` a bird on show
-  smaller than that, under this bird; `egg where n` (me, any, left, right, or a nest); `swarm deck` / `swarm hand`; `pay f` / `pay e`, then the rest;
-  `all effect` everybody, without a question. `always` powers have `is`: `[key, food]`, listed in `short.js`.
+  smaller than that, under this bird; `egg where n` (me, any, left, right, or a nest); `eggs nest n` n in every nest of that kind; `swarm deck` / `swarm hand`; `pay f` / `pay e`, then the rest;
+  `all effect` everybody, without a question. `always` powers have `is`: `[key, food or number]`, listed in `short.js`.
+- **On the page**: `src/ui5.js` has its screens and `src/shortsay.js` its words. The shared screens ask `short()` and hand over. Nothing in a reserve is
+  hidden; what stays secret is the deck and the bird behind each food on show (`S.pile`), so taking a food can't be taken back.
+- **Between devices**: links into games with a newer card set carry `j=` (code), `v=` (set letter) and `x=`; a copy that doesn't know them asks for an update.
+
+## Birds on cards move (`src/cardbirds.js`)
+`LB` finds every `.bp` picture on screen (up to 16), makes the same living bird the valley uses (`BIRDS.make`) and draws them all on one small WebGL surface,
+30 times a second; each card copies its piece. The still picture stays without WebGL, with reduced motion, or if the surface is lost. A card drawn again
+keeps its bird's pose. `sing()` makes the card's bird sing too. Touched, a bird takes off (`LB.fly`), circles over the page on a small canvas of its own and lands
+wherever its picture is by then: its card, an opened page, or the place the move took it to. The move itself never waits for it.
 
 ## Rules for the code
 - **One decider at a time.** Every choice is one short move by `S.cur`: setup, choices inside a power, season's end. A

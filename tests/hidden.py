@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private cards stay private: whole games on the page, looking after every step at everything the page shows and everything the 3D valley was ever handed.
+"""Private cards stay private: whole games on the page, looking after every step (in the short game reserves are open, and only the bird behind each food is secret) at everything the page shows and everything the 3D valley was ever handed.
 hidden.py [games per case]. Cases: against computers, one device passed around, a device that is the table; in the valley and in the simple view."""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
@@ -15,8 +15,8 @@ def check(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else 
 WATCH = """(kind) => { window.XLEAK=[]; window.XOPEN=new Set(); window.XOWN=new Set(); window.XLOOKS=0; const st=() => { const s=V||S; if(!s) return;
   for(const c of s.show) if(c) XOPEN.add(c); for(const w of E.seatsOf(s)) for(const q of E.all(s.P[w])) XOPEN.add(q.c); for(const c of s.disc||[]) XOPEN.add(typeof c==='string'?c:c&&c.c);
   for(const f of s.fx||[]) if((f.k==='hunt'||f.k==='invite'||(f.k==='draw'&&f.from!=null&&f.from!=='d'))&&f.c) XOPEN.add(f.c); };
-  const mineOf=() => { if(kind==='table') return []; if(kind==='pass') return gate()?[]:[V.cur].filter(w => w&&!bot(w)); return ['A']; };
-  window.XLOOK=() => { if(!V||ui.home) return; st(); XLOOKS++; const mine=mineOf(); for(const w of mine) if(V.P[w]) for(const c of V.P[w].hand) XOWN.add(c); if(V.over) return;
+  const mineOf=() => { if(V.x&32) return E.seatsOf(V); if(kind==='table') return []; if(kind==='pass') return gate()?[]:[V.cur].filter(w => w&&!bot(w)); return ['A']; };
+  window.XLOOK=() => { if(!V||ui.home) return; st(); XLOOKS++; const mine=mineOf(); for(const w of mine) if(V.P[w]) for(const c of V.P[w].hand) XOWN.add(c); if(V.over) return; for(const c of V.pile||[]) if(c&&!XOPEN.has(c)&&!XOWN.has(c)&&(document.body.innerHTML.includes('data-c="'+c+'"')||WD&&WD.seen&&WD.seen().includes(c))) XLEAK.push(['the bird behind a food',kind,c]);
     const text=document.body.innerHTML+[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '); for(const w of E.seatsOf(V)) if(!mine.includes(w)) { for(const c of V.P[w].hand) if(!XOPEN.has(c)&&(text.includes('data-c="'+c+'"')||text.includes('>'+C[c].name+'<')||text.includes('"'+C[c].name+','))) XLEAK.push(['page',kind,w,c,V.phase,V.cur]); for(const a of V.P[w].aims||[]) if(!mine.some(m => (V.P[m].aims||[]).includes(a))&&text.includes('<b>'+esc(AIMS.find(z => z.id===a).name)+'</b>')) XLEAK.push(['aim',kind,w,a]); }
     if(WD&&WD.seen) for(const c of WD.seen()) if(!XOPEN.has(c)&&!XOWN.has(c)) XLEAK.push(['valley',kind,c,V.phase,V.cur]); };
   const r0=requestAnimationFrame; (function tick(){ try{ XLOOK(); }catch(e){ XLEAK.push(['fault',String(e)]); } setTimeout(tick,45); })(); }"""
@@ -28,7 +28,7 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal'])
     for view in ('valley', 'plain'):
-        for kind, seats, x in (('bots', '11', 0), ('bots', '111', 13), ('pass', 'pp', 0), ('pass', 'p1p', 5), ('table', 'pp', 0)):
+        for kind, seats, x in (('bots', '11', 0), ('bots', '111', 13), ('pass', 'pp', 0), ('pass', 'p1p', 5), ('table', 'pp', 0), ('bots', '111', 96), ('pass', 'pp', 32), ('table', 'pp', 96)):
             for g in range(N):
                 c = b.new_context(viewport={'width': 393, 'height': 852}, reduced_motion='reduce'); c.add_init_script("localStorage.setItem('dawnsong.prefs','{\"fast\":true,\"hide\":true,\"simple\":%s}')" % ('true' if view == 'plain' else 'false')); pg = c.new_page(); errs = []
                 pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); pg.wait_for_timeout(700 if view == 'valley' else 150); inside(pg, WATCH, kind)

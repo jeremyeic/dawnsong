@@ -215,6 +215,7 @@ function begin(S,w){ S.on=w; push(S,[{k:'ask',a:{k:'turn',w}},{k:'flock',w},{k:'
 function endTurn(S){
   const w=S.on; S.P[w].left++; S.show=S.show.map(c => c||top(S)); S.tray.forEach((f,i) => { if(!f) pile(S,i); });
   if(!S.last&&S.P[w].beds[0].length>=FLOCK){ S.last=w; say(S,w,'last',{}); }
+  else if(!S.last&&(S.show.includes(null)||S.tray.includes(null))){ S.last=w; say(S,w,'last',{dry:1}); }         // every card is in a flock or a reserve: without this a game could go on for ever
   const nx=after(S,w)[0]||w; if(nx===S.first){ if(S.last) return finish(S); S.round++; } begin(S,nx);
 }
 function finish(S){
