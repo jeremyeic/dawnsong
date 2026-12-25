@@ -12,7 +12,7 @@ function check(S,cards){
 }
 const total=S=>S.deck.length+S.show.length+E.seatsOf(S).length*5;
 let r=12345; const pick=L=>{ r=(Math.imul(r,1103515245)+12345)>>>0; return L[Math.floor(r/4294967296*L.length)]; };
-for(let x=0;x<16;x++) for(let n=1;n<=E.maxSeats(x);n++) for(let k=0;k<ROUNDS;k++){
+for(let x=0;x<32;x++) for(let n=1;n<=E.maxSeats(x);n++) for(let k=0;k<ROUNDS;k++){
   const gid=(x*1000+n*100+k).toString(36).padStart(5,'q'); let S=E.newGame({gid,n,x}); const cards=total(S), codes=[];
   try { while(S.phase!=='over'){ const L=E.legal(S), inv=L.filter(c=>c[0]==='i'), c=inv.length&&pick([0,1,1])?pick(inv):pick(L.filter(c=>c[0]!=='i')); seen[S.ask.k]=(seen[S.ask.k]||0)+1; S=E.apply(S,c); codes.push(c); check(S,cards); if(codes.length>3000) throw new Error('too long'); } }
   catch(e){ fail(e.message,S); continue; }

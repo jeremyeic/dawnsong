@@ -2,7 +2,7 @@
 // One player decides at a time (S.cur). Work waits on a stack (S.todo); when a step needs a choice it sets S.ask and stops.
 const E = (() => {
 const SEATS = ['A','B','C','D','E','F','G'], FOODS = ['s','b','g','f','n'], BEDS = ['canopy','meadow','shore'];
-const X = {LAMP:1, HIVE:2, TRELLIS:4, LONG:8};
+const X = {LAMP:1, HIVE:2, TRELLIS:4, LONG:8, MORE:16, SHORT:32, AIMED:64};   // MORE: the birds added later, in every new game. SHORT: the short game (short.js)
 const TURNS = [8,7,6,5], ROOM = 5, EGGCOST = [0,1,1,2,3];
 const POWER = [[1,2,2,3,3,4],[2,2,3,3,4,5],[1,2,2,3,3,4]];      // food, eggs, cards: by how many birds live in the habitat
 const FACES = ['s','b','g','f','n','gs'];                        // the split face is grub or seed
@@ -20,7 +20,7 @@ const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s])+(CAPPED.includes(
 // points for a count of v alone: the target is first place, two thirds of it second, anything at all third
 const alone = (id,s,v) => { const t=target(id,s); return v>=t?PLACE[s][0]:v>=Math.ceil(t*2/3)?PLACE[s][1]:v>0?PLACE[s][2]:0; };
 const clone = o => JSON.parse(JSON.stringify(o));
-const maxSeats = x => x & X.LONG ? 7 : 5;
+const maxSeats = x => x & X.LONG && !(x & X.SHORT) ? 7 : 5;
 function rnd(S){ let t=(S.rng=(S.rng+0x6D2B79F5)|0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
 function seedOf(s){ let h=0x811c9dc5; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); } return h|0; }
 function shuffle(S,a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd(S)*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -30,7 +30,7 @@ const say = (S,w,k,o) => { S.fx.push(Object.assign({k,w},o)); };
 const roll = S => { S.tray=Array.from({length:dice(S)},() => FACES[Math.floor(rnd(S)*6)]); say(S,null,'roll',{}); };
 
 function newGame(o){
-  const n=o.n||2, x=o.x|0; if(n<1||n>maxSeats(x)) throw new Error('Seats');
+  const n=o.n||2, x=o.x|0; if(x&X.SHORT) return SHORT.newGame(o); if(n<1||n>maxSeats(x)) throw new Error('Seats');
   const S={gid:o.gid,n,x,v:0,rng:seedOf('ds:'+o.gid+':'+n+':'+x),season:0,phase:'setup',on:'A',first:'A',cur:'A',P:{},deck:[],disc:[],show:[],tray:[],goals:[],won:[],lamp:null,todo:[],ask:null,over:null,fx:[]};
   S.deck=shuffle(S,CARDS.filter(a => !a[10]||a[10]&x).map(a => a[0]));
   if(S.deck.length<n*18) S.deck=shuffle(S,[...S.deck,...S.deck]);            // until the full list is in: a second copy
@@ -51,6 +51,7 @@ function longest(S,w){ const T=S.trellis, seen=new Set(); let best=0; T.leaf.for
 function top(S){ if(!S.deck.length){ S.deck=shuffle(S,S.disc); S.disc=[]; } return S.deck.pop(); }
 // ---- paying: every way to cover a cost. Two foods stand in for one that is missing; honey covers anything.
 function pays(p,card){
+  if(C[card].short) return SHORT.pays(p,card);
   const out=new Map(), c=C[card], F=[...FOODS,'h'];
   const go=(need,f,used) => {
     if(!need.length){ out.set(F.map(k => used[k]).join(''),{...used}); return; }
@@ -62,13 +63,14 @@ function pays(p,card){
 }
 const packPay = k => parseInt(k,7).toString(36).padStart(4,'0'), openPay = s => parseInt(s,36).toString(7).padStart(6,'0');
 const eggsOf = p => all(p).reduce((t,q) => t+q.e,0);
-const canInvite = (S,w,id,b) => { const p=S.P[w], k=p.beds[b].length; return C[id].beds.includes('cms'[b]) && k<ROOM && eggsOf(p)>=EGGCOST[k]; };
+const canInvite = (S,w,id,b) => { if(C[id].short) return SHORT.canInvite(S,w,id,b); const p=S.P[w], k=p.beds[b].length; return C[id].beds.includes('cms'[b]) && k<ROOM && eggsOf(p)>=EGGCOST[k]; };
 
 // ---- what may be chosen now, as move codes
 const spots = (p,ok) => { const o=[]; p.beds.forEach((b,i) => b.forEach((q,j) => { if(ok(q,i,j)) o.push('e'+i+j); })); return o; };
 function keepCodes(){ const o=[], bits=m => { let n=0; for(;m;m&=m-1) n++; return n; }; for(let m=0;m<32;m++) for(let f=0;f<32;f++) if(bits(m)===bits(f)) for(const a of '01') o.push('k'+m.toString(36)+f.toString(36)+a); return o; }
 function layable(S,t){ const p=S.P[t.w]; return spots(p,(q,i,j) => room(q)>0 && (t.at==='any' || t.at==='bed'&&i===t.b || ['cup','hollow','scrape','ledge'].includes(t.at)&&(C[q.c].sh===t.at||C[q.c].sh==='any'))); }
 function legal(S){
+  if(S.x&X.SHORT) return SHORT.legal(S);
   const a=S.ask; if(!a) return []; const p=S.P[a.w];
   switch(a.k){
     case 'keep': return keepCodes();
@@ -169,6 +171,7 @@ function run(S){
   return S;
 }
 function apply(S0,code){
+  if(S0.x&X.SHORT) return SHORT.apply(S0,code);
   if(!S0.ask||!legal(S0).includes(code)) throw new Error('Not a move now: '+code);
   const S=clone(S0), a=S.ask, p=S.P[a.w], c=code[0]; S.ask=null; S.v++; S.fx=[]; S.by=a.w;
   if(a.k==='keep'){ const m=parseInt(code[1],36), f=parseInt(code[2],36); S.disc.push(...p.hand.filter((_,i) => !(m>>i&1))); p.hand=p.hand.filter((_,i) => m>>i&1); FOODS.forEach((k,i) => { if(f>>i&1) p.food[k]--; }); p.aims=[p.aims[+code[3]]]; say(S,a.w,'keep',{n:p.hand.length}); }
@@ -193,6 +196,7 @@ function apply(S0,code){
   return run(S);
 }
 function score(S,w){
+  if(S.x&X.SHORT) return SHORT.score(S,w);
   const p=S.P[w], L=all(p), o={birds:0,aims:0,goals:p.goal,eggs:eggsOf(p),stored:0,swarm:0,trellis:S.trellis?longest(S,w):0};
   L.forEach(q => { o.birds+=C[q.c].pts; o.stored+=q.s; o.swarm+=q.u; });
   if(S.phase!=='setup') o.aims=p.aims.reduce((t,id) => t+AIMS.find(z => z.id===id).s(L,p),0);
