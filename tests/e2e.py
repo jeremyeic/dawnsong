@@ -46,7 +46,7 @@ def settle(*d, t=12):
         time.sleep(.04)
     return False
 where = lambda *d: [x.ev('[X.G.moves.length,X.P.stateHash(X.S),X.playing,X.S.cur,X.G.mySeat]') for x in d]
-PICK = """(() => { const S=X.S, L=X.legal(); if(!L.length) return null; if(S.ask.k==='keep') return L.find(c=>c[0]==='k'&&c!=='k000')||L[0]; const i=L.filter(c=>c[0]==='i'); if(i.length) return i[0]; if(S.ask.k==='turn'){ const p=S.P[S.cur], f=Object.values(p.food).reduce((a,b)=>a+b); return f<3?'b0':p.hand.length<2?'b2':'b1'; } return L.includes('y')?'y':L[(S.v*7)%L.length]; })()"""
+PICK = """(() => { const S=X.S, L=X.legal(); if(!L.length) return null; if(S.ask.k==='keep') return L.find(c=>c[0]==='k'&&c!=='k000')||L[0]; const i=L.filter(c=>c[0]==='i'); if(i.length) return i[0]; if(S.ask.k==='turn'&&S.x&32){ const go=k => L.find(c=>c[0]===k); return S.round%4===3&&go('e')||(S.round%4===1?go('d')||go('p'):go('p')||go('d'))||go('e')||L[0]; } if(S.ask.k==='turn'){ const p=S.P[S.cur], f=Object.values(p.food).reduce((a,b)=>a+b); return f<3?'b0':p.hand.length<2?'b2':'b1'; } return L.includes('y')?'y':L[(S.v*7)%L.length]; })()"""
 X_GATE = []
 def play(devs, stop='false', watch=(), limit=900, seen=None):
     for k in range(limit):
