@@ -59,7 +59,7 @@ if(PART.part==='alone'){
   GOALS.forEach((g,i) => { g.n=(L,p) => { if(real) GOALS.forEach((z,j) => { if((!z.x||z.x&real.x)&&!real.goals.includes(z.id)) ((out.idle[z.id]=out.idle[z.id]||[[],[],[],[]])[real.season]).push(N[j](L,p)); }); return N[i](L,p); }; });
   for(let g=PART.from;g<PART.from+PART.n;g++){ let S=E.newGame({gid:'a'+PART.x+'z'+g,n:1,x:PART.x}); S.gid0=S.gid; try { while(S.phase!=='over'){ const c=AI.move(AI.view(S,'A'),PART.a,null); if(!E.legal(S).includes(c)) throw new Error('not legal: '+c); const was=S.season, left=S.P.A.left; if(left===1||S.todo.some(t => t.k==='tally')) real=S; const T=E.apply(S,c); real=null; T.gid0=S.gid0; S=T; out.moves++; if(S.v>1500) throw new Error('stalled'); } }
     catch(e){ real=null; fail('alone: '+e.message,S); continue; }
-    if(S.won.length!==4||S.over.win.join()!=='A') fail('alone: not a proper end',S); const s=E.score(S,'A'); out.pts.push(s.total); out.goalPts+=s.goals; out.games++; S.won.forEach((w,i) => { const v=w.n.A, k=E.PLACE[i].indexOf(w.pts.A); out.place[v?k:3]++; if(w.pts.A!==E.alone(w.g,i,v)) fail('alone: wrong points',S); }); }
+    if(S.won.length!==4||S.over.win.join()!=='A') fail('alone: not a proper end',S); const s=E.score(S,'A'); out.pts.push(s.total); out.goalPts+=s.goals; out.games++; S.won.forEach((w,i) => { const v=w.n.A, k=E.PLACE[i].indexOf(w.pts.A); out.place[v?k:3]++; ((out.by=out.by||{})[w.g+i]=out.by[w.g+i]||[0,0,0]); out.by[w.g+i][0]++; if(k===0&&v) out.by[w.g+i][1]++; out.by[w.g+i][2]=Math.max(out.by[w.g+i][2],v); if(w.pts.A!==E.alone(w.g,i,v)) fail('alone: wrong points',S); }); }
   end();
 }
 function end(){ out.fails=fails; print('RESULT '+JSON.stringify(out)); }

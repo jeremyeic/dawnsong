@@ -39,13 +39,15 @@ def match(a, b, seats, deals):
     for o in gather([dict(part='match', a=a, b=b, seats=seats, xs=xs, n=min(size, deals - i), **{'from': opt.frm + i}) for i in range(0, deals, size)]): n += o['games']; first += o['first']; places += o['places']; pts[0] += o['pts']['a']; pts[1] += o['pts']['b']; k[0] += o['na']; k[1] += o['nb']
     r = first / max(1, n); se = (r * (1 - r) / max(1, n)) ** .5; print(f"  one level {a} among level {b}, {seats} seats: wins {100 * r:.0f}% +-{100 * se:.0f} (even would be {100 / seats:.0f}%), average place {places / max(1, n):.2f}, points {pts[0] / max(1, k[0]):.1f} and {pts[1] / max(1, k[1]):.1f}, {n} games", flush=True); return r, se
 def alone(n, lv=2):
-    idle = collections.defaultdict(lambda: [[], [], [], []]); pts = []; place = [0] * 4; games = moves = 0; gp = 0; size = 5
+    by = collections.defaultdict(lambda: [0, 0, 0]);idle = collections.defaultdict(lambda: [[], [], [], []]); pts = []; place = [0] * 4; games = moves = 0; gp = 0; size = 5
     for o in gather([dict(part='alone', a=lv, x=x, n=min(size, n - i), **{'from': opt.frm + i}) for x in xs for i in range(0, n, size)]):
         games += o['games']; moves += o['moves']; pts += o['pts']; gp += o['goalPts']; place = [a + b for a, b in zip(place, o['place'])]
+        for g, L in (o.get('by') or {}).items(): by[g] = [by[g][0] + L[0], by[g][1] + L[1], max(by[g][2], L[2])]
         for g, L in o['idle'].items(): [idle[g][s].extend(v) for s, v in enumerate(L)]
     print(f"alone: {games} of {n * len(xs)} games ended on {len(xs)} mixes, {moves} moves; level {lv} scores {sum(pts) / len(pts):.1f} ({min(pts)} to {max(pts)}), {gp / games:.1f} from goals; first, second, third place and nothing: {' '.join(f'{100 * p / sum(place):.0f}%' for p in place)}")
     print('  what a goal reaches when it is not on the table (average for each season, rounded: the target):')
     for g in sorted(idle): m = [sum(L) / len(L) for L in idle[g]]; print(f"  '{g}':[{','.join(str(max(1, int(v + .5))) for v in m)}],   // " + ' '.join(f'{v:.2f}' for v in m) + f'  ({len(idle[g][0])} games)')
+    print('  on the table, goal and season: games, first places, most reached'); print('   ' + '  '.join(f'{g}:{L[0]},{L[1]},{L[2]}' for g, L in sorted(by.items())))
     return games == n * len(xs)
 if opt.alone: bad += not alone(opt.games or 30)
 elif opt.only: a, b = map(int, opt.only.split('v')); match(a, b, opt.seats or 2, opt.games or 60)

@@ -32,7 +32,11 @@ with sync_playwright() as p:
     while moves < TURNS * 4:
         idle()
         if pg.evaluate('!!__DS.S.over'): shot('over'); break
-        cov = pg.evaluate(COVER); cov and (under.append([pg.evaluate('__DS.S.ask.k'), cov]), shot(f'under{len(under)}'))
+        cov = pg.evaluate(COVER)
+        for _ in range(16):                                      # the view is still on its way back from another garden: nothing there to touch yet
+            if not cov or not any(c[1] is None for c in cov): break
+            pg.wait_for_timeout(500); cov = pg.evaluate(COVER)
+        cov and (under.append([pg.evaluate('__DS.S.ask.k'), cov]), shot(f'under{len(under)}'))
         k = pg.evaluate('__DS.S.ask.k'); kind, c = pg.evaluate(WANT); v = pg.evaluate('__DS.G.moves.length')
         if k not in seen or moves in (9, 21): shot(f'{len(seen):02d}-{k}' if k not in seen else f'late{moves}'); seen[k] = 1
         try:

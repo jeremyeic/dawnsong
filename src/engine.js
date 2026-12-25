@@ -13,8 +13,10 @@ const ALONE = {
   0:[2,4,5,6],1:[2,4,5,6],2:[1,2,3,4],3:[1,2,3,3],4:[1,2,3,3],5:[1,2,3,3],6:[3,5,7,10],7:[2,2,3,6],8:[1,1,2,3],9:[1,1,1,1],
   a:[1,2,3,3],b:[1,1,2,3],c:[2,4,8,13],d:[1,2,2,3],e:[1,1,2,2],f:[2,3,4,5],g:[2,3,4,4],h:[1,2,3,4],i:[2,3,2,1],j:[3,3,4,4],
   k:[2,2,3,3],l:[1,2,3,4],m:[3,6,12,21],n:[1,2,4,8],o:[2,3,5,5],p:[1,1,3,9],q:[1,1,1,1],r:[1,1,1,1],s:[2,3,4,5],t:[3,4,4,4]};
-// One more than that is asked for, so first place takes some trying.
-const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s])+1;
+// One more than that is asked for, so first place takes some trying: except for goals that can only go so high (a row holds
+// five birds, there are five kinds of nest, five foods and five moments to sing), where one more could be out of reach.
+const CAPPED = 'fjklst';
+const target = (id,s) => Math.max(1,(ALONE[id]||[1,2,3,4])[s])+(CAPPED.includes(id)?0:1);
 // points for a count of v alone: the target is first place, two thirds of it second, anything at all third
 const alone = (id,s,v) => { const t=target(id,s); return v>=t?PLACE[s][0]:v>=Math.ceil(t*2/3)?PLACE[s][1]:v>0?PLACE[s][2]:0; };
 const clone = o => JSON.parse(JSON.stringify(o));
