@@ -36,6 +36,46 @@ values, board, icons, art or wording. Species are real; facts about them are com
 
 Each also brings its own birds, goals and aims, marked `x` in the data and left out when it is off. Any mix must work.
 
+## More birds (from set b, bit 16)
+Ids are frozen, and a game under way keeps the deck it began with. So the new birds are ordinary rows in `CARDS` with `x:16`: a new game always
+has bit 16, a game from before doesn't, and nothing in the engine changes. On the wire the set letter says it: `a` the first 224 birds, `b` with
+bit 16, `s` a short game. A copy that doesn't know a letter says "Update needed". Ids and species, in this order, all with `x:16`:
+
+69 Blue-and-yellow Macaw, 6a Sun Parakeet, 6b Eclectus Parrot, 6c Crimson Rosella, 6d Eastern Rosella, 6e Australian King Parrot, 6f Pink Cockatoo,
+6g Saddle-billed Stork, 6h Golden Parakeet, 6i Keel-billed Toucan, 6j Collared Aracari, 6k Agami Heron, 6l Elegant Trogon, 6m Cuban Trogon,
+6n Cuban Tody, 6o Purple Gallinule, 6p Violet-tailed Sylph, 6q Marvellous Spatuletail, 6r Booted Racket-tail, 6s Ruby-topaz Hummingbird,
+6t Crimson Topaz, 6u African Pygmy Kingfisher, 6v Spangled Cotinga, 6w Pompadour Cotinga, 6x Red-capped Manakin, 6y Blue Manakin,
+6z Green-headed Tanager, 70 Golden Tanager, 71 Painted Stork, 72 Masked Crimson Tanager, 73 Red-legged Honeycreeper, 74 African Pygmy Goose,
+75 Swallow Tanager, 76 Green Jay, 77 Blue Jay, 78 Indigo Bunting, 79 Prothonotary Warbler, 7a Wood Duck, 7b Splendid Fairywren, 7c Rainbow Pitta,
+7d Indian Pitta, 7e Rainbow Bee-eater, 7f Southern Carmine Bee-eater, 7g Red-crested Turaco, 7h Great Blue Turaco, 7i African Emerald Cuckoo,
+7j Golden-breasted Starling, 7k Violet-backed Starling, 7l Purple Grenadier, 7m Wilson’s Bird-of-paradise, 7n King Bird-of-paradise,
+7o Blue Bird-of-paradise, 7p Flame Bowerbird, 7q Lady Amherst’s Pheasant, 7r Temminck’s Tragopan, 7s Nicobar Pigeon, 7t Rose-crowned Fruit Dove,
+7u Orange Fruit Dove, 7v Long-tailed Broadbill, 7w Asian Fairy-bluebird, 7x Red-billed Blue Magpie, 7y Collared Kingfisher, 7z Mrs Gould’s Sunbird
+
+## The short game (bit 32; bit 64 adds the two goals)
+Ten to thirty minutes, two to five players, any of them the computer. No seasons, habitats, dice, aims or expansions. The rules live in
+`src/short.js`; `E.newGame/legal/apply/score` hand over to it when `x & 32`. The normal game's code path stays as it is.
+- **Cards have two sides**: a bird, and one food on the back (`backOf(id)`, fixed by the id for ever). In your **reserve** a card is one or the
+  other for good. Reserves lie open: everybody sees them, so no device has to be passed face down.
+- **On show**: four birds (`S.show`) and four foods (`S.tray`, the tops of four piles; `S.pile` are the cards themselves, whose birds nobody knows).
+  A food taken is replaced at once, a bird only when the turn ends.
+- **Setup**: six cards each; two become birds, the other four are food. One egg in everybody's nest (`p.nest`).
+- **A turn**: one of three things, begun by touching what you want: **invite** a bird from the reserve to the right end of your **flock**
+  (`p.beds[0]`, up to six) for its food and eggs; **take two cards**, any mix of birds and foods on show; **lay up to three eggs**, each on a different
+  bird with room. Any two foods stand in for one you lack. Then every bird of your flock that sings `visit` ("Every turn") wakes, left to right,
+  the one just invited too. `always` birds help all the time. Then the birds on show are filled up.
+- **The end**: when somebody has six birds the round is finished, so all have had the same number of turns.
+- **Score**: points on birds, eggs (the nest's too), flocked cards, and with goals 1 for each egg on a bird that fits a goal (twice if it fits both).
+  Ties: most cards left in the reserve, then shared.
+- **Short cards** are rows of their own in `src/short.js` (`SHORT`), ids from `p0`: `[id, art, cost, pts, eggs, pow]`. `art` is the id of the bird in
+  `CARDS` that lends its name, picture, song, wingspan and nest. In `cost` a letter `e` is an egg. A bird's power works every turn here, so costs,
+  points and powers are weighed anew. `C[id].art` is there for short cards; whoever looks up a picture, a song or a size uses `C[id].art||id`.
+- **Move codes**: `k..0` the two birds kept (a bit mask), `d0`-`d3` a bird on show, `p0`-`p3` a food on show, `e0j` an egg on bird j, `e10` the nest's
+  egg (only to pay with), `i<id>0<food>` invite, `n` enough, `y`/`n`, `h<id>` / `f<food>` a card from the reserve.
+- **Effects here**: `take fs` a food on show among these (`*` any); `flock fs` the same, but under this bird; `bird` one of the birds on show; `hunt cm` a bird on show
+  smaller than that, under this bird; `egg where n` (me, any, left, right, or a nest); `swarm deck` / `swarm hand`; `pay f` / `pay e`, then the rest;
+  `all effect` everybody, without a question. `always` powers have `is`: `[key, food]`, listed in `short.js`.
+
 ## Rules for the code
 - **One decider at a time.** Every choice is one short move by `S.cur`: setup, choices inside a power, season's end. A
   `watch` power never asks anything, because online that would be a round trip.
