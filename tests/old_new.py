@@ -21,3 +21,26 @@ for(const g of O){{ let S=E.newGame(g); const h=[]; try{{ for(const c of g.m){{ 
 print(O.length+' old games, '+moves+' moves'); print(bad?bad+' FAILED':'the same in both versions');"""))
 new = ['Nabcdeb30AAna', 'Nabcdeb7fAAna', 'Nabcdes20AAna', 'Nabcdes51AAna', 'Sabcdeb20A|-|Ana|Bo|', 'Sabcdes21A|-|Ana|Bo|k060']
 got = jsc('\n'.join(filter(None, map(then, F))) + f'\nprint(JSON.stringify({json.dumps(new)}.map(t=>{{ const q=P.parse(t); return !!(q&&q.newer); }})));'); print('the older copy says "Update needed":', got.strip())
+# The link in a turn alert: the app and the relay find the game by g=, this version opens it with its card set, and an older copy must not open it with the wrong cards but look it up by its code
+import functools, http.server, re, threading
+from playwright.sync_api import sync_playwright
+OLD = then('index.html')
+http.server.ThreadingHTTPServer.handle_error = lambda *a: None      # a page closed while its pictures were loading
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path.split('?')[0] not in ('/old', '/new'): return super().do_GET()
+        t = (OLD if self.path.startswith('/old') else now('index.html')).replace('window.__DS={', 'window.__IN=s=>eval(s);window.__DS={', 1).encode(); self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(t))); self.end_headers(); self.wfile.write(t)
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=R)); threading.Thread(target=srv.serve_forever, daemon=True).start(); U = f'http://127.0.0.1:{srv.server_address[1]}'; bad = []
+def say(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}')); ok or bad.append(n)
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal'])
+    def page(path):
+        pg = b.new_context(viewport={'width': 393, 'height': 852}, service_workers='block').new_page(); pg.route('**/*workers.dev/**', lambda r: r.abort()); pg.goto(U + path, wait_until='load'); pg.wait_for_function('() => window.__DS'); pg.wait_for_timeout(700); return pg
+    for x, n in ((16, 2), (31, 7), (32, 2), (96, 5), (0, 2), (15, 7)):
+        pg = page('/new'); q = pg.evaluate("([x,n]) => { const g=__IN('makeGame')({n,x,names:{A:'Ana',B:'Bo'},bots:{},role:'host',hostSeat:'A',mySeat:'A',net:{internet:false,sound:false}}); __IN('games')[g.gid]=g; __IN('openGame')(g.gid); return [g.gid,__IN('alertUrl')('B').split('?')[1]]; }", [x, n]); pg.context.close(); gid, q = q
+        say(f'x {x}, {n} players: the app and the relay find the game in the link', re.search('(?:^|&)g=([0-9a-z]{5})(?:&|$)', q)[1] == gid and re.fullmatch("[A-Za-z0-9%&=+._~*'()-]{1,500}", q), q)
+        pg = page('/new?' + q); got = pg.evaluate("() => __DS.G&&[__DS.G.gid,__DS.G.x,__DS.G.n,__DS.G.mySeat]"); pg.context.close(); say('  this version opens it', got == [gid, x, n, 'B'], got)
+        pg = page('/old?' + q); got = pg.evaluate("() => [__DS.G&&[__DS.G.gid,__DS.G.x,__DS.G.n,__DS.G.mySeat],__DS.ui.jcode||'']"); pg.context.close(); say('  the older copy ' + ('opens it too' if x < 16 else 'asks for it by its code'), got == ([[gid, x, n, 'B'], ''] if x < 16 else [None, gid]), got)
+    b.close()
+print(f'{len(bad)} FAILED' if bad else 'links: all passed'); sys.exit(bool(bad))

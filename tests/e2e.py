@@ -116,7 +116,7 @@ def t_alerts(b):
 def t_short(b):
     a = Dev(b, 'Ann'); a.p.fill('#myname', 'Ann'); a.tap('[data-act=mode][data-v="1"]'); a.tap('[data-act=via][data-v=internet]'); a.tap('[data-act=n][data-n="3"]'); a.tap('[data-act=sgoals]'); a.tap('[data-act=start]'); a.wait('X.G'); a.tap('#lsheet .x'); code = a.ev('X.G.gid')
     check('a short game starts with its two goals', a.ev('X.S.x===96&&X.S.goals.length===2'), a.ev('[X.S.x,X.S.goals]')); c, e, t = Dev(b, 'Ben'), Dev(b, 'Cleo'), Dev(b, 'Table'); c.join('Ben', code); ok = c.wait('X.G&&X.G.mySeat==="B"')
-    e.p.close(); e.open(f'?j={code}&s=C&h=A&n=3&v=s&x=1'); check('a link into a short game opens it', ok and e.wait('X.G&&X.G.gid==="' + code + '"&&X.G.mySeat==="C"&&X.S&&X.S.x===96'), e.ev('X.G&&[X.G.gid,X.G.mySeat,X.G.x]'))
+    e.p.close(); e.open(f'?g={code}&j={code}&s=C&h=A&c=3&v=s&x=1'); check('a link into a short game opens it', ok and e.wait('X.G&&X.G.gid==="' + code + '"&&X.G.mySeat==="C"&&X.S&&X.S.x===96'), e.ev('X.G&&[X.G.gid,X.G.mySeat,X.G.x]'))
     t.table(code); check('a table joins', t.wait('X.G&&X.G.table&&X.G.known')); play([a, c, e], "X.S.phase==='turn'&&X.G.moves.length>12", watch=[t]); w = t.ev('X.S.cur')
     for _ in range(60):
         if t.ev("X.S.ask.k==='turn'&&!X.playing") and settle(a, c, e, t): break
