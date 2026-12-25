@@ -11,7 +11,7 @@ rd = lambda *p: open(os.path.join(R, *p), encoding='utf-8').read()
 def jsc(js):
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t: t.write(js)
     p = subprocess.run([JSC, t.name], capture_output=True, text=True); os.unlink(t.name); return p.stdout + p.stderr
-t = jsc('\n'.join([rd('src', 'cards.js'), rd('src', 'art.js'), rd('src', 'engine.js'), rd('tests', 'cards_test.js')])); print('== cards_test.js\n' + t); ok = 'all passed' in t
+t = jsc('\n'.join([rd('src', 'cards.js'), rd('src', 'art.js'), rd('src', 'art1.js'), rd('src', 'art2.js'), rd('src', 'engine.js'), rd('tests', 'cards_test.js')])); print('== cards_test.js\n' + t); ok = 'all passed' in t
 if o.check or not ok: sys.exit(0 if ok else 1)
 code = '\n'.join([rd('src', 'cards.js'), rd('src', 'engine.js'), rd('src', 'ai.js')]); test = rd('tests', 'balance.js')
 def play(games, lean=None):

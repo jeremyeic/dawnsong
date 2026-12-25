@@ -5,7 +5,7 @@
 <script type="module">
 import * as T3 from '../src/vendor/three.module.min.js'; self.THREE = {...T3};
 const q = new URLSearchParams(location.search), load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'src/' + f; s.onload = ok; s.onerror = no; document.head.append(s); });
-for (const f of ['cards.js', 'engine.js', 'art.js']) await load(f); await load('places.js'); await load('birds.js'); await load('world.js');
+for (const f of ['cards.js', 'engine.js', 'art.js', 'art1.js', 'art2.js']) await load(f); await load('places.js'); await load('birds.js'); await load('world.js');
 const s = document.createElement('script'); s.textContent = 'self.W=WORLD;self.CD=CARDS;self.CC=C;self.EN=E;self.AR=ART;self.BR=typeof BIRDS==="undefined"?null:BIRDS;self.PA=typeof PAINT==="undefined"?null:PAINT;'; document.head.append(s);
 // a garden from the address: season, birds (full | half | none | list of ids per bed), x (expansion bits), seat
 const FULL = [['0o', '0l', '0c', '0a', '07'], ['0u', '0r', '09', '0b', '0f'], ['0e', '05', '0s', '0q', '0t']], HALF = [['08', '07', '0c'], ['06', '0d', '09'], ['05', '0q']];
