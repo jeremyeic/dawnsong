@@ -115,13 +115,13 @@ def t_alerts(b):
 
 def t_short(b):
     a = Dev(b, 'Ann'); a.p.fill('#myname', 'Ann'); a.tap('[data-act=mode][data-v="1"]'); a.tap('[data-act=via][data-v=internet]'); a.tap('[data-act=n][data-n="3"]'); a.tap('[data-act=sgoals]'); a.tap('[data-act=start]'); a.wait('X.G'); a.tap('#lsheet .x'); code = a.ev('X.G.gid')
-    check('a short game starts with its two goals', a.ev('X.S.x===96&&X.S.goals.length===2'), a.ev('[X.S.x,X.S.goals]')); c, e, t = Dev(b, 'Ben'), Dev(b, 'Cleo'), Dev(b, 'Table'); c.join('Ben', code); ok = c.wait('X.G&&X.G.mySeat==="B"')
+    check('a short game starts with its two goals', a.ev('X.S.x===96&&X.S.goals.length===2'), a.ev('[X.S.x,X.S.goals]')); c, e, t = Dev(b, 'Ben'), Dev(b, 'Cleo'), Dev(b, 'Table'); c.join('Ben', code); ok = c.wait('X.G&&X.G.mySeat==="B"'); e.join('Cleo', code); ok = e.wait('X.G&&X.G.mySeat==="C"') and ok      # only somebody who has a seat ever gets a link to it
     e.p.close(); e.open(f'?g={code}&j={code}&s=C&h=A&c=3&v=s&x=1'); check('a link into a short game opens it', ok and e.wait('X.G&&X.G.gid==="' + code + '"&&X.G.mySeat==="C"&&X.S&&X.S.x===96'), e.ev('X.G&&[X.G.gid,X.G.mySeat,X.G.x]'))
     t.table(code); check('a table joins', t.wait('X.G&&X.G.table&&X.G.known')); play([a, c, e], "X.S.phase==='turn'&&X.G.moves.length>12", watch=[t]); w = t.ev('X.S.cur')
     for _ in range(60):
         if t.ev("X.S.ask.k==='turn'&&!X.playing") and settle(a, c, e, t): break
         m = next((d for d in (a, c, e) if d.ev('X.canAct()&&X.legal().length')), None); m and m.ev(f'X.act({PICK})')
-    n = t.ev('X.G.moves.length'); t.ev("X.act(X.legal().find(c=>c[0]==='p'))"); check('food can be taken on the table', settle(a, c, e, t) and a.ev('X.G.moves.length') == n + 1, where(a, c, e, t))
+    n = t.ev('X.G.moves.length'); t.wait('X.canAct()&&X.legal().some(c=>c[0]==="p")'); did = t.ev("[X.act(X.legal().find(c=>c[0]==='p')),X.legal(),X.S.ask,X.playing,X.canAct()]"); check('food can be taken on the table', settle(a, c, e, t) and a.ev('X.G.moves.length') == n + 1, [n, did, where(a, c, e, t)])
     play([a, c, e], watch=[t]); check('a whole short game ends the same everywhere', same(a, c, e, t) and all(d.ev('!!X.S.over') for d in (a, c, e, t)), where(a, c, e, t)); check('it ends when somebody has six birds', a.ev('Object.values(X.S.P).some(p=>p.beds[0].length===6)'))
     a.tap('[data-act=rematch]'); check('playing again stays short', c.wait('X.ui.invite') and a.ev('X.G.x') == 96)
 
