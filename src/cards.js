@@ -1,6 +1,6 @@
 // ===== CARDS: birds, season goals and aims, as data. Ids are frozen once live: add at the end, never reorder. =====
 // id, name, latin, w: wingspan in cm, beds (c canopy, m meadow, s shore), cost (letters s seed b berry g grub f fish n nectar, * any),
-// pts, sh nest (cup hollow scrape ledge any), eggs it can hold, pow {on, do:[effects], opt, see}, x: the expansion it needs
+// pts, sh nest (cup hollow scrape ledge any), eggs it can hold, pow {on, do:[effects], opt, see}, x: the expansion it needs (16: none, only that a game from before they came doesn't have it)
 // Effects: food f n | tray fs | egg where n (me, bed, any, or a nest) | draw n | store f | swarm hand/deck | hunt cm |
 //          trade * * | all effect | again | move | invite (another bird here) | pay f (then the rest)
 const CARDS = [
@@ -228,19 +228,83 @@ const CARDS = [
   ['66','Toucan Barbet','Semnornis ramphastinus',30,'c','bb',0,'hollow',3,{on:'visit',do:[['food','b',1],['store','b']],opt:1},4],
   ['67','Coppersmith Barbet','Psilopogon haemacephalus',26,'c','b',0,'hollow',4,{on:'watch',when:'canopy',do:[['store','b']]},4],
   ['68','Rosy-faced Lovebird','Agapornis roseicollis',24,'m','s',0,'hollow',4,{on:'visit',do:[['egg','any',1],['swarm','hand']],opt:1},4],
+  // More birds (set b): x 16, which every new game has. Ordinary birds, not an expansion.
+  ['69','Blue-and-yellow Macaw','Ara ararauna',110,'cs','sb*',4,'hollow',2,{on:'visit',do:[['food','s',1],['swarm','deck']]},16],
+  ['6a','Sun Parakeet','Aratinga solstitialis',47,'ms','s',2,'hollow',4,{on:'visit',do:[['tray','sb'],['swarm','hand']],opt:1},16],
+  ['6b','Eclectus Parrot','Eclectus roratus',72,'cs','b*',6,'hollow',2,{on:'arrive',do:[['egg','hollow',1],['food','b',1]]},16],
+  ['6c','Crimson Rosella','Platycercus elegans',53,'cm','sb',0,'hollow',5,{on:'visit',do:[['food','s',1],['egg','hollow',1]],opt:1},16],
+  ['6d','Eastern Rosella','Platycercus eximius',48,'m','s',4,'hollow',5,{on:'visit',do:[['pay','s'],['draw',1],['food','b',1]],opt:1},16],
+  ['6e','Australian King Parrot','Alisterus scapularis',62,'cm','sb',5,'hollow',4,{on:'visit',do:[['tray','s'],['move']],opt:1},16],
+  ['6f','Pink Cockatoo','Cacatua leadbeateri',81,'m','ss',4,'hollow',3,{on:'season',do:[['egg','hollow',1],['food','s',1]]},16],
+  ['6g','Saddle-billed Stork','Ephippiorhynchus senegalensis',255,'ms','ffg',6,'ledge',2,{on:'visit',do:[['tray','gf'],['hunt',35]]},16],
+  ['6h','Golden Parakeet','Guaruba guarouba',60,'c','sb',5,'hollow',3,{on:'last',do:[['egg','me',2],['egg','hollow',2]]},16],
+  ['6i','Keel-billed Toucan','Ramphastos sulfuratus',110,'c','b*',2,'hollow',3,{on:'visit',do:[['food','b',1],['draw',1]],opt:1},16],
+  ['6j','Collared Aracari','Pteroglossus torquatus',48,'c','b',0,'hollow',3,{on:'season',do:[['swarm','deck'],['swarm','deck']]},16],
+  ['6k','Agami Heron','Agamia agami',95,'s','ff',6,'ledge',2,{on:'visit',do:[['tray','f'],['hunt',30]]},16],
+  ['6l','Elegant Trogon','Trogon elegans',41,'cs','gb',3,'hollow',3,{on:'visit',do:[['tray','gb'],['egg','me',1]]},16],
+  ['6m','Cuban Trogon','Priotelus temnurus',38,'c','bn',7,'hollow',3,null,16],
+  ['6n','Cuban Tody','Todus multicolor',14,'cms','g',0,'hollow',4,{on:'visit',do:[['tray','g'],['egg','hollow',1]]},16],
+  ['6o','Purple Gallinule','Porphyrio martinica',55,'s','sb',1,'scrape',5,{on:'visit',do:[['tray','sb'],['egg','scrape',1]]},16],
+  ['6p','Violet-tailed Sylph','Aglaiocercus coelestis',16,'c','n',2,'cup',2,{on:'visit',do:[['tray','n'],['egg','me',1]]},16],
+  ['6q','Marvellous Spatuletail','Loddigesia mirabilis',12,'cm','nn',6,'cup',2,{on:'arrive',do:[['draw',1],['invite']]},16],
+  ['6r','Booted Racket-tail','Ocreatus underwoodii',12,'c','n',5,'cup',2,{on:'visit',do:[['pay','n'],['draw',1],['draw',1]],opt:1},16],
+  ['6s','Ruby-topaz Hummingbird','Chrysolampis mosquitus',13,'m','n',2,'cup',2,{on:'watch',when:'meadow',do:[['food','n',1]]},16],
+  ['6t','Crimson Topaz','Topaza pella',20,'cs','n*',4,'cup',2,{on:'visit',do:[['food','n',1],['food','g',1]]},16],
+  ['6u','African Pygmy Kingfisher','Ispidina picta',18,'cm','g',2,'hollow',5,{on:'visit',do:[['pay','g'],['egg','me',1],['draw',1]],opt:1},16],
+  ['6v','Spangled Cotinga','Cotinga cayana',36,'c','bb',7,'cup',2,null,16],
+  ['6w','Pompadour Cotinga','Xipholena punicea',35,'c','bb',4,'cup',1,{on:'visit',do:[['all',['food','b',1]],['store','b']]},16],
+  ['6x','Red-capped Manakin','Ceratopipra mentalis',18,'c','b',5,'cup',2,{on:'visit',do:[['pay','b'],['again']],opt:1},16],
+  ['6y','Blue Manakin','Chiroxiphia caudata',22,'c','bg',6,'cup',2,{on:'visit',do:[['swarm','hand'],['again']],opt:1},16],
+  ['6z','Green-headed Tanager','Tangara seledon',20,'c','bg',5,'cup',3,{on:'visit',do:[['tray','bg'],['swarm','hand']],opt:1},16],
+  ['70','Golden Tanager','Tangara arthus',21,'c','b',1,'cup',2,{on:'visit',do:[['tray','b'],['draw',1]],opt:1},16],
+  ['71','Painted Stork','Mycteria leucocephala',155,'ms','ff*',8,'ledge',4,null,16],
+  ['72','Masked Crimson Tanager','Ramphocelus nigrogularis',26,'cs','bg',1,'cup',3,{on:'visit',do:[['food','g',1],['egg','bed',1]],opt:1},16],
+  ['73','Red-legged Honeycreeper','Cyanerpes cyaneus',19,'cm','nb',5,'cup',2,{on:'visit',do:[['food','*',1]]},16],
+  ['74','African Pygmy Goose','Nettapus auritus',50,'s','s',3,'hollow',6,{on:'arrive',do:[['egg','me',2],['food','s',1]]},16],
+  ['75','Swallow Tanager','Tersina viridis',26,'cs','bg',5,'hollow',3,{on:'visit',do:[['food','b',1],['move']]},16],
+  ['76','Green Jay','Cyanocorax yncas',35,'cm','*',2,'cup',4,{on:'visit',do:[['egg','me',1],['trade','*','*']],opt:1},16],
+  ['77','Blue Jay','Cyanocitta cristata',40,'cm','s*',6,'cup',4,{on:'watch',when:'hunt',do:[['draw',1]]},16],
+  ['78','Indigo Bunting','Passerina cyanea',20,'m','s',4,'cup',4,{on:'arrive',do:[['draw',1],['egg','cup',1]]},16],
+  ['79','Prothonotary Warbler','Protonotaria citrea',22,'s','g',0,'hollow',5,{on:'visit',do:[['draw',1],['egg','hollow',1]],opt:1},16],
+  ['7a','Wood Duck','Aix sponsa',70,'cs','ss',4,'hollow',6,{on:'arrive',do:[['egg','me',3]]},16],
+  ['7b','Splendid Fairywren','Malurus splendens',15,'m','g',2,'cup',3,{on:'watch',when:'meadow',do:[['egg','cup',1]]},16],
+  ['7c','Rainbow Pitta','Pitta iris',29,'cs','gg',1,'scrape',4,{on:'visit',do:[['food','g',1],['store','g']]},16],
+  ['7d','Indian Pitta','Pitta brachyura',32,'cm','g',1,'scrape',5,{on:'season',do:[['food','g',1],['egg','scrape',1]]},16],
+  ['7e','Rainbow Bee-eater','Merops ornatus',35,'ms','g',0,'hollow',5,{on:'visit',do:[['tray','g'],['egg','bed',1]],opt:1},16],
+  ['7f','Southern Carmine Bee-eater','Merops nubicoides',47,'ms','gg',1,'hollow',3,{on:'visit',do:[['swarm','hand'],['tray','g'],['draw',1]],opt:1},16],
+  ['7g','Red-crested Turaco','Tauraco erythrolophus',52,'cm','bb',4,'ledge',2,{on:'watch',when:'invite',do:[['food','b',1]]},16],
+  ['7h','Great Blue Turaco','Corythaeola cristata',100,'c','bb*',6,'ledge',2,{on:'visit',do:[['food','b',1],['egg','ledge',1]]},16],
+  ['7i','African Emerald Cuckoo','Chrysococcyx cupreus',34,'c','g',4,'any',1,{on:'arrive',do:[['egg','cup',1],['egg','hollow',1]]},16],
+  ['7j','Golden-breasted Starling','Lamprotornis regius',40,'m','gg',4,'hollow',4,{on:'visit',do:[['pay','g'],['swarm','deck'],['draw',1]],opt:1},16],
+  ['7k','Violet-backed Starling','Cinnyricinclus leucogaster',33,'cm','b',0,'hollow',3,{on:'visit',do:[['tray','bg'],['draw',1]],opt:1},16],
+  ['7l','Purple Grenadier','Granatina ianthinogaster',17,'m','s',0,'cup',4,{on:'visit',do:[['egg','me',1],['food','s',1]],opt:1},16],
+  ['7m','Wilson’s Bird-of-paradise','Diphyllodes respublica',29,'c','bg*',7,'cup',2,{on:'visit',do:[['egg','any',1],['trade','*','*']],opt:1},16],
+  ['7n','King Bird-of-paradise','Cicinnurus regius',30,'c','bb',6,'hollow',2,{on:'visit',do:[['pay','b'],['egg','any',2]],opt:1},16],
+  ['7o','Blue Bird-of-paradise','Paradisornis rudolphi',50,'c','bb*',7,'cup',1,{on:'arrive',do:[['egg','cup',1],['egg','any',1],['draw',1]]},16],
+  ['7p','Flame Bowerbird','Sericulus ardens',40,'cm','b*',3,'cup',2,{on:'visit',do:[['store','b'],['trade','*','*']],opt:1},16],
+  ['7q','Lady Amherst’s Pheasant','Chrysolophus amherstiae',75,'cm','sg',5,'scrape',5,{on:'arrive',do:[['food','s',1],['food','g',1],['egg','scrape',1]]},16],
+  ['7r','Temminck’s Tragopan','Tragopan temminckii',80,'c','sb',6,'ledge',4,{on:'last',do:[['egg','bed',3]]},16],
+  ['7s','Nicobar Pigeon','Caloenas nicobarica',75,'cs','ss*',7,'ledge',1,{on:'visit',do:[['swarm','deck'],['move']]},16],
+  ['7t','Rose-crowned Fruit Dove','Ptilinopus regina',38,'cs','b',4,'ledge',1,{on:'visit',do:[['food','b',1]]},16],
+  ['7u','Orange Fruit Dove','Ptilinopus victor',35,'c','bb',5,'ledge',1,{on:'visit',do:[['store','b']]},16],
+  ['7v','Long-tailed Broadbill','Psarisomus dalhousiae',31,'cs','gg',3,'cup',5,{on:'visit',do:[['swarm','hand'],['egg','bed',1]],opt:1},16],
+  ['7w','Asian Fairy-bluebird','Irena puella',39,'c','bb',5,'cup',2,{on:'visit',do:[['all',['egg','cup',1]],['tray','b']]},16],
+  ['7x','Red-billed Blue Magpie','Urocissa erythroryncha',55,'cm','g*',5,'cup',4,{on:'visit',do:[['hunt',34],['trade','*','*']]},16],
+  ['7y','Collared Kingfisher','Todiramphus chloris',34,'ms','fg',0,'hollow',4,{on:'visit',do:[['tray','gf'],['store','f']]},16],
+  ['7z','Mrs Gould’s Sunbird','Aethopyga gouldiae',16,'cm','n',4,'cup',3,{on:'visit',do:[['pay','n'],['egg','cup',1],['draw',1]],opt:1},16],
 ];
 const C = {}; CARDS.forEach(a => { const [id,name,latin,w,beds,cost,pts,sh,eggs,pow,x] = a; C[id] = {id,name,latin,w,beds,cost,pts,sh,eggs,pow,x:x||0}; });
 // Season goals and aims count something in one player's garden: `n(all birds there, player)`
 const inBed = b => (L,p) => p.beds[b].length, inSh = s => L => L.filter(q => C[q.c].sh === s || C[q.c].sh === 'any').length, eggsIn = f => L => L.reduce((t,q) => t + (f(q) ? q.e : 0), 0);
 const many = f => L => L.filter(q => f(C[q.c],q)).length, eats = k => many(c => c.cost.includes(k)), eggsOn = s => eggsIn(q => C[q.c].sh === s || C[q.c].sh === 'any'), kinds = f => L => new Set(L.map(q => f(C[q.c],q)).filter(Boolean)).size;
-const FOOD5 = ['s','b','g','f','n'], lives = b => many(c => c.beds.includes('cms'[b]));                            // birds at home in a habitat, wherever they sit
+const FOOD5 = ['s','b','g','f','n'], homeIn = b => many(c => c.beds.includes('cms'[b]));                            // birds at home in a habitat, wherever they sit
 const pairs = f => (L,p) => p.beds.reduce((t,b) => t + b.filter((q,i) => i && f(C[b[i-1].c],C[q.c])).length, 0);   // neighbours in a row that go together
-const ends = last => (L,p) => p.beds.reduce((t,b) => t + (b.length ? b[last ? b.length-1 : 0].e : 0), 0);            // eggs on the first or the last bird of every row
+const edgeEggs = last => (L,p) => p.beds.reduce((t,b) => t + (b.length ? b[last ? b.length-1 : 0].e : 0), 0);            // eggs on the first or the last bird of every row
 const letters = k => L => L.reduce((t,q) => t + C[q.c].cost.split(k).length - 1, 0);                                  // how much of a food the invitations asked for
 const GOALS = [
-  {id:'0',t:'Birds at home in the canopy, wherever they sit',n:lives(0)}, {id:'1',t:'Birds at home in the meadow, wherever they sit',n:lives(1)}, {id:'2',t:'Birds at home on the shore, wherever they sit',n:lives(2)},
+  {id:'0',t:'Birds at home in the canopy, wherever they sit',n:homeIn(0)}, {id:'1',t:'Birds at home in the meadow, wherever they sit',n:homeIn(1)}, {id:'2',t:'Birds at home on the shore, wherever they sit',n:homeIn(2)},
   {id:'3',t:'Birds that nest in hollows',n:inSh('hollow')}, {id:'4',t:'Birds that weave cups',n:inSh('cup')}, {id:'5',t:'Birds that nest on the ground',n:inSh('scrape')},
-  {id:'6',t:'Eggs on the first bird of each row',n:ends(false)}, {id:'7',t:'Eggs on the last bird of each row',n:ends(true)},
+  {id:'6',t:'Eggs on the first bird of each row',n:edgeEggs(false)}, {id:'7',t:'Eggs on the last bird of each row',n:edgeEggs(true)},
   {id:'8',t:'Birds with stored food or a flock',n:L => L.filter(q => q.s || q.u).length}, {id:'9',t:'Nests holding exactly one egg',n:many((c,q) => q.e === 1)},
   {id:'a',t:'Neighbours in a row that share a food',n:pairs((a,b) => FOOD5.some(k => a.cost.includes(k) && b.cost.includes(k)))}, {id:'b',t:'Birds with wingspans over a metre',n:many(c => c.w > 100)},
   {id:'c',t:'Eggs on birds worth three points or less',n:eggsIn(q => C[q.c].pts <= 3)}, {id:'d',t:'Birds that nest on ledges',n:inSh('ledge')},

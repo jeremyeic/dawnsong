@@ -148,7 +148,7 @@ const link = c => `<button class="cl" data-act="gcard" data-c="${c.id}">${c.name
 const deeds = c => c.pow?c.pow.do.map(d => d[0]==='all'?d[1]:d):[], does = (c,k,u) => deeds(c).some(d => d[0]===k&&(u==null||d[1]===u)), together = (a,b) => [...a.beds].some(k => b.beds.includes(k));
 const visits = c => !!c.pow&&c.pow.on==='visit';
 // a few others that fit, best first, the same every time
-const some = (c,ok,val,n=3) => birds().filter(o => o.id!==c.id&&(!o.x||o.x===c.x)&&ok(o)).map((o,i) => [o,val?val(o):0,i]).sort((a,b) => b[1]-a[1]||a[2]-b[2]).slice(0,n).map(z => link(z[0]));
+const some = (c,ok,val,n=3) => birds().filter(o => o.id!==c.id&&(!o.x||o.x===16||o.x===c.x)&&ok(o)).map((o,i) => [o,val?val(o):0,i]).sort((a,b) => b[1]-a[1]||a[2]-b[2]).slice(0,n).map(z => link(z[0]));
 // does this goal or aim count the bird, once it has lived in the garden for a while? Goals that count nearly everybody say nothing about it
 const NOFOOD = {s:0,b:0,g:0,f:0,n:0,h:0};
 function counted(c,L,f){
@@ -171,7 +171,7 @@ function fits(c){
   if(visits(c)&&!does(c,'again')) add('To wake it once more:',some(c,o => does(o,'again')&&together(c,o),null,2));
   if(does(c,'hunt')) out.push(`Hunting is a gamble: ${Math.round(100*birds().filter(o => o.w<deeds(c).find(d => d[0]==='hunt')[1]).length/CARDS.length)} out of 100 birds are small enough.`);
   if(c.eggs>4) out.push(`Its nest holds ${c.eggs} eggs, more than most, so it’s a good place for your last visits to the meadow.`);
-  add('Aims that count it:',counted(c,AIMS,'s')); add('Season goals that count it:',counted(c,GOALS,'n').map(t => `“${t}”`));
+  add('Aims that count it:',counted(c,AIMS,'s')); add('Season goals that count it:',counted(c,GOALS.filter(z => !z.x),'n').map(t => `“${t}”`));
   return out;
 }
 function card(id){
@@ -406,6 +406,69 @@ const FACTS = {
   'Toucan Barbet':'Pairs sing together, and their duet carries far through the cloud forest. It lives in Colombia and Ecuador.',
   'Coppersmith Barbet':'Its call goes tonk, tonk, tonk, like a smith hammering on copper.',
   'Rosy-faced Lovebird':'Pairs sit close together and tidy each other’s feathers, and that’s how lovebirds got their name.',
+  'Blue-and-yellow Macaw':'It likes to nest in the tops of dead palm trees. When it’s excited, the bare white skin on its face blushes pink.',
+  'Sun Parakeet':'Young ones are mostly green, and turn golden as they grow up. Many people keep one as a pet, but in the wild it has become rare.',
+  'Eclectus Parrot':'The male is bright green, and the female is red and blue. For a long time people took them for two different kinds of parrot.',
+  'Crimson Rosella':'In many places the young ones are mostly green, and turn red as they grow up. It lives in the forests of eastern Australia, and visits gardens too.',
+  'Eastern Rosella':'It’s said to be named after Rose Hill, near Sydney, where settlers saw many of them. Escaped cage birds now live in New Zealand as well.',
+  'Australian King Parrot':'Only the male has a red head, the female’s is green. The way into its nest is high up in a hollow tree, but the eggs often lie far below, close to the ground.',
+  'Pink Cockatoo':'When it opens its crest, you see bands of red and yellow. It’s also called Major Mitchell’s cockatoo, after an explorer.',
+  'Saddle-billed Stork':'It’s one of the tallest storks, as tall as many a ten-year-old child. You can tell a pair apart by their eyes: hers are yellow and his are dark.',
+  'Golden Parakeet':'It lives only in the north of Brazil, and wears the yellow and green of the Brazilian flag. Several grown-ups help to raise the chicks.',
+  'Keel-billed Toucan':'It’s the national bird of Belize. To sleep, it turns its colourful bill over its back and folds its tail on top.',
+  'Collared Aracari':'It’s a small, slim toucan. At night up to 6 of them squeeze into one hole in a tree, with their tails folded over their backs.',
+  'Agami Heron':'It’s one of the most colourful herons, and one of the hardest to find. It stands still in the shade beside forest streams, and strikes with a very long bill.',
+  'Elegant Trogon':'It lives mostly in Mexico, but some fly north to nest in the canyons of Arizona. Many people travel there just to see one.',
+  'Cuban Trogon':'It’s the national bird of Cuba, where it’s called the tocororo, after its call. It wears the red, white and blue of the Cuban flag.',
+  'Cuban Tody':'This tiny bird lives only in Cuba. It digs a little tunnel into a bank of earth and lays its eggs at the end.',
+  'Purple Gallinule':'Its long yellow toes let it walk over lily pads without sinking. Young birds often help to feed the next chicks in the family.',
+  'Violet-tailed Sylph':'The male’s shining tail is longer than the rest of him. It lives in the cloud forests of Colombia and Ecuador.',
+  'Marvellous Spatuletail':'The male has only 4 tail feathers. Two of them are long wires with a blue disc at the end, and he waves them about when he dances. It lives only in the north of Peru.',
+  'Booted Racket-tail':'It looks as if it were wearing fluffy boots. The male’s tail ends in two little paddles, like tennis rackets.',
+  'Ruby-topaz Hummingbird':'The male looks almost black until the light falls on him. Then his head glows ruby red, and his throat shines like gold.',
+  'Crimson Topaz':'It’s one of the largest hummingbirds. It lives along forest rivers in South America, and often hangs its nest over the water.',
+  'African Pygmy Kingfisher':'It’s one of the smallest kingfishers in the world, and it hardly ever fishes. It hunts insects in woods and grassland, often far from water.',
+  'Spangled Cotinga':'The male hardly ever makes a sound with his voice, but his wings whirr when he flies. He glows turquoise in the treetops of the Amazon.',
+  'Pompadour Cotinga':'It’s named after Madame de Pompadour, a famous lady at the court of the French king. The male is deep crimson with white wings.',
+  'Red-capped Manakin':'The male slides backwards along a branch so smoothly that it looks like a moonwalk. He also makes loud snaps with his wings.',
+  'Blue Manakin':'The males dance as a team. They sit side by side on a branch, and one after another they flutter up in front of the female and go to the end of the row.',
+  'Green-headed Tanager':'In a picture it’s hard to miss, but among sunlit leaves its colours make it hard to find. It lives in the forests near the Atlantic coast of South America.',
+  'Golden Tanager':'It lives in the cloud forests of the Andes, and looks for insects on mossy branches. It often travels in a group with many other kinds of small birds.',
+  'Painted Stork':'The pink feathers near its tail look as if somebody had painted them. It feels for fish with its bill half open in the water.',
+  'Masked Crimson Tanager':'It likes the trees at the edge of lakes and rivers in the Amazon forest. It’s named after its black mask.',
+  'Red-legged Honeycreeper':'After nesting, the male loses his bright blue feathers and turns mostly green. Only his red legs give him away.',
+  'African Pygmy Goose':'It’s really a duck, and one of the smallest in the world. It lives mostly on the seeds of water lilies.',
+  'Swallow Tanager':'It isn’t a swallow, but it catches insects in the air like one. It nests at the end of a tunnel in a bank of earth.',
+  'Green Jay':'It eats nearly anything. Some have been seen using a twig to get at insects under the bark.',
+  'Blue Jay':'There’s no blue dye in its feathers: they only look blue because of the way they scatter the light. It can copy the scream of a hawk.',
+  'Indigo Bunting':'It travels by night and finds its way by the stars. Scientists worked that out by showing it the sky in a planetarium.',
+  'Prothonotary Warbler':'It nests in holes in trees that stand in dark, quiet water. It’s named after clerks of the Pope, who are said to have worn yellow robes.',
+  'Wood Duck':'It has sharp claws, so it can sit on a branch like a songbird. A hundred years ago it had nearly died out, and nest boxes helped to bring it back.',
+  'Splendid Fairywren':'When a butcherbird calls, which hunts small birds, the male often sings straight after it. The females seem to listen more closely then.',
+  'Rainbow Pitta':'It hops about on the forest floor in northern Australia and eats earthworms. It often puts wallaby droppings around its nest, perhaps to hide the smell.',
+  'Indian Pitta':'One of its names in India means “nine colours”. It often calls at sunrise and sunset.',
+  'Rainbow Bee-eater':'It digs a tunnel into sandy ground for its nest. It loosens the earth with its bill and kicks it out with its feet.',
+  'Southern Carmine Bee-eater':'Hundreds of pairs nest together in one river bank. Sometimes it rides on the back of a big bustard and catches the insects that fly up.',
+  'Red-crested Turaco':'It lives only in Angola, and it’s the national bird there. When several call together, they sound a little like monkeys.',
+  'Great Blue Turaco':'It’s the largest turaco. It runs and leaps along the branches, but it’s a poor flyer, and mostly glides from tree to tree.',
+  'African Emerald Cuckoo':'Its song has 4 notes, and some people hear “Hello, Judy” in it. Like many cuckoos, it lays its eggs in the nests of other birds.',
+  'Golden-breasted Starling':'It lives in dry parts of East Africa. A small group works as a team, and all of them bring food to the chicks.',
+  'Violet-backed Starling':'Only the male is violet. The female is brown with streaks, and looks like another kind of bird altogether. The pair lines its nest with fresh green leaves.',
+  'Purple Grenadier':'The straw-tailed whydah lays its eggs in this bird’s nest. The male whydah even sings the grenadier’s songs.',
+  'Wilson’s Bird-of-paradise':'The male clears every fallen leaf from his little stage on the forest floor. The blue on his head isn’t feathers, it’s bare skin.',
+  'King Bird-of-paradise':'It’s the smallest bird-of-paradise. The male’s tail has two long wires, each with a green curl at the end.',
+  'Blue Bird-of-paradise':'The male hangs upside down from a branch, spreads his blue feathers and hums. It sounds more like a machine than a bird.',
+  'Flame Bowerbird':'The male builds a little avenue of sticks and dances beside it. While a female watches, the black of his yellow eyes grows and shrinks.',
+  'Lady Amherst’s Pheasant':'It’s named after Sarah Amherst, whose husband sent the first one to London about 200 years ago. The male’s tail is much longer than the rest of him.',
+  'Temminck’s Tragopan':'When he dances, the male unrolls a bright blue and red bib from his throat. Most pheasants nest on the ground, but this one nests in trees.',
+  'Nicobar Pigeon':'It’s the closest living relative of the dodo. It flies in flocks from one small island to another to look for food.',
+  'Rose-crowned Fruit Dove':'You hear it far more often than you see it, because it sits still among the leaves. It swallows berries whole and spreads their seeds through the forest.',
+  'Orange Fruit Dove':'It lives only on a few islands of Fiji. The male is bright orange with a green head, and his song sounds like a ticking clock.',
+  'Long-tailed Broadbill':'Its nest is a big hanging bag, often over a stream. Several birds may build it together.',
+  'Asian Fairy-bluebird':'It loves figs, and meets hornbills and pigeons in the same trees when they’re ripe. Only the male has the shining blue back.',
+  'Red-billed Blue Magpie':'More than half of its length is tail. It’s bold and curious, and eats almost anything, from fruit to lizards.',
+  'Collared Kingfisher':'It lives along coasts and among mangroves, and often catches small crabs. Sometimes it digs its nest into a termite nest on a tree.',
+  'Mrs Gould’s Sunbird':'It’s named after Elizabeth Gould, who drew hundreds of birds for her husband’s famous books.',
 };
 return {html,toc,card,facts:FACTS};
 })();

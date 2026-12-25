@@ -17,18 +17,18 @@ function check(S){
   for(const w of E.seatsOf(S)){ const p=S.P[w]; for(const k in p.food) ok(p.food[k]>=0,'food below zero',S); ok(!p.food.n&&!p.food.h,'a food that isn’t in this game',S); ok(p.nest>=0,'nest below zero',S); ok(p.beds[0].length<=6&&!p.beds[1].length&&!p.beds[2].length,'the flock',S); for(const q of p.beds[0]){ u+=q.u; ok(q.e>=0&&q.e<=C[q.c].eggs,'eggs out of range',S); } }
   same(u,S.under.length,'flocked cards',S);
 }
-const seen={}, stat={};
+const seen={}, stat={}; let dried=0;
 for(const x of [32,96]) for(let n=1;n<=5;n++) for(let k=0;k<ROUNDS*8;k++){
-  const gid=(x*100+n*1000+k).toString(36).padStart(5,'s'); let S=E.newGame({gid,n,x}); const codes=[]; check(S); same(S.goals.length,x&64?2:0,'goals',S);
-  try{ while(S.phase!=='over'){ const L=E.legal(S), inv=L.filter(c=>c[0]==='i'); const c=inv.length&&rnd()<.8?pick(inv):pick(L); seen[S.ask.k]=(seen[S.ask.k]||0)+1; S=E.apply(S,c); codes.push(c); check(S); if(codes.length>1250) throw new Error('never ends'); } }catch(e){ fail(e.message,S); continue; }
-  const T=E.seatsOf(S).map(w=>S.P[w].left); ok(new Set(T).size===1,'not the same number of turns: '+T,S); ok(E.seatsOf(S).some(w=>S.P[w].beds[0].length===6),'over without six birds',S);
+  const gid=(x*100+n*1000+k).toString(36).padStart(5,'s'); let S=E.newGame({gid,n,x}); const codes=[]; let dry=false; check(S); same(S.goals.length,x&64?2:0,'goals',S);
+  try{ while(S.phase!=='over'){ const L=E.legal(S), inv=L.filter(c=>c[0]==='i'); const c=inv.length&&rnd()<.8?pick(inv):pick(L); seen[S.ask.k]=(seen[S.ask.k]||0)+1; S=E.apply(S,c); codes.push(c); check(S); if(S.fx.some(f=>f.k==='last'&&f.dry)){ dry=true; ok(!S.deck.length&&(S.show.includes(null)||S.tray.includes(null)),'ended for want of cards, but there were some',S); } if(codes.length>1250) throw new Error('never ends'); } }catch(e){ fail(e.message,S); continue; }
+  const T=E.seatsOf(S).map(w=>S.P[w].left); ok(new Set(T).size===1,'not the same number of turns: '+T,S); const six=E.seatsOf(S).some(w=>S.P[w].beds[0].length===6); ok(six||dry,'over without six birds, and cards were left',S); if(!six) dried++;
   for(const w of E.seatsOf(S)){ const p=S.P[w], sc=E.score(S,w); same(sc.total,p.beds[0].reduce((t,q)=>t+C[q.c].pts+q.e+q.u,0)+p.nest+S.goals.reduce((t,g)=>t+GOALS.find(z=>z.id===g).n(p.beds[0],p),0),'score',S); }
   const best=Math.max(...E.seatsOf(S).map(w=>E.score(S,w).total)); ok(S.over.win.length&&S.over.win.every(w=>E.score(S,w).total===best),'the winner',S);
   let R=P.fresh({gid,n,x,moves:[]}); for(const c of codes) R=P.step(R,c); same(P.stateHash(R[R.length-1]),P.stateHash(S),'a replay came out different',S);
   const z=stat[n]=stat[n]||{g:0,m:0,t:0,l:0}; z.g++; z.m+=codes.length; z.t+=T[0]; z.l=Math.max(z.l,codes.length);
 }
 for(const k of ['keep','turn','take','lay','tray','tuck','welcome','draw','hunt','hand','unlay','yes']) ok(seen[k],'never asked: '+k);
-print('decisions seen: '+JSON.stringify(seen)); for(const n in stat){ const z=stat[n]; print('  '+n+' seats, played at random: '+(z.t/z.g).toFixed(1)+' turns each, '+(z.m/z.g/n).toFixed(1)+' touches each, longest '+z.l+' moves'); }
+print('decisions seen: '+JSON.stringify(seen)+', games that ran out of cards: '+dried); for(const n in stat){ const z=stat[n]; print('  '+n+' seats, played at random: '+(z.t/z.g).toFixed(1)+' turns each, '+(z.m/z.g/n).toFixed(1)+' touches each, longest '+z.l+' moves'); }
 // ---- positions by hand. make() gives A's turn with a chosen flock, reserve and shows
 const id=art=>SHORT_CARDS.find(a=>C[a[0]].name===art)[0], by=f=>SHORT_CARDS.map(a=>a[0]).filter(f), power=(k,v)=>by(c=>{ const w=C[c].pow; return w&&(w.on==='always'?w.is[0]===k&&(v==null||w.is[1]===v):w.do[0][0]===k&&w.do.length===1&&(v==null||w.do[0][1]===v)); })[0], plain=by(c=>!C[c].pow);
 function make(o){ let S=E.newGame({gid:'hand1',n:o.n||2,x:o.x||32}); while(S.ask.k==='keep') S=E.apply(S,E.legal(S)[0]); const p=S.P.A; p.beds[0]=(o.flock||[]).map((c,i)=>({c,i:900+i,e:0,s:0,u:0})); p.hand=[...(o.hand||[])]; Object.assign(p.food,{s:0,b:0,g:0,f:0},o.food||{}); p.nest=o.nest==null?1:o.nest; if(o.show) S.show=[...o.show]; if(o.foods) o.foods.forEach((f,i)=>{ const c=by(c=>C[c].back===f)[i+3]; S.tray[i]=f; S.pile[i]=c; }); return S; }

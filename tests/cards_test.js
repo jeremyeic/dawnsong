@@ -30,7 +30,7 @@ CARDS.forEach((a,i)=>{
   if(!c.name||c.name.length>26) no(id,'name'); if(!/^[A-Z][a-z]+ [a-z-]+$/.test(c.latin)) no(id,'latin '+c.latin);
   if(!num(c.w,5,370)) no(id,'wingspan'); if(!/^c?m?s?$/.test(c.beds)||!c.beds) no(id,'beds '+c.beds);
   if(!/^[sbgfn*]{0,3}$/.test(c.cost)) no(id,'cost '+c.cost);                  // the pay code holds three letters at most
-  if(!num(c.pts,0,9)) no(id,'points'); if(!NEST.includes(c.sh)) no(id,'nest'); if(!num(c.eggs,1,6)) no(id,'eggs'); if(![0,1,2,4].includes(c.x)) no(id,'expansion');
+  if(!num(c.pts,0,9)) no(id,'points'); if(!NEST.includes(c.sh)) no(id,'nest'); if(!num(c.eggs,1,6)) no(id,'eggs'); if(![0,1,2,4,16].includes(c.x)) no(id,'expansion');      // 16: ordinary birds, in every new game
   const pw=c.pow; if(pw===undefined) no(id,'pow missing'); if(!pw) return;
   if(!ON.includes(pw.on)) no(id,'on '+pw.on); if(!Array.isArray(pw.do)||!pw.do.length||pw.do.length>4) no(id,'do');
   pw.do.forEach(d=>{ const e=effectOk(d,pw,c); if(e) no(id,e); });
@@ -43,8 +43,8 @@ CARDS.forEach((a,i)=>{
 for(const k of ['name','latin']){ const seen={}; CARDS.forEach(a=>{ const v=C[a[0]][k]; if(seen[v]) no(a[0],k+' already used by '+seen[v]); seen[v]=a[0]; }); }
 for(const [L,what] of [[GOALS,'goal'],[AIMS,'aim']]){ const seen={}; L.forEach((g,i)=>{ if(g.id!==i.toString(36)) no(what+' '+g.id,'out of order'); if(seen[g.t]) no(what+' '+g.id,'same words twice'); seen[g.t]=1; if(![0,1,2,4].includes(g.x||0)) no(what+' '+g.id,'expansion'); if(!g.t||typeof (g.n||g.s)!=='function'||what==='aim'&&!g.name) no(what+' '+g.id,'fields'); }); }
 // 2. the descriptions the painter and the 3D valley read
-const BEAKS=['cone','thin','dagger','stout','tiny','curve','up','duck','hook','parrot','bent','chisel','cross','horn','needle','pouch','puffin','shoe','shovel','skim','spoon','toucan'];
-const TAILS=['square','fork','stream','wedge','plume','round','tip','cock','bustle','curl','fan','lyre','racket','train'], hex=v=>/^#[0-9a-f]{6}$/i.test(v), nums=(a,n)=>Array.isArray(a)&&a.length>=n&&a.slice(0,n).every(v=>typeof v==='number'&&isFinite(v));
+const BEAKS=['cone','thin','dagger','stout','tiny','curve','up','duck','hook','parrot','bent','chisel','cross','horn','needle','pouch','puffin','shoe','shovel','skim','spoon','toucan','stork'];
+const TAILS=['square','fork','stream','wedge','plume','round','tip','cock','bustle','curl','fan','lyre','racket','train','sylph','spatule','paddle','cross','steps','flare','pins','curlwires','discwires'], hex=v=>/^#[0-9a-f]{6}$/i.test(v), nums=(a,n)=>Array.isArray(a)&&a.length>=n&&a.slice(0,n).every(v=>typeof v==='number'&&isFinite(v));
 const MARKS=new Set();
 for(const id in C){ const s=ART.SP[id]; if(!s){ no(id,'no description'); continue; }
   if(!nums(s.b,3)||!nums(s.n,4)||!(s.h>5&&s.h<40)||!nums(s.t,2)||!TAILS.includes(s.t[2])||!(s.l>=0&&s.l<130)) no(id,'build'); if(!BEAKS.includes(s.k[0])||!(s.k[1]>0)||!hex(s.k[2])) no(id,'beak '+s.k); if(!hex(s.lc)) no(id,'leg colour');
@@ -55,7 +55,7 @@ const count=S=>S.deck.length+S.disc.length+S.under.length+S.show.filter(Boolean)
 let r=7; const pick=L=>{ r=(Math.imul(r,1103515245)+12345)>>>0; return L[Math.floor(r/4294967296*L.length)]; };
 const DID={food:1,egg:1,draw:1,store:1,swarm:1,hunt:1,move:1,invite:1,pay:1};
 function tryOut(id,b,round){
-  const c=C[id], pw=c.pow; let S=E.newGame({gid:id+round,n:2,x:c.x}), me=null, woke=0, did=0, turns=0, closing=false; const ends=pw.on==='season'||pw.on==='last';
+  const c=C[id], pw=c.pow; let S=E.newGame({gid:id+round,n:2,x:c.x|16}), me=null, woke=0, did=0, turns=0, closing=false; const ends=pw.on==='season'||pw.on==='last';
   while(S.ask.k==='keep') S=E.apply(S,'kvv0');
   const w=S.on, p=S.P[w], n=count(S), pull=k=>{ let i=S.deck.indexOf(k); if(i>=0){ S.deck.splice(i,1); return 1; } i=S.show.indexOf(k); if(i>=0){ S.show[i]=S.deck.pop(); return 1; } const o=E.seatsOf(S).find(z=>S.P[z].hand.includes(k)); if(!o) return 0; S.P[o].hand.splice(S.P[o].hand.indexOf(k),1,S.deck.pop()); return 1; };
   if(!pull(id)) throw new Error('not in the game'); p.hand.push(id);
@@ -84,8 +84,9 @@ for(const id in C){ const c=C[id]; if(!c.pow) continue; let woke=0, did=0;
   for(const [L,w,n] of [[GOALS,want.g,'goal'],[AIMS,want.a,'aim']]) for(const id in w) [one,two].forEach((p,i)=>{ const got=val(L,id,p); if(got!==w[id][i]) no(n+' '+id,'"'+L.find(z=>z.id===id).t+'" gives '+got+' in garden '+(i+1)+', counted by hand '+w[id][i]); });
   made.forEach(id=>delete C[id]); }
 // 5. the spread, for reading
-const by=f=>{ const o={}; CARDS.forEach(a=>{ if(C[a[0]].x) return; for(const k of [].concat(f(C[a[0]]))) o[k]=(o[k]||0)+1; }); return JSON.stringify(o).replace(/"/g,''); };
-print(CARDS.length+' birds: '+[0,1,2,4].map(x=>'x'+x+' '+CARDS.filter(a=>(a[10]||0)===x).length).join(', ')+'; '+GOALS.length+' goals, '+AIMS.length+' aims');
-print('  base habitats '+by(c=>[...c.beds])+' nests '+by(c=>c.sh)); print('  base foods '+by(c=>[...new Set(c.cost)])+' when '+by(c=>c.pow?c.pow.on:'none'));
-print('  base wings: 30 cm or less '+CARDS.filter(a=>!a[10]&&a[3]<=30).length+', over 75 cm '+CARDS.filter(a=>!a[10]&&a[3]>75).length+'; points '+by(c=>c.pts));
+const by=(x,f)=>{ const o={}; CARDS.forEach(a=>{ if(C[a[0]].x!==x) return; for(const k of [].concat(f(C[a[0]]))) o[k]=(o[k]||0)+1; }); return JSON.stringify(o).replace(/"/g,''); };
+print(CARDS.length+' birds: '+[0,16,1,2,4].map(x=>'x'+x+' '+CARDS.filter(a=>(a[10]||0)===x).length).join(', ')+'; '+GOALS.length+' goals, '+AIMS.length+' aims');
+for(const [x,w] of [[0,'first birds (0):'],[16,'more birds (16):']]){                         // a new game has both
+  print('  '+w+' habitats '+by(x,c=>[...c.beds])+' nests '+by(x,c=>c.sh)); print('    foods '+by(x,c=>[...new Set(c.cost)])+' food to pay '+by(x,c=>c.cost.length)+' when '+by(x,c=>c.pow?c.pow.on:'none'));
+  const n=ok=>CARDS.filter(a=>(a[10]||0)===x&&ok(a[3])).length; print('    wings: under 25 cm '+n(w=>w<25)+', 25 to 39 '+n(w=>w>24&&w<40)+', 40 to 100 '+n(w=>w>39&&w<101)+', over a metre '+n(w=>w>100)+'; points '+by(x,c=>c.pts)); }
 print('  '+MARKS.size+' kinds of marking'); print(bad?bad+' FAILED':'all passed');
