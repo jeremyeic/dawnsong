@@ -6,114 +6,114 @@
 // Always: wild f (powers that look for f take any food) | any f (f pays for any food) | less 1 (birds cost 1 food less) | eggless 1 |
 //   take 1 (one more card) | lay 1 (one more egg) | egged 1 (birds arrive with an egg) | welcome 1 (a food for each bird invited) | wing cm
 const SHORT_CARDS = [
-  ['p0','06','g',1,4,{on:'visit',do:[['take','g']]}],                                           // Robin
-  ['p1','05','f',2,3,{on:'visit',do:[['take','f']]}],                                           // Kingfisher
-  ['p2','01','s',2,3,{on:'visit',do:[['take','s']]}],                                           // Goldfinch
-  ['p3','0h','b',2,3,{on:'visit',do:[['take','b']]}],                                           // Waxwing
-  ['p4','34','bb',2,3,{on:'visit',do:[['take','*']]}],                                          // Toco Toucan
+  ['p0','06','g',3,4,{on:'visit',do:[['take','g']]}],                                           // Robin
+  ['p1','05','f',4,2,{on:'visit',do:[['take','f']]}],                                           // Kingfisher
+  ['p2','01','s',3,3,{on:'visit',do:[['take','s']]}],                                           // Goldfinch
+  ['p3','0h','b',3,3,{on:'visit',do:[['take','b']]}],                                           // Waxwing
+  ['p4','34','bbb',6,3,{on:'visit',do:[['take','*']]}],                                         // Toco Toucan
   ['p5','6i','b*',3,3,{on:'visit',do:[['take','bs']]}],                                         // Keel-billed Toucan
-  ['p6','77','s',1,3,{on:'visit',do:[['take','sb']]}],                                          // Blue Jay
-  ['p7','76','g',1,3,{on:'visit',do:[['take','gs']]}],                                          // Green Jay
-  ['p8','0g','b',0,2,{on:'visit',do:[['take','b'],['egg','right',1]]}],                         // Rainbow Lorikeet
-  ['p9','1z','ff',1,2,{on:'visit',do:[['take','f'],['take','f']]}],                             // Roseate Spoonbill
-  ['pa','6o','g',0,5,{on:'visit',do:[['take','gs']]}],                                          // Purple Gallinule
-  ['pb','7e','gg',0,4,{on:'visit',do:[['take','g'],['egg','me',1]]}],                           // Rainbow Bee-eater
-  ['pc','0o','bbb',1,2,{on:'visit',do:[['take','b'],['egg','any',1]]}],                         // Resplendent Quetzal
-  ['pd','32','ss',1,2,{on:'visit',do:[['take','s'],['take','b']]}],                             // Scarlet Macaw
-  ['pe','6j','b',1,3,{on:'visit',do:[['take','bg']]}],                                          // Collared Aracari
-  ['pf','4l','g*',1,3,{on:'visit',do:[['take','g'],['hunt',25]]}],                              // Kookaburra
-  ['pg','5h','*',1,2,{on:'visit',do:[['take','*']]}],                                           // Malachite Sunbird
-  ['ph','0u','se',1,2,{on:'visit',do:[['take','s'],['take','g']]}],                             // Common Crane
-  ['pi','2y','f',0,2,{on:'visit',do:[['take','f'],['egg','left',1]]}],                          // Blue-footed Booby
-  ['pj','1h','gg',2,4,{on:'visit',do:[['flock','g']]}],                                         // Bee-eater
-  ['pk','0s','ff',3,2,{on:'visit',do:[['flock','f']]}],                                         // Osprey
-  ['pl','10','ss',3,3,{on:'visit',do:[['flock','s']]}],                                         // Hawfinch
-  ['pm','5q','bb',3,2,{on:'visit',do:[['flock','b']]}],                                         // Green Honeycreeper
-  ['pn','20','fg',2,3,{on:'visit',do:[['flock','fg']]}],                                        // Scarlet Ibis
-  ['po','69','sb',2,2,{on:'visit',do:[['flock','sb']]}],                                        // Blue-and-yellow Macaw
-  ['pp','40','gs',1,4,{on:'visit',do:[['flock','gs']]}],                                        // Superb Starling
-  ['pq','2s','fff',2,2,{on:'visit',do:[['flock','f'],['take','f']]}],                           // Dalmatian Pelican
-  ['pr','7f','gge',2,3,{on:'visit',do:[['flock','g'],['take','g']]}],                           // Southern Carmine Bee-eater
-  ['ps','6a','sse',2,3,{on:'visit',do:[['flock','s'],['take','s']]}],                           // Sun Parakeet
-  ['pt','7g','bbe',2,2,{on:'visit',do:[['flock','b'],['take','b']]}],                           // Red-crested Turaco
+  ['p6','77','s',2,3,{on:'visit',do:[['take','sb']]}],                                          // Blue Jay
+  ['p7','76','g',2,3,{on:'visit',do:[['take','gs']]}],                                          // Green Jay
+  ['p8','0g','b',1,3,{on:'visit',do:[['take','b'],['egg','right',1]]}],                         // Rainbow Lorikeet
+  ['p9','1z','ff',5,2,{on:'visit',do:[['take','f'],['take','f']]}],                             // Roseate Spoonbill
+  ['pa','6o','g',2,5,{on:'visit',do:[['take','gs']]}],                                          // Purple Gallinule
+  ['pb','7e','gg',1,5,{on:'visit',do:[['take','g'],['egg','me',1]]}],                           // Rainbow Bee-eater
+  ['pc','0o','bbb',3,2,{on:'visit',do:[['take','b'],['egg','any',1]]}],                         // Resplendent Quetzal
+  ['pd','32','ss',3,2,{on:'visit',do:[['take','s'],['take','b']]}],                             // Scarlet Macaw
+  ['pe','6j','b',2,3,{on:'visit',do:[['take','bg']]}],                                          // Collared Aracari
+  ['pf','4l','g*',3,3,{on:'visit',do:[['take','g'],['hunt',30]]}],                              // Kookaburra
+  ['pg','5h','*',2,2,{on:'visit',do:[['take','*']]}],                                           // Malachite Sunbird
+  ['ph','0u','se',2,2,{on:'visit',do:[['take','s'],['take','g']]}],                             // Common Crane
+  ['pi','2y','f',1,2,{on:'visit',do:[['take','f'],['egg','left',1]]}],                          // Blue-footed Booby
+  ['pj','1h','gg',4,4,{on:'visit',do:[['flock','g']]}],                                         // Bee-eater
+  ['pk','0s','ff',4,2,{on:'visit',do:[['flock','f']]}],                                         // Osprey
+  ['pl','10','sss',6,2,{on:'visit',do:[['flock','s']]}],                                        // Hawfinch
+  ['pm','5q','bb',4,2,{on:'visit',do:[['flock','b']]}],                                         // Green Honeycreeper
+  ['pn','20','fg',3,3,{on:'visit',do:[['flock','fg']]}],                                        // Scarlet Ibis
+  ['po','69','sb',2,3,{on:'visit',do:[['flock','sb']]}],                                        // Blue-and-yellow Macaw
+  ['pp','40','gs',3,4,{on:'visit',do:[['flock','gs']]}],                                        // Superb Starling
+  ['pq','2s','fff',6,2,{on:'visit',do:[['flock','f'],['take','f']]}],                           // Dalmatian Pelican
+  ['pr','7f','gge',4,3,{on:'visit',do:[['flock','g'],['take','g']]}],                           // Southern Carmine Bee-eater
+  ['ps','6a','sss',5,3,{on:'visit',do:[['flock','s'],['take','s']]}],                           // Sun Parakeet
+  ['pt','7g','bbb',4,3,{on:'visit',do:[['flock','b'],['take','b']]}],                           // Red-crested Turaco
   ['pu','4s','sbe',3,2,{on:'visit',do:[['flock','*']]}],                                        // Victoria Crowned Pigeon
-  ['pv','71','ffe',4,3,{on:'visit',do:[['flock','f']]}],                                        // Painted Stork
-  ['pw','1y','*e',1,1,{on:'visit',do:[['flock','*']]}],                                         // Greater Flamingo
-  ['px','4o','s',0,5,{on:'visit',do:[['egg','me',1]]}],                                         // Budgerigar
+  ['pv','71','ffe',5,3,{on:'visit',do:[['flock','f']]}],                                        // Painted Stork
+  ['pw','1y','*e',2,1,{on:'visit',do:[['flock','*']]}],                                         // Greater Flamingo
+  ['px','4o','s',1,5,{on:'visit',do:[['egg','me',1]]}],                                         // Budgerigar
   ['py','02','g',0,6,{on:'visit',do:[['egg','me',1]]}],                                         // Wren
-  ['pz','44','ss',2,6,{on:'visit',do:[['egg','me',1]]}],                                        // Ostrich
-  ['q0','4u','s',0,4,{on:'visit',do:[['egg','left',1]]}],                                       // Gouldian Finch
-  ['q1','7b','g',0,4,{on:'visit',do:[['egg','right',1]]}],                                      // Splendid Fairywren
-  ['q2','2v','f',1,1,{on:'visit',do:[['egg','left',1]]}],                                       // Emperor Penguin
-  ['q3','7q','sg',0,5,{on:'visit',do:[['egg','any',1]]}],                                       // Lady Amherst’s Pheasant
-  ['q4','4b','bg',0,5,{on:'visit',do:[['egg','any',1]]}],                                       // Himalayan Monal
-  ['q5','25','s*',1,5,{on:'visit',do:[['egg','hollow',1]]}],                                    // Mandarin Duck
+  ['pz','44','ss',3,5,{on:'visit',do:[['egg','me',1]]}],                                        // Ostrich
+  ['q0','4u','s',2,4,{on:'visit',do:[['egg','left',1]]}],                                       // Gouldian Finch
+  ['q1','7b','g',3,3,{on:'visit',do:[['egg','right',1]]}],                                      // Splendid Fairywren
+  ['q2','2v','f',3,1,{on:'visit',do:[['egg','left',1]]}],                                       // Emperor Penguin
+  ['q3','7q','sg',1,5,{on:'visit',do:[['egg','any',1]]}],                                       // Lady Amherst’s Pheasant
+  ['q4','4b','bg',1,5,{on:'visit',do:[['egg','any',1]]}],                                       // Himalayan Monal
+  ['q5','25','s',1,4,{on:'visit',do:[['egg','hollow',1]]}],                                     // Mandarin Duck
   ['q6','7a','sb',2,5,{on:'visit',do:[['egg','hollow',1]]}],                                    // Wood Duck
-  ['q7','41','ss',2,4,{on:'visit',do:[['egg','cup',1]]}],                                       // Village Weaver
+  ['q7','41','ss',3,4,{on:'visit',do:[['egg','cup',1]]}],                                       // Village Weaver
   ['q8','3n','gb',2,4,{on:'visit',do:[['egg','cup',1]]}],                                       // Baltimore Oriole
   ['q9','1l','se',2,5,{on:'visit',do:[['egg','scrape',1]]}],                                    // Golden Pheasant
-  ['qa','30','ff',3,2,{on:'visit',do:[['egg','ledge',1]]}],                                     // Inca Tern
-  ['qb','7s','sbe',2,2,{on:'visit',do:[['eggs','ledge',1]]}],                                   // Nicobar Pigeon
-  ['qc','3j','gbe',2,4,{on:'visit',do:[['eggs','hollow',1]]}],                                  // Eastern Bluebird
-  ['qd','6t','b*e',2,2,{on:'visit',do:[['eggs','cup',1]]}],                                     // Crimson Topaz
-  ['qe','74','sse',1,5,{on:'visit',do:[['eggs','scrape',1]]}],                                  // African Pygmy Goose
-  ['qf','1o','g**',3,2,{on:'visit',do:[['hunt',80]]}],                                          // Golden Eagle
-  ['qg','3w','gg*',3,1,{on:'visit',do:[['hunt',105]]}],                                         // Harpy Eagle
-  ['qh','04','g*',2,3,{on:'visit',do:[['hunt',60]]}],                                           // Peregrine
-  ['qi','54','gg',2,4,{on:'visit',do:[['hunt',50]]}],                                           // Snowy Owl
-  ['qj','53','gge',3,3,{on:'visit',do:[['hunt',75]]}],                                          // Eurasian Eagle-Owl
-  ['qk','51','ffe',3,2,{on:'visit',do:[['hunt',90]]}],                                          // White-tailed Eagle
-  ['ql','3q','g',1,4,{on:'visit',do:[['hunt',28]]}],                                            // Greater Roadrunner
-  ['qm','3x','g*e',2,2,{on:'visit',do:[['hunt',45],['take','g']]}],                             // Secretarybird
-  ['qn','52','bbe',3,2,{on:'visit',do:[['hunt',35],['take','b']]}],                             // Great Hornbill
-  ['qo','0b','ss',1,4,{on:'visit',do:[['swarm','deck']]}],                                      // Barnacle Goose
-  ['qp','3l','gs',1,3,{on:'visit',do:[['swarm','deck']]}],                                      // Red-winged Blackbird
-  ['qq','6f','ss',2,2,{on:'visit',do:[['swarm','deck']]}],                                      // Pink Cockatoo
-  ['qr','1i','gg',3,3,{on:'visit',do:[['bird',1]]}],                                            // Lilac-breasted Roller
+  ['qa','30','ff',5,2,{on:'visit',do:[['egg','ledge',1]]}],                                     // Inca Tern
+  ['qb','7s','sbe',3,2,{on:'visit',do:[['eggs','ledge',1]]}],                                   // Nicobar Pigeon
+  ['qc','3j','gbe',0,4,{on:'visit',do:[['eggs','hollow',1]]}],                                  // Eastern Bluebird
+  ['qd','6t','b*e',3,2,{on:'visit',do:[['eggs','cup',1]]}],                                     // Crimson Topaz
+  ['qe','74','sse',5,5,{on:'visit',do:[['eggs','scrape',1]]}],                                  // African Pygmy Goose
+  ['qf','1o','g**',4,2,{on:'visit',do:[['hunt',80]]}],                                          // Golden Eagle
+  ['qg','3w','gg*',4,1,{on:'visit',do:[['hunt',105]]}],                                         // Harpy Eagle
+  ['qh','04','g*',3,3,{on:'visit',do:[['hunt',60]]}],                                           // Peregrine
+  ['qi','54','gg',3,4,{on:'visit',do:[['hunt',50]]}],                                           // Snowy Owl
+  ['qj','53','ggg',5,2,{on:'visit',do:[['hunt',75]]}],                                          // Eurasian Eagle-Owl
+  ['qk','51','ffe',4,2,{on:'visit',do:[['hunt',90]]}],                                          // White-tailed Eagle
+  ['ql','3q','g',3,4,{on:'visit',do:[['hunt',30]]}],                                            // Greater Roadrunner
+  ['qm','3x','g*e',3,2,{on:'visit',do:[['hunt',45],['take','g']]}],                             // Secretarybird
+  ['qn','52','bbe',4,2,{on:'visit',do:[['hunt',35],['take','b']]}],                             // Great Hornbill
+  ['qo','0b','s',0,3,{on:'visit',do:[['swarm','deck']]}],                                       // Barnacle Goose
+  ['qp','3l','g',1,3,{on:'visit',do:[['swarm','deck']]}],                                       // Red-winged Blackbird
+  ['qq','6f','ss',3,2,{on:'visit',do:[['swarm','deck']]}],                                      // Pink Cockatoo
+  ['qr','1i','gg',4,3,{on:'visit',do:[['bird',1]]}],                                            // Lilac-breasted Roller
   ['qs','3c','bg',3,3,{on:'visit',do:[['bird',1]]}],                                            // Paradise Tanager
-  ['qt','7m','bbe',2,2,{on:'visit',do:[['bird',1],['egg','me',1]]}],                            // Wilson’s Bird-of-paradise
-  ['qu','09','g',1,4,{on:'visit',do:[['gift',1]]}],                                             // Hoopoe
+  ['qt','7m','bbe',3,2,{on:'visit',do:[['bird',1],['egg','me',1]]}],                            // Wilson’s Bird-of-paradise
+  ['qu','09','g',2,4,{on:'visit',do:[['gift',1]]}],                                             // Hoopoe
   ['qv','7j','gb',0,3,{on:'visit',do:[['gift',1],['egg','me',1]]}],                             // Golden-breasted Starling
   ['qw','7k','b',2,3,{on:'visit',do:[['draw',1]]}],                                             // Violet-backed Starling
-  ['qx','36','bb',0,2,{on:'visit',do:[['draw',1],['egg','right',1]]}],                          // Cock-of-the-rock
-  ['qy','4n','s',0,3,{on:'visit',do:[['swarm','hand'],['bird',1]]}],                            // Galah
-  ['qz','68','s',0,5,{on:'visit',do:[['swarm','hand'],['egg','me',1]]}],                        // Rosy-faced Lovebird
-  ['r0','6c','sb',1,4,{on:'visit',do:[['swarm','hand'],['take','*']]}],                         // Crimson Rosella
-  ['r1','6b','bb',0,2,{on:'visit',do:[['swarm','hand'],['egg','any',1]]}],                      // Eclectus Parrot
-  ['r2','6d','s*',1,4,{on:'visit',do:[['swarm','hand'],['gift',1]]}],                           // Eastern Rosella
-  ['r3','33','sse',2,2,{on:'visit',do:[['pay','s'],['swarm','deck'],['swarm','deck']]}],        // Hyacinth Macaw
-  ['r4','2m','f',0,2,{on:'visit',do:[['pay','f'],['swarm','deck'],['swarm','deck']]}],          // Puffin
+  ['qx','36','b',0,2,{on:'visit',do:[['draw',1],['egg','right',1]]}],                           // Cock-of-the-rock
+  ['qy','4n','ss',2,3,{on:'visit',do:[['swarm','hand'],['bird',1]]}],                           // Galah
+  ['qz','68','ss',1,4,{on:'visit',do:[['swarm','hand'],['egg','me',1]]}],                       // Rosy-faced Lovebird
+  ['r0','6c','sb',1,2,{on:'visit',do:[['swarm','hand'],['take','*']]}],                         // Crimson Rosella
+  ['r1','6b','bb',1,3,{on:'visit',do:[['swarm','hand'],['egg','any',1]]}],                      // Eclectus Parrot
+  ['r2','6d','s*',1,2,{on:'visit',do:[['swarm','hand'],['gift',1]]}],                           // Eastern Rosella
+  ['r3','33','sse',4,2,{on:'visit',do:[['pay','s'],['swarm','deck'],['swarm','deck']]}],        // Hyacinth Macaw
+  ['r4','2m','f',2,2,{on:'visit',do:[['pay','f'],['swarm','deck'],['swarm','deck']]}],          // Puffin
   ['r5','6k','f*',4,2,{on:'visit',do:[['pay','e'],['bird',1],['take','*']]}],                   // Agami Heron
-  ['r6','6m','bg',0,3,{on:'visit',do:[['pay','b'],['egg','any',1],['egg','any',1]]}],           // Cuban Trogon
-  ['r7','31','g',0,3,{on:'visit',do:[['pay','g'],['swarm','deck'],['egg','me',1]]}],            // Snail Kite
-  ['r8','3z','ff',1,1,{on:'visit',do:[['pay','e'],['swarm','deck'],['swarm','deck']]}],         // Shoebill
-  ['r9','0c','g',0,4,{on:'visit',do:[['all','gift'],['hunt',30]]}],                             // Barn Owl
-  ['ra','0m','g',0,4,{on:'visit',do:[['all','draw'],['egg','me',1]]}],                          // Swallow
-  ['rb','0n','b',0,4,{on:'visit',do:[['all','nest'],['take','b']]}],                            // Blackbird
-  ['rc','3i','s',0,3,{on:'visit',do:[['all','gift'],['swarm','deck']]}],                        // Northern Cardinal
-  ['rd','4a','sbg',1,4,{on:'visit',do:[['all','nest'],['egg','any',1]]}],                       // Indian Peafowl
-  ['re','0l','g*',4,3,{on:'always',is:['wild','g']}],                                           // Raven
-  ['rf','26','s*',3,4,{on:'always',is:['wild','s']}],                                           // Shoveler
-  ['rg','75','bg',4,3,{on:'always',is:['wild','b']}],                                           // Swallow Tanager
-  ['rh','2o','ff',5,1,{on:'always',is:['wild','f']}],                                           // Gannet
-  ['ri','7i','b',2,2,{on:'always',is:['any','b']}],                                             // African Emerald Cuckoo
-  ['rj','42','s',1,3,{on:'always',is:['any','s']}],                                             // Red Bishop
-  ['rk','7h','bb',2,2,{on:'always',is:['less',1]}],                                             // Great Blue Turaco
-  ['rl','4t','**',2,3,{on:'always',is:['take',1]}],                                             // Kea
-  ['rm','4w','bb',5,1,{on:'always',is:['lay',1]}],                                              // Raggiana Bird-of-paradise
+  ['r6','6m','bg',3,3,{on:'visit',do:[['pay','b'],['egg','any',1],['egg','any',1]]}],           // Cuban Trogon
+  ['r7','31','g',1,3,{on:'visit',do:[['pay','g'],['swarm','deck'],['egg','me',1]]}],            // Snail Kite
+  ['r8','3z','ff',2,1,{on:'visit',do:[['pay','e'],['swarm','deck'],['swarm','deck']]}],         // Shoebill
+  ['r9','0c','g',3,4,{on:'visit',do:[['all','gift'],['hunt',30]]}],                             // Barn Owl
+  ['ra','0m','g',2,4,{on:'visit',do:[['all','draw'],['egg','me',1]]}],                          // Swallow
+  ['rb','0n','b',3,4,{on:'visit',do:[['all','nest'],['take','b']]}],                            // Blackbird
+  ['rc','3i','ss',2,3,{on:'visit',do:[['all','gift'],['swarm','deck']]}],                       // Northern Cardinal
+  ['rd','4a','sbg',2,5,{on:'visit',do:[['all','nest'],['egg','any',1]]}],                       // Indian Peafowl
+  ['re','0l','g*',5,2,{on:'always',is:['wild','g']}],                                           // Raven
+  ['rf','26','s*',5,4,{on:'always',is:['wild','s']}],                                           // Shoveler
+  ['rg','75','bg',5,3,{on:'always',is:['wild','b']}],                                           // Swallow Tanager
+  ['rh','2o','ff',6,1,{on:'always',is:['wild','f']}],                                           // Gannet
+  ['ri','7i','b',4,2,{on:'always',is:['any','b']}],                                             // African Emerald Cuckoo
+  ['rj','42','s',4,3,{on:'always',is:['any','s']}],                                             // Red Bishop
+  ['rk','7h','bb',6,1,{on:'always',is:['less',1]}],                                             // Great Blue Turaco
+  ['rl','4t','**',5,3,{on:'always',is:['take',1]}],                                             // Kea
+  ['rm','4w','bb',5,2,{on:'always',is:['lay',1]}],                                              // Raggiana Bird-of-paradise
   ['rn','4r','b*',4,2,{on:'always',is:['egged',1]}],                                            // Satin Bowerbird
-  ['ro','7p','bb',4,1,{on:'always',is:['welcome',1]}],                                          // Flame Bowerbird
+  ['ro','7p','bb',6,1,{on:'always',is:['welcome',1]}],                                          // Flame Bowerbird
   ['rp','3u','gg',5,1,{on:'always',is:['wing',40]}],                                            // Andean Condor
-  ['rq','0k','g',3,1,{on:'always',is:['eggless',1]}],                                           // Cuckoo
-  ['rr','7o','bbb',9,1,null],                                                                   // Blue Bird-of-paradise
-  ['rs','7n','bbe',8,2,null],                                                                   // King Bird-of-paradise
+  ['rq','0k','g',5,1,{on:'always',is:['eggless',1]}],                                           // Cuckoo
+  ['rr','7o','bbb',8,1,null],                                                                   // Blue Bird-of-paradise
+  ['rs','7n','bbe',7,2,null],                                                                   // King Bird-of-paradise
   ['rt','6q','bb',6,2,null],                                                                    // Marvellous Spatuletail
-  ['ru','7r','bgs',8,4,null],                                                                   // Temminck’s Tragopan
-  ['rv','4c','sfe',8,2,null],                                                                   // Red-crowned Crane
-  ['rw','7c','gg',6,4,null],                                                                    // Rainbow Pitta
+  ['ru','7r','bgs',7,3,null],                                                                   // Temminck’s Tragopan
+  ['rv','4c','sfe',6,3,null],                                                                   // Red-crowned Crane
+  ['rw','7c','gg',6,3,null],                                                                    // Rainbow Pitta
   ['rx','2u','fff',9,1,null],                                                                   // Wandering Albatross
-  ['ry','6v','bbb',8,2,null],                                                                   // Spangled Cotinga
-  ['rz','7z','bg',6,2,null],                                                                    // Mrs Gould’s Sunbird
+  ['ry','6v','bbb',7,2,null],                                                                   // Spangled Cotinga
+  ['rz','7z','bg',6,3,null],                                                                    // Mrs Gould’s Sunbird
 ];
 // the food on the back of each card, in the same order: for life, like the ids
 const BACKS = 'ggbsbbsfbgfsgssggbsbgbggbbfgbsbffsbfbsfssgfsgbfgggfbbggggbbsbgbsbgsbbbsfsbfgfbggbfsssfsggbbbfsbbffsgbgsssfgb';

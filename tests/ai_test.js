@@ -22,6 +22,20 @@ function checkView(S,w,d){
   if(S.cur===w&&!same(sorted(E.legal(S)),sorted(E.legal(V)))) fail('the view has other moves',S);
   if(JSON.stringify(S)!==before) fail('looking changed the state',S); return V;
 }
+// ---- The short game (x 32): reserves lie open, so only the deck, the discards, the cards beneath birds and the bird sides of the piles are
+// hidden. A pile keeps showing its food, or it would be another position.
+const SHORT_TABLE=[...TABLE,'round','last'], brief=S => (S.x&32)>0;
+function scrambleShort(S,w,d){
+  const Z=E.clone(S), cards=[...Z.deck,...Z.disc,...Z.under,...Z.pile.filter(Boolean)]; for(let i=cards.length-1;i>0;i--){ const j=d(i+1), t=cards[i]; cards[i]=cards[j]; cards[j]=t; }
+  Z.pile=Z.tray.map(f => f?cards.splice(cards.findIndex(c => C[c].back===f),1)[0]:null); for(const p of [Z.deck,Z.disc,Z.under]) for(let i=0;i<p.length;i++) p[i]=cards.pop();
+  if(cards.length||Z.pile.some((c,i) => c&&C[c].back!==Z.tray[i])) fail('the scrambled position is not a real one',S); Z.rng=d(2**31); Z.gid='other'; Z.fx=[{k:'draw',w,from:'d',c:Z.deck[0]}]; return Z;
+}
+function checkShort(S,w,d){
+  for(const k in S) if(![...SHORT_TABLE,...SECRET,...EITHER,'pile'].includes(k)) fail('a field of the short state that nobody has sorted into open or hidden: '+k,S);
+  const V=AI.view(S,w), before=JSON.stringify(S); out.views++; for(const k of [...SHORT_TABLE,'P']) if(k in S&&!same(S[k],V[k])) fail('the view changes something everybody sees: '+k,S);
+  const heap=z => sorted([].concat(z.deck,z.disc,z.under,z.pile.filter(Boolean))); if(!same(heap(S),heap(V))||S.deck.length!==V.deck.length) fail('the view loses or adds cards',S); if(V.pile.some((c,i) => (c?C[c].back:null)!==V.tray[i])) fail('a pile shows another food in the view',S);
+  for(let i=0;i<2;i++) if(!same(AI.view(scrambleShort(S,w,d),w),V)) fail('the view shows something hidden',S); if(S.cur===w&&!same(sorted(E.legal(S)),sorted(E.legal(V)))) fail('the view has other moves',S); if(JSON.stringify(S)!==before) fail('looking changed the state',S); return V;
+}
 const clock=(k,t) => { out.ms[k]=(out.ms[k]||0)+t; out.cnt[k]=(out.cnt[k]||0)+1; if(t>(out.worst[k]||0)) out.worst[k]=t; };
 function play(gid,n,x,lv,each){
   let S=E.newGame({gid,n,x}); S.gid0=gid;
@@ -30,6 +44,7 @@ function play(gid,n,x,lv,each){
     if(each) each(S,w,l,c); S=E.apply(S,c); S.gid0=gid; out.moves++; if(S.v>4000) { fail('the game never ends',S); return null; } }
   out.games++; return S;
 }
+const place=(S,w) => [S.first,...E.after(S,S.first)].indexOf(w);                      // the place in the turn order: who begins a short game is drawn by lot
 const totals=S => E.seatsOf(S).map(w => E.score(S,w).total);
 if(PART.part==='whole'){
   // every seat count and mix; every choice is checked for legality, some for peeking, for being the same twice, and in small slices
@@ -37,8 +52,8 @@ if(PART.part==='whole'){
   for(const [gid,n,x,lv] of PART.games){ const d=dice(E.seedOf(gid));
     play(gid,n,x,lv,(S,w,l,c) => { step++; out.met[S.ask.k+(S.ask.extra!=null?' extra':S.ask.brew?' brew':'')]=(out.met[S.ask.k+(S.ask.extra!=null?' extra':S.ask.brew?' brew':'')]||0)+1;
       if(step%PART.every&&S.ask.k!=='more'&&S.ask.k!=='move') return;
-      const V=checkView(S,w,d); for(const o of E.seatsOf(S)) if(o!==w&&step%3===0) checkView(S,o,d);
-      if(AI.move(AI.view(scramble(S,w,d),w),l,null)!==c) fail('other hidden cards, another move at level '+l,S);
+      const look=brief(S)?checkShort:checkView, mess=brief(S)?scrambleShort:scramble, V=look(S,w,d); for(const o of E.seatsOf(S)) if(o!==w&&step%3===0) look(S,o,d);
+      if(AI.move(AI.view(mess(S,w,d),w),l,null)!==c) fail('other hidden cards, another move at level '+l,S);
       const kept=JSON.stringify(V); if(AI.move(V,l,null)!==c) fail('asked twice, two answers at level '+l,S); if(JSON.stringify(V)!==kept) fail('choosing changed the view',S); out.twice++;
       for(const ms of [1,5]){ const q=AI.move(V,l,ms); if(!E.legal(S).includes(q)) fail('not legal when hurried ('+ms+' ms): '+q,S); }
       if(AI.advice&&step%2===0){ const A=AI.advice(V); out.tips++; if(!A.length||A.length>3) fail('advice: '+A.length+' tips',S); for(const a of A){ if(!E.legal(S).includes(a.code)) fail('advice is not legal: '+a.code,S); if(!/^[A-Z].{8,110}[.!]$/.test(a.why)) fail('advice reads badly: '+a.why,S); } if(new Set(A.map(a => a.code)).size<A.length) fail('the same advice twice',S); (out.said=out.said||{})[S.ask.k]=A.map(a => a.code+' '+a.why); }
@@ -47,12 +62,12 @@ if(PART.part==='whole'){
 }
 if(PART.part==='match'){
   // seat i of game g gets level a in turn, all the others level b, on the same deals for every seating
-  out.first=0; out.places=0; out.pts={a:0,b:0}; out.na=0; out.nb=0;
+  out.first=0; out.places=0; out.turns=[]; out.seat=Array(PART.seats).fill(0); out.pts={a:0,b:0}; out.na=0; out.nb=0;
   for(let g=PART.from;g<PART.from+PART.n;g++) for(let i=0;i<PART.seats;i++){ const lv=E.SEATS.slice(0,PART.seats).map((_,j) => j===i?PART.a:PART.b), S=play('m'+g.toString(36).padStart(4,'0'),PART.seats,PART.xs[g%PART.xs.length],lv); if(!S) continue;
-    const t=totals(S); if(S.over.win.includes(E.SEATS[i])) out.first+=1/S.over.win.length; out.places+=1+t.filter(v => v>t[i]).length; t.forEach((v,j) => { if(j===i){ out.pts.a+=v; out.na++; } else { out.pts.b+=v; out.nb++; } }); }
+    out.turns.push(S.P.A.left); for(const w of S.over.win) out.seat[place(S,w)]+=1/S.over.win.length; const t=totals(S); if(S.over.win.includes(E.SEATS[i])) out.first+=1/S.over.win.length; out.places+=1+t.filter(v => v>t[i]).length; t.forEach((v,j) => { if(j===i){ out.pts.a+=v; out.na++; } else { out.pts.b+=v; out.nb++; } }); }
   end();
 }
-if(PART.part==='score'){ out.pts=[]; out.parts={}; out.over=[]; for(let g=PART.from;g<PART.from+PART.n;g++){ const S=play('s'+g.toString(36).padStart(4,'0'),PART.seats,PART.xs[g%PART.xs.length],Array(PART.seats).fill(PART.a)); if(!S) continue; for(const w of E.seatsOf(S)){ const s=E.score(S,w); out.pts.push(s.total); for(const k in s) out.parts[k]=(out.parts[k]||0)+s[k]; out.over.push(E.all(S.P[w]).length); } } end(); }
+if(PART.part==='score'){ out.pts=[]; out.parts={}; out.over=[]; out.turns=[]; out.seat=Array(PART.seats).fill(0); out.moved=0; out.dry=0; for(let g=PART.from;g<PART.from+PART.n;g++){ const S=play('s'+g.toString(36).padStart(4,'0'),PART.seats,PART.xs[g%PART.xs.length],Array(PART.seats).fill(PART.a)); if(!S) continue; out.turns.push(S.P.A.left); out.moved+=S.v; for(const w of S.over.win) out.seat[place(S,w)]+=1/S.over.win.length; if(brief(S)&&!E.seatsOf(S).some(w => S.P[w].beds[0].length===6)) out.dry++; for(const w of E.seatsOf(S)){ const s=E.score(S,w); out.pts.push(s.total); for(const k in s) out.parts[k]=(out.parts[k]||0)+s[k]; out.over.push(E.all(S.P[w]).length); } } end(); }
 if(PART.part==='alone'){
   // one player: does every game end, and what does each goal reach by each season's end when it isn't one of the four on the table?
   out.pts=[]; out.idle={}; out.place=[0,0,0,0]; out.goalPts=0; let real=null; const N=GOALS.map(g => g.n);
