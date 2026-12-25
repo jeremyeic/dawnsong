@@ -18,7 +18,7 @@ READY = "() => window.__DS.S.over || (window.__DS.V && !window.__DS.playing && w
 PICK = """() => { const S=__DS.S, L=__DS.legal(), k=S.ask.k, by=c => L.filter(x => x[0]===c); if(k==='keep') return ['keep']; const i=by('i').sort((a,b) => C[b.slice(1,3)].pts-C[a.slice(1,3)].pts); if(k==='turn'){ if(i.length) return ['turn',i[0]]; const n=__DS.S.round%4; if(n===3&&by('e').length) return ['turn',by('e')[0]]; if(by('p').length&&n!==1) return ['turn',by('p')[0]]; return ['turn',by('d')[0]||by('p')[0]||by('e')[0]||L[0]]; } const c=L.find(x => x!=='n')||L[0]; return [k,c]; }""".replace('C[', "__IN('C')[")
 # until every new bird has its card, a known bird stands in for it here
 FILL = """() => { const C=__IN('C'), old=Object.values(C).filter(c => !c.short); let n=0; for(const [id,art,cost,pts,eggs,pow] of __IN('SHORT_CARDS')) if(!C[id]){ const o=old[7*n++%old.length]; C[id]={...o,id,art:o.id,cost:cost.replace(/e/g,''),ec:(cost.match(/e/g)||[]).length,pts,eggs,pow,x:32,short:1,back:'sbgf'[n%4]}; } return n; }"""
-bad = []; seen = set()
+bad = []; seen = set(); miss = []
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal'])
     for way in WHICH:
@@ -51,7 +51,13 @@ with sync_playwright() as p:
                         elif c[0] == 'h': T(f'.hand .card[data-c="{c[1:]}"]')
                         else: T(f'[data-act=code][data-k="{c}"]')
                     else:
-                        tap = lambda t: pg.evaluate("t => __IN('tapPlace')(t)", t)
+                        def tap(t):                    # a real touch, where the valley says the thing is; what the touch meets has to be that thing
+                            q = pg.evaluate("t => { const A={hand:[t.k],spot:[t.b,t.j],wader:[t.k],food:[t.k],nest:[],stone:[t.k],bird:[t.i]}[t.kind], q=WORLD.at(t.kind,...A); if(!q) return null; const h=__IN('pickAt')(q.x,q.y), e=document.elementFromPoint(q.x,q.y); return {x:q.x,y:q.y,hit:h&&{kind:h.kind,k:h.k,i:h.i,j:h.j},on:e?e.id||e.className||e.tagName:'nothing',w:innerWidth,h:innerHeight}; }", t)
+                            if not q: raise Exception(f'the valley has no place for {t}')
+                            h = q['hit'] or {}; key = {'hand': 'k', 'wader': 'k', 'food': 'k', 'bird': 'i', 'stone': 'k'}.get(t['kind'])
+                            if not (0 <= q['x'] <= q['w'] and 0 <= q['y'] <= q['h']): raise Exception(f'{t} is off the screen at {q}')
+                            if h.get('kind') != t['kind'] or key and h.get(key) != t[key]: miss.append(f'{way} {n}: a touch on {t} meets {q["hit"]} ({q["on"]})')
+                            pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(120)
                         if k == 'keep': tap({'kind': 'hand', 'k': 0}); tap({'kind': 'hand', 'k': 2}); tag('keep2'); T('[data-act=kgos]')
                         elif c[0] == 'i':
                             j = pg.evaluate("c => __DS.S.P[__DS.S.ask.w].hand.indexOf(c)", c[1:3]); tap({'kind': 'hand', 'k': j}); tag('sel'); tap({'kind': 'spot', 'b': 0, 'j': pg.evaluate("() => __DS.S.P[__DS.S.ask.w].beds[0].length")})
@@ -79,4 +85,5 @@ with sync_playwright() as p:
             if errs: bad.append(f'{way} {n}: page errors {errs[:4]}')
             pg.close()
     b.close()
+bad += miss[:12]
 print('PROBLEMS:' if bad else 'all fine', *bad, sep='\n  ' if bad else ' '); sys.exit(bool(bad))

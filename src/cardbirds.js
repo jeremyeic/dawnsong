@@ -48,8 +48,8 @@ document.addEventListener('visibilitychange',() => { if(!document.hidden) wake()
 const ease = x => x*x*(3-2*x), mix = (a,b,t) => a+(b-a)*t, part = (x,a,b) => ease(Math.min(1,Math.max(0,(x-a)/(b-a))));
 // where a bird stands on the page: the middle of its body, and how many pixels one of its units takes
 function stand(l,e){ const r=e.getBoundingClientRect(), [bx,by,bw,bh]=l.b.box, k=1/(Math.max(bw/r.width,bh/r.height)*1.07); return {x:r.left+r.width/2+(l.b.mid[0]-bx-bw/2)*k,y:r.top+r.height/2-(l.b.mid[1]-by-bh/2)*k,k}; }
-// its picture on the page now. An open page comes first, then the nearest
-function home(f){ const L=[...document.querySelectorAll('.bp')].filter(e => e.dataset.bird===f.id&&shown(e)), top=L.filter(e => e.closest('.sheet')), at=(document.querySelector('.sheet')?top:L).map(e => stand(f.l,e)); return at.sort((a,b) => Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0]||null; }
+// its picture on the page now. An open page comes first, then one in sight, then one scrolled out of sight; of several the nearest
+function home(f){ const all=[...document.querySelectorAll('.bp')].filter(e => e.dataset.bird===f.id&&e.offsetWidth), on=all.filter(shown), L=on.length?on:all, top=L.filter(e => e.closest('.sheet')), at=(document.querySelector('.sheet')?top:L).map(e => stand(f.l,e)); return at.sort((a,b) => Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0]||null; }
 function fly(card){
   const e=card&&(card.matches('.bp')?card:card.querySelector('.bp')), id=e&&e.dataset.bird, l=id&&live[id]; if(off||!raf||BIRDS.still||!l||!l.ok||!l.b.box||l.trip||trips.length>3) return false;
   const s=stand(l,e), size=l.b.reach*2*s.k, c=document.createElement('canvas'), px=Math.min(700,Math.round(size*Math.min(2,devicePixelRatio||1)*1.25)); c.className='flyer'; c.width=c.height=px; c.style.width=c.style.height=size+'px'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
