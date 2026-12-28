@@ -19,6 +19,16 @@ const O={old.strip()}; let bad=0, moves=0;
 for(const g of O){{ let S=E.newGame(g); const h=[]; try{{ for(const c of g.m){{ S=E.apply(S,c); h.push(P.stateHash(S)); }} }}catch(e){{ print('FAIL '+g.gid+' '+e.message); bad++; continue; }} moves+=g.m.length;
   const q=P.parse(g.s); if(h.join('')!==g.h||JSON.stringify(E.seatsOf(S).map(w=>E.score(S,w).total))!==JSON.stringify(g.sc)||!q||q.x!==g.x||q.newer||P.msgS({{...g,names:{{A:'Ana'}},moves:g.m,hostSeat:'A',bots:{{}}}})!==g.s){{ bad++; print('FAIL '+g.gid+' plays out differently'); }} }}
 print(O.length+' old games, '+moves+' moves'); print(bad?bad+' FAILED':'the same in both versions');"""))
+# The other way round: a game played here, with several steps in a row taken back, must stand the same in the older copy, step for step
+BACK = """let r=21; const pick=L=>{ r=(Math.imul(r,1103515245)+12345)>>>0; return L[Math.floor(r/4294967296*L.length)]; }; const out=[]; let most=0, undos=0;
+for(const x of %s) for(const n of [1,2,4]) for(let k=0;k<4;k++){ const g={gid:(x*1000+n*100+k).toString(36).padStart(5,'q'),n,x,moves:[]}; let st=P.fresh(g); const m=[], h=[]; for(let t=0;t<900&&!st[st.length-1].over;t++){ let run=0;
+  const go=c => { st=P.step(st,c); m.push(c); h.push(P.stateHash(st[st.length-1])); }, L=E.legal(st[st.length-1]); go(pick(L)); for(;;){ const b=st[st.length-1], a=st[st.length-2]; if(!a||b.over||a.phase!=='turn'||b.phase!=='turn'||a.cur!==b.cur||P.news(a,b)||pick([0,1,2])===0) break; go('u'); run++; undos++; } most=Math.max(most,run); } out.push({g,m,h}); }
+print(JSON.stringify({out,most,undos}));"""
+knows = 'true' not in jsc('\n'.join(filter(None, map(then, F))) + "\nprint(!!P.parse('Nabcdeb30AAna').newer)")
+sent = jsc('\n'.join(map(now, F)) + '\n' + BACK % ('[0,15,31,32,96]' if knows else '[0,15]'))
+print(jsc('\n'.join(filter(None, map(then, F))) + f"""
+const O={sent.strip()}; let bad=0; for(const {{g,m,h}} of O.out){{ let st=P.fresh(g); for(let i=0;i<m.length;i++){{ let q=''; try{{ st=P.step(st,m[i]); q=P.stateHash(st[st.length-1]); }}catch(e){{ q=e.message; }} if(q!==h[i]){{ bad++; print('FAIL x '+g.x+' n '+g.n+' step '+i+' '+m[i]+': '+q); break; }} }} }}
+print(O.out.length+' games with '+O.undos+' steps taken back, up to '+O.most+' in a row: '+(bad?bad+' FAILED':'the same in the older copy'));"""), end='')
 new = ['Nabcdeb30AAna', 'Nabcdeb7fAAna', 'Nabcdes20AAna', 'Nabcdes51AAna', 'Sabcdeb20A|-|Ana|Bo|', 'Sabcdes21A|-|Ana|Bo|k060']
 got = jsc('\n'.join(filter(None, map(then, F))) + f'\nprint(JSON.stringify({json.dumps(new)}.map(t=>{{ const q=P.parse(t); return !!(q&&q.newer); }})));'); print('the older copy says "Update needed":', got.strip())
 # The link in a turn alert: the app and the relay find the game by g=, this version opens it with its card set, and an older copy must not open it with the wrong cards but look it up by its code
@@ -41,6 +51,6 @@ with sync_playwright() as p:
         pg = page('/new'); q = pg.evaluate("([x,n]) => { const g=__IN('makeGame')({n,x,names:{A:'Ana',B:'Bo'},bots:{},role:'host',hostSeat:'A',mySeat:'A',net:{internet:false,sound:false}}); __IN('games')[g.gid]=g; __IN('openGame')(g.gid); return [g.gid,__IN('alertUrl')('B').split('?')[1]]; }", [x, n]); pg.context.close(); gid, q = q
         say(f'x {x}, {n} players: the app and the relay find the game in the link', re.search('(?:^|&)g=([0-9a-z]{5})(?:&|$)', q)[1] == gid and re.fullmatch("[A-Za-z0-9%&=+._~*'()-]{1,500}", q), q)
         pg = page('/new?' + q); got = pg.evaluate("() => __DS.G&&[__DS.G.gid,__DS.G.x,__DS.G.n,__DS.G.mySeat]"); pg.context.close(); say('  this version opens it', got == [gid, x, n, 'B'], got)
-        pg = page('/old?' + q); got = pg.evaluate("() => [__DS.G&&[__DS.G.gid,__DS.G.x,__DS.G.n,__DS.G.mySeat],__DS.ui.jcode||'']"); pg.context.close(); say('  the older copy ' + ('opens it too' if x < 16 else 'asks for it by its code'), got == ([[gid, x, n, 'B'], ''] if x < 16 else [None, gid]), got)
+        pg = page('/old?' + q); got = pg.evaluate("() => [__DS.G&&[__DS.G.gid,__DS.G.x,__DS.G.n,__DS.G.mySeat],__DS.ui.jcode||'']"); pg.context.close(); say('  the older copy ' + ('opens it too' if x < 16 or knows else 'asks for it by its code'), got == ([[gid, x, n, 'B'], ''] if x < 16 or knows else [None, gid]), got)
     b.close()
 print(f'{len(bad)} FAILED' if bad else 'links: all passed'); sys.exit(bool(bad))

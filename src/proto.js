@@ -19,6 +19,9 @@ function step(stack,code){
   const top=stack[stack.length-1]; if(code==='u'){ if(stack.length<2) return stack; const back=Object.assign({},stack[stack.length-2],{v:top.v+1,fx:[{k:'undo',w:top.by}]}); return [...stack.slice(0,-2),back]; }
   return [...stack.slice(-UNDO_DEPTH),E.apply(top,code)];
 }
+// What a step from a to b brought to light that nobody could know before: a step that brought nothing may be taken back.
+// Luck and new cards always come from S.rng or the deck, so it is enough to look at those.
+const news = (a,b) => a.season!==b.season?'season':a.rng!==b.rng?'luck':a.deck.length!==b.deck.length||a.deck[a.deck.length-1]!==b.deck[b.deck.length-1]?'card':'';
 function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto; for(let i=0;i<n;i++) st=step(st,G.moves[i]); return st; }
 // ---- messages: one line each, at most 20 characters, except the internet-only snapshot S. Move numbers have two base-36 digits
 // (1295 at most): the shared SYNC block reads them that way.
@@ -53,5 +56,5 @@ function parse(t){
   if(type==='R') return /^[0-9a-z]{5}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}:null;
   return null;
 }
-return {SETS,setOf,X1,bigX,MOVE,UNDO_DEPTH,step,replay,fresh,seatsN,check,shortHash,stateHash,newGid,rand3,cleanName,msgN,msgC,msgH,msgK,msgM,msgX,msgY,msgA,msgR,msgS,parse,fnv};
+return {SETS,setOf,X1,bigX,MOVE,UNDO_DEPTH,step,news,replay,fresh,seatsN,check,shortHash,stateHash,newGid,rand3,cleanName,msgN,msgC,msgH,msgK,msgM,msgX,msgY,msgA,msgR,msgS,parse,fnv};
 })();

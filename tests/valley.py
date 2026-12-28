@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.locator('[data-act=start]').first.tap(); idle(); assert pg.evaluate('!!document.body.classList.contains("v3")'), 'no 3D here'
     for k in (0, 1): q = pg.evaluate(f'WORLD.at("hand",{k})'); pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(200)
     pg.locator('[data-act=kf][data-j="3"]').tap(); pg.locator('[data-act=kf][data-j="4"]').tap(); pg.locator('[data-act=ka][data-j="0"]').tap(); pg.wait_for_timeout(500); shot('keep'); pg.locator('[data-act=kgo]').tap(); seen = {}; moves = 0; t0 = time.time()
-    pg.set_default_timeout(5000); stuck = []; under = []
+    pg.set_default_timeout(5000); stuck = []; under = []; early = []
     def blocked(e):                                                  # what lay over a button that couldn't be touched
         q = str(e); i = q.find('intercepts'); stuck.append([pg.evaluate('__DS.S.ask&&__DS.S.ask.k'), q[:140].replace('\n', ' '), q[max(0, i - 200):i + 40].replace('\n', ' ') if i > 0 else q[-160:]]); shot(f'stuck{len(stuck)}')
     while moves < TURNS * 4:
@@ -54,16 +54,24 @@ with sync_playwright() as p:
                     cov = pg.evaluate(COVER); cov and (under.append(['chosen', cov]), shot(f'under{len(under)}'))
                     to = pg.evaluate('c => { const S=__DS.S; return WORLD.at("spot",+c[3],S.P[S.cur].beds[+c[3]].length); }', c); pg.touchscreen.tap(to['x'], to['y'])
                 pg.wait_for_timeout(150)
+                if pg.evaluate('__DS.G.moves.length') != v: early.append([k, c])
                 if pg.locator('.pays [data-k]').count():
                     if 'pay' not in seen: seen['pay'] = 1; shot('pay')
-                    pg.locator('.pays [data-k]').first.tap()
+                    pg.wait_for_timeout(260); pg.locator('.pays [data-k]').first.tap()      # a look's button answers after LOOK_MS (240 ms)
             else:
                 q = pg.evaluate(SPOT, c)
                 if q: pg.touchscreen.tap(q['x'], q['y'])
                 elif c[0] == 'b': pg.locator(f'.sign[data-b="{c[1]}"]').tap()
-                else: r = pg.locator(f'[data-act=code][data-k="{c}"]:not([aria-disabled=true])').first.bounding_box(); pg.touchscreen.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)      # food buttons hop a little, a finger doesn't mind
+                elif c in 'yn': pg.locator(f'[data-act=code][data-k="{c}"]').first.tap()
+                else: r = pg.locator(f'[data-act=pick][data-k="{c}"]:not([aria-disabled=true])').first.bounding_box(); pg.touchscreen.tap(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)      # food buttons hop a little, a finger doesn't mind
+                if c not in 'yn':                                             # a touch only shows it; the button does it
+                    pg.wait_for_timeout(120)
+                    if pg.evaluate('__DS.G.moves.length') != v: early.append([k, c])
+                    elif pg.evaluate('__DS.ui.pre') != c: miss.append([k, c, 'shows ' + str(pg.evaluate('__DS.ui.pre'))])
+                    if 'pre-' + k not in seen: seen['pre-' + k] = 1; shot('pre-' + k)
+                    cov = pg.evaluate(COVER); cov and (under.append(['pre-' + k, cov]), shot(f'under{len(under)}')); pg.wait_for_timeout(260); pg.locator(f'[data-act=code][data-k="{c}"]').first.tap()
         except Exception as e: blocked(e)
         pg.wait_for_timeout(120)
         if pg.evaluate('__DS.G.moves.length') == v: miss.append([k, c, pg.evaluate("document.querySelector('#panel')?.innerText||''")[:80]]); pg.evaluate("__DS.DO.unsel()"); pg.evaluate('c => __DS.act(c)', c)
         moves += 1
-    print(size, 'places under a panel:', under[:5] or 'none', '· blocked:', stuck or 'none', '· touches that did nothing:', miss or 'none', '· moves', moves, '·', round(time.time() - t0), 's · kinds seen', list(seen), '· errors', list(dict.fromkeys(errs))[:6] or 'none', '· quality', pg.evaluate('WORLD._t.q')); b.close()
+    print(size, 'places under a panel:', under[:5] or 'none', '· blocked:', stuck or 'none', '· touches that did nothing:', miss or 'none', '· moves made without asking:', early or 'none', '· moves', moves, '·', round(time.time() - t0), 's · kinds seen', list(seen), '· errors', list(dict.fromkeys(errs))[:6] or 'none', '· quality', pg.evaluate('WORLD._t.q')); b.close()

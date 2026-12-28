@@ -13,7 +13,7 @@ const lessonWaits=() => !!stepNow()&&!playing&&!replies.length;
 function lessonHTML(){ const L=lessonOf(), t=stepNow(); if(!L||!lessonWaits()) return ''; const n=L.steps.length;
   return `<div class="less ${ui.nudge?'again':''}" data-n="${ui.nudge||0}" role="status"><div class="lt"><b>${L.title}</b><i style="--p:${Math.round(100*(G.step+1)/n)}%"></i></div><p>${t.say}</p>${t.want==null?`<button class="btn main" data-act="lnext">${G.step+1<n?'Next':'Done'}</button>`:''}</div>`; }
 // Where the hint points: a place in the valley gets an arrow, a part of the page a glow
-function lessonAt(){ const t=lessonWaits()?stepNow():null, a=t&&t.at?String(t.at).split(':'):null; if(!a) return {}; const p=S.P.A, k=a[0], n=+a[1];
+function lessonAt(){ const t=lessonWaits()?stepNow():null, a=t&&t.at?String(t.at).split(':'):null; if(t&&t.want&&(ui.pre||ui.pay||ui.peek)){ const g=`[data-act=code][data-k="${t.want}"]`; if(document.querySelector(g)) return {q:g}; } if(!a) return {}; const p=S.P.A, k=a[0], n=+a[1];
   if(k==='card'){ const j=p.hand.indexOf(a[1]); return j<0?{}:{w:['hand',j],q:`.card[data-c="${a[1]}"]`}; } if(k==='bed') return {q:v3()&&S.ask&&S.ask.k==='turn'?`.sign[data-b="${n}"]`:`.bed.h${n} .do`,w:ui.sel?['spot',n,p.beds[n].length]:null};
   if(k==='lay'&&S.ask&&S.ask.k==='turn'&&!ui.lay) return {q:'[data-act=layeggs]'};
   if(k==='bird'||k==='lay'){ const q=(p.beds[n]||[])[+a[2]]; return q?{w:['bird',q.i],q:`.bird[data-i="${q.i}"]`}:{}; } if(k==='food'){ const j=S.tray.findIndex(d => d&&d.includes(a[1]||'')); return {w:['food',Math.max(0,j)],q:!a[1]?'.tray':short()?`.tray [data-k="p${j}"]`:`.tray [data-k^="f${a[1]}"]`}; }

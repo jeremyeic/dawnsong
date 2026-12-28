@@ -13,6 +13,15 @@ for(const [n,x] of [[1,0],[2,0],[2,15],[3,4],[5,7],[7,15],[2,16],[7,31],[1,32],[
   const t0=Date.now(), z=P.replay(G); worst=Math.max(worst,Date.now()-t0); ok(P.stateHash(z[z.length-1])===P.stateHash(S),'a rebuilt game differs');
   const N=P.parse(P.msgN(G)); ok(N&&N.n===n&&N.x===x&&N.hostSeat==='A'&&N.name==='Pl 0'&&!N.newer,'N'); if(n>2) same(P.parse(P.msgC(G)[0]).bots,G.bots,'C');
 }
+// Which steps may be taken back: only those after which nothing hidden is known. Several in a row lead back through the same states.
+{ let free=0, all=0, deep=0; const bag=L=>{ const o={}; for(const z of L) if(z!=null) o[z]=(o[z]||0)+1; return o; }, within=(a,b)=>{ const x=bag(a), y=bag(b); return Object.keys(x).every(k=>x[k]<=(y[k]||0)); };
+for(const [n,x] of [[1,0],[2,0],[2,15],[3,31],[5,31],[2,16],[1,32],[2,96],[5,32]]) for(let k=0;k<4;k++){ let st=P.fresh({gid:'u'+n+(x<10?'0':'')+x+k,n,x}), run=[];
+  while(st[st.length-1].phase!=='over'){ const S=st[st.length-1], L=E.legal(S), inv=L.filter(c=>c[0]==='i'), c=inv.length&&pick([0,1,1])?pick(inv):pick(L); st=P.step(st,c); const T=st[st.length-1]; all++;
+    if(S.phase!=='turn'||T.phase!=='turn'||T.by!==T.cur||S.cur!==T.cur||P.news(S,T)){ run=[]; continue; } free++; run.push(P.stateHash(S)); deep=Math.max(deep,run.length); const w=T.cur, m=n+'/'+x+' '+S.ask.k+' '+c;
+    same(T.deck,S.deck,'the deck changed: '+m); same(T.pile||0,S.pile||0,'a pile changed: '+m); same(T.tray.filter(z=>!within([z],S.tray)),[],'new food: '+m); ok(within(T.show,S.show),'a new bird on show: '+m); ok(within(T.P[w].hand,[...S.P[w].hand,...S.show]),'a new card in hand: '+m);
+    for(const v of E.seatsOf(S)) if(v!==w) ok(within(T.P[v].hand,S.P[v].hand),'somebody else got a card: '+m);
+    if(run.length>1&&pick([0,0,1])){ let b=st; const h=[...run]; while(h.length){ b=P.step(b,'u'); ok(P.stateHash(b[b.length-1])===h.pop(),'taking back '+run.length+' steps leads elsewhere: '+m); } } } }
+ok(free>all*.15&&deep>2,'hardly anything can be taken back: '+free+' of '+all+', '+deep+' in a row'); print('may be taken back: '+free+' of '+all+' steps, up to '+deep+' in a row'); }
 const G={gid:'abcde',n:3,x:2,nonce:'q1z',moves:[],names:{A:'Ana'},hostSeat:'A'};
 same(P.parse(P.msgH(G,'Bo')),{type:'H',gid:'abcde',nonce:'q1z',seat:null,name:'Bo'},'H'); same(P.parse(P.msgH(G,'Bo','C')),{type:'H',gid:'abcde',nonce:'q1z',seat:'C',name:'Bo'},'H with a wish'); same(P.parse(P.msgK(G,'B','q1z','Bo')),{type:'K',gid:'abcde',seat:'B',nonce:'q1z',name:'Bo'},'K'); ok(P.parse(P.msgK(G,null,'q1z','Bo')).seat===null,'K when full');
 for(const t of ['Nabcdec32AAna','Nabcdes22AAna']) ok(P.parse(t).newer===true,'a newer card list must be noticed'); same([P.parse('Nabcdea32AAna').x,P.parse('Nabcdeb32AAna').x,P.parse('Nabcdes30AAna').x,P.parse('Nabcdes31AAna').x],[2,18,32,96],'what the set letter stands for'); ok(P.parse(P.msgR(G)).n===0,'R'); same(P.parse(P.msgA(G,'C','12345678')),{type:'A',gid:'abcde',seat:'C',id:'12345678'},'A');

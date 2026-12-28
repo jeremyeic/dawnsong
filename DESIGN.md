@@ -172,6 +172,17 @@ The page knows where each bird's parts are on its exact picture, so page and pic
 asks for `bird-<id>.webp?v=<fingerprint>`. The service worker keeps them in their own store, `dawnsong-birds`, across updates: an update downloads only the birds that
 changed. After about 20 seconds the website fetches the rest quietly so a game works without internet (not on a device that saves data). `tests/offline.py` checks all this.
 
+### A look before every move, and Undo (`src/preview.js`, since 2026-12-27)
+The user: "Always have a preview before an action like taking food don't just take immediately."
+- What a finger meets has `data-act="pick"`: it sets `ui.pre` and shows what the move would do (`about(code)`: words and numbers before and after). Only a button with `data-act="code"`
+  makes the move. A second touch on the same thing never does. ×, a touch elsewhere and Escape leave it. Dragging a bird or an egg ends in the same look.
+- The gate stands **in front of** `act()`, never inside it: computer players, lessons, tests and the app's own bots call `act(code)` as before.
+- Two guards against slips (`src/ui3.js`): a touch counts only for the thing it began on, and a look's button answers after `LOOK_MS`. Tests have to wait that long before they press.
+- **Undo** (`whyNotBack`, `P.news`): your own steps in your own turn, one after another, up to the first that brought something hidden to light (season, luck, a card). Always in the
+  same place; pale when it can't, and then a touch says why. The step itself (`u`) is the one older copies already know.
+  At most `UNDOS` a game, because move numbers between devices end at 1295.
+- **The view comes back by itself** `BACK_MS` after the last drag or zoom (`goBack` in `src/ui4.js`), but not while a look, a sheet or a finger is there. There is no button for it.
+
 ### Panels over the valley (`src/ui4.js`)
 A panel never covers a bird that can be touched: while eggs are laid, given back, or a bird moves or climbs, the branch steps aside and the panel takes its place (`q-low`).
 `tests/valley.py` plays by touch and reports anything covered or blocked, at any screen size and with any expansions.
@@ -207,7 +218,7 @@ ever something you open to read (the field journal).
 Rules for this:
 - **Every drag has a touch-only way** (touch the bird, touch the place), at 44 px or more, and VoiceOver labels on the page's own invisible buttons.
 - **Nothing plays for you.** Glows show what is possible; only a finger makes a move. A move still counts only when the engine accepts its code.
-- **Quick when you know the game.** Playback can always be hurried with a touch. A usual turn should take no more touches than the plain table did.
+- **Quick when you know the game.** Playback can always be hurried with a touch. Since 2026-12-27 every move takes one touch more, for its preview: that was asked for.
 - **The plain table stays** (what `ui2.js` draws now) as the "Simple view" setting, and by itself when a device has no 3D. It is also what the rules tests play on.
 - **Private things**: the branch and its birds are the page's own layer, never part of `WORLD`'s model. What `WORLD` is asked to act out goes through one filter in `ui1.js` (`open4`), which takes the
   card id out of anything this screen may not know: a bird drawn from the deck, a card given up or tucked away. Tests read `WORLD.seen()` on the table device, the pass-the-device screen and other seats.

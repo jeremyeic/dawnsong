@@ -35,6 +35,12 @@ with sync_playwright() as p:
                 else:
                     other = pg.evaluate('w => __DS.legal().find(c => c!==w)||null', t['want']); m = pg.evaluate('__DS.G.moves.length')
                     if other: pg.evaluate('c => __DS.act(c)', other); assert pg.evaluate('__DS.G.moves.length') == m, 'a wrong move went through'
+                    # the way a finger goes: first a look at it, and then the hint has to be on the button that does it
+                    if t['want'][0] not in 'kny':
+                        pg.evaluate("w => { const D=__DS; if(w[0]==='i'){ D.ui.sel=w.slice(1,3); D.DO.into({b:w[3]}); } else { if(w[0]==='e'&&D.S.ask.k==='turn'&&D.DO.layeggs) D.DO.layeggs(); D.DO.pick({k:w}); } }", t['want']); pg.wait_for_timeout(420 if view == 'valley' else 60); assert pg.evaluate('__DS.G.moves.length') == m, 'a look went through as a move'
+                        q = pg.evaluate("w => { const e=[...document.querySelectorAll('.point')], g=e.find(z => z.dataset.act==='code'&&z.dataset.k===w), r=g&&g.getBoundingClientRect(), l=document.querySelector('.less').getBoundingClientRect(); return {n:e.length,ok:!!g&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&l.top>=50,arrow:!!document.querySelector('.arrow'),over:!!g&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===g}; }", t['want'])
+                        if not (q['ok'] and q['over'] and q['n'] == 1 and not q['arrow']): blind.append(('the button is not pointed at', i, t['want'], q))
+                        if view == 'valley' and (k in (0, 3) and i % 3 == 2): pg.screenshot(path=f'{OUT}/learn-{k + 1}-{i:02d}-look.png')
                     pg.evaluate('c => __DS.act(c)', t['want'])
             check(f'{view}: lesson {k + 1} runs to its end ({n} steps)', not stuck and pg.evaluate("!!__DS.ui.sheet&&__DS.ui.sheet.k==='ldone'"), stuck); check(f'{view}: every hint is on the page and points at something', not blind, blind[:6])
         blank = pg.evaluate("[...document.querySelectorAll('img[data-bird]')].filter(e=>!e.naturalWidth).length"); check(f'{view}: no card without its painting', not blank, blank); check(f'{view}: lessons stay out of the saved games', pg.evaluate('Object.keys(__DS.games).length') == 0); pg.locator('[data-act=lhome]').tap(); pg.wait_for_timeout(300)

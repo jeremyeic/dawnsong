@@ -57,7 +57,7 @@ async function pump(){
 const open4 = f => { if(f.c==null||f.k==='invite'||f.k==='hunt'||(f.k==='draw'&&f.from!=null&&f.from!=='d')||(f.w&&sees(f.w))) return f; const o=Object.assign({},f); delete o.c; return o; };
 const model = () => { if(short()) return modelS(); const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:Math.min(3,V.season),lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w],show:V.show,deck:V.deck.length,basket:p.food,goals:V.goals.map((_,i) => ({state:i<V.season||V.over?'past':i===V.season?'now':'next'})),trellis:V.trellis||null}; };
 function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; ui.follow=null; clearTimeout(followT); clearPick(); if(v3()){ WD.rush(); modK=JSON.stringify(model()); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
-function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=null; ui.lay=ui.all=false; }
+function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=ui.pre=null; ui.at=0; ui.lay=ui.all=false; }
 // A season ends with the whole garden singing, softly, over the next thing that happens
 const wakeAll = () => { const w=looking(), b=[0,1,2].sort((x,y) => V.P[w].beds[y].length-V.P[w].beds[x].length)[0], ids=V.P[w].beds[b].map(q => q.c); if(ids.length>1) try{ SX.chorus(ids.map(artOf),{b,v:.6}); }catch(_){} };
 let botT=0, botOff=null, turnSeen='';
@@ -73,7 +73,5 @@ function after(){                                           // things that wait 
 function simple(s,L){ if(isShort(s)) return simpleS(s,L); const p=s.P[s.cur], inv=L.filter(c => c[0]==='i').sort((a,b) => C[b.slice(1,3)].pts-C[a.slice(1,3)].pts); if(inv.length) return inv[0]; if(s.ask.k==='turn') return Object.values(p.food).reduce((a,b) => a+b)<3?'b0':p.hand.length<2?'b2':'b1'; return L[(s.v*7)%L.length]; }
 function commit(code){ const before=S; stack=P.step(stack,code); G.moves.push(code); applied=G.moves.length; S=stack[stack.length-1]; clearPick(); Q.push(S); sendMove(before); saveStore(); pump(); }
 function act(code){ if(!live()||!legalNow().includes(code)){ snd('no'); return false; } if(G.lesson&&!lessonMay(code)) return false; hap('light'); if(G.lesson) lessonMoved(); commit(code); return true; }
-// Taking back: your own last step, as long as it showed nobody anything new (a card off the deck, a hunt, freshly rolled food)
-const canUndo = () => { if(!live()||G.lesson||stack.length<2||S.by!==S.cur||S.phase!=='turn') return false; return !S.fx.some(f => f.k==='hunt'||f.k==='roll'||f.k==='swarm'||f.k==='draw'||f.k==='undo'||f.k==='season'||f.k==='keep'||short()&&f.k==='food') && stack[stack.length-2].cur===S.cur; };
 let toastT=0; function toast(t,p){ ui.toastQ.push({t,p:p||''}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
 function nextToast(){ clearTimeout(toastT); renderLayer(); if(ui.toastQ.length) toastT=setTimeout(() => { ui.toastQ.shift(); nextToast(); },ui.toastQ[0].p?4600:2400); }

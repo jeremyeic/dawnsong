@@ -36,20 +36,27 @@ with sync_playwright() as p:
                 except Exception: bad.append(f'{way} {n}: stuck at ' + pg.evaluate("() => JSON.stringify(__DS.S?{ask:__DS.S.ask,on:__DS.S.cur,playing:__DS.playing}:'no game')")+f' {errs[:3]}'); break
                 if pg.evaluate('!!__DS.S.over'): break
                 k, *c = pg.evaluate(PICK); c = c[0] if c else None; kinds.add(k); before = pg.evaluate('__DS.G.moves.length')
-                T = lambda s: pg.locator(s).first.tap(timeout=5000)
+                def T(s):                              # food in the basket hops while it can be chosen, which a finger doesn't mind
+                    r = pg.evaluate("s => { const e=document.querySelector(s); if(!e||!e.closest('.basket')) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]; }", s)
+                    pg.touchscreen.tap(*r) if r else pg.locator(s).first.tap(timeout=5000)
                 def tag(name):
                     if name not in say: pg.wait_for_timeout(700 if way == 'valley' else 60); say[name] = pg.evaluate("() => [document.querySelector('#say,#panel .say')?.innerText||'',document.body.innerText]")[0].replace('\n', ' / '); shot(name)
+                def press(c):                          # the touch has only shown what it would do; now its button
+                    if pg.evaluate('__DS.G.moves.length') != before: bad.append(f'{way} {n}: {k} {c} happened without asking')
+                    elif pg.evaluate('__DS.ui.pre') != c and c[0] != 'd': bad.append(f"{way} {n}: {k} {c} shows {pg.evaluate('__DS.ui.pre')}")
+                    tag('pre' + k + c[0]); pg.wait_for_timeout(260); T(f'[data-act=code][data-k="{c}"]')
                 try:
                     tag(k)
                     if way == 'plain':
                         if k == 'keep': T('[data-act=kcs][data-j="0"]'); T('[data-act=kcs][data-j="2"]'); tag('keep2'); T('[data-act=kgos]')
                         elif c[0] == 'i':
                             T(f'.hand .card[data-c="{c[1:3]}"]'); tag('sel'); T('[data-act=into]')
-                            if pg.evaluate("!!__IN('ui').pay"): tag('pay'); T('.pays [data-act=code]')
-                        elif c[0] == 'd': T(f'.show [data-act=shown][data-k="{c[1]}"]')
-                        elif c[0] == 'e' and k == 'turn': T('[data-act=layeggs]'); tag('laying'); T(f'[data-act=code][data-k="{c}"]')
-                        elif c[0] == 'h': T(f'.hand .card[data-c="{c[1:]}"]')
-                        else: T(f'[data-act=code][data-k="{c}"]')
+                            if pg.evaluate("!!__IN('ui').pay"): tag('pay'); pg.wait_for_timeout(260); T('.pays [data-act=code]')
+                        elif c[0] == 'd': T(f'.show [data-act=shown][data-k="{c[1]}"]'); press(c)
+                        elif c[0] == 'e' and k == 'turn': T('[data-act=layeggs]'); tag('laying'); T(f'[data-act=pick][data-k="{c}"]'); press(c)
+                        elif c[0] == 'h': T(f'.hand .card[data-c="{c[1:]}"]'); press(c)
+                        elif c in 'yn': T(f'[data-act=code][data-k="{c}"]')
+                        else: T(f'[data-act=pick][data-k="{c}"]'); press(c)
                     else:
                         def tap(t):                    # a real touch, where the valley says the thing is; what the touch meets has to be that thing
                             q = pg.evaluate("t => { const A={hand:[t.k],spot:[t.b,t.j],wader:[t.k],food:[t.k],nest:[],stone:[t.k],bird:[t.i]}[t.kind], q=WORLD.at(t.kind,...A); if(!q) return null; const h=__IN('pickAt')(q.x,q.y), e=document.elementFromPoint(q.x,q.y); return {x:q.x,y:q.y,hit:h&&{kind:h.kind,k:h.k,i:h.i,j:h.j},on:e?e.id||e.className||e.tagName:'nothing',w:innerWidth,h:innerHeight}; }", t)
@@ -61,16 +68,16 @@ with sync_playwright() as p:
                         if k == 'keep': tap({'kind': 'hand', 'k': 0}); tap({'kind': 'hand', 'k': 2}); tag('keep2'); T('[data-act=kgos]')
                         elif c[0] == 'i':
                             j = pg.evaluate("c => __DS.S.P[__DS.S.ask.w].hand.indexOf(c)", c[1:3]); tap({'kind': 'hand', 'k': j}); tag('sel'); tap({'kind': 'spot', 'b': 0, 'j': pg.evaluate("() => __DS.S.P[__DS.S.ask.w].beds[0].length")})
-                            if pg.evaluate("!!__IN('ui').pay"): tag('pay'); T('.pays [data-act=code],.tag [data-act=code]')
+                            if pg.evaluate("!!__IN('ui').pay"): tag('pay'); pg.wait_for_timeout(260); T('.pays [data-act=code],.tag [data-act=code]')
                         elif c[0] == 'd':
                             tap({'kind': 'wader', 'k': int(c[1])}); tag('look' + k)
-                            if pg.evaluate('__DS.G.moves.length') == before: T(f'[data-act=code][data-k="{c}"]')
-                        elif c[0] == 'p': tap({'kind': 'food', 'k': int(c[1])})
-                        elif c == 'e10': tap({'kind': 'nest'})
+                            press(c)
+                        elif c[0] == 'p': tap({'kind': 'food', 'k': int(c[1])}); press(c)
+                        elif c == 'e10': tap({'kind': 'nest'}); press(c)
                         elif c[0] == 'e':
                             if k == 'turn': T('[data-act=layeggs]'); tag('laying')
-                            tap(pg.evaluate("j => { const S=__DS.S, q=S.P[S.ask.w].beds[0][j]; return {kind:'bird',b:0,j,i:q.i}; }", int(c[2])))
-                        elif c[0] == 'h': tap({'kind': 'hand', 'k': pg.evaluate("c => __DS.S.P[__DS.S.ask.w].hand.indexOf(c)", c[1:])})
+                            tap(pg.evaluate("j => { const S=__DS.S, q=S.P[S.ask.w].beds[0][j]; return {kind:'bird',b:0,j,i:q.i}; }", int(c[2]))); press(c)
+                        elif c[0] == 'h': tap({'kind': 'hand', 'k': pg.evaluate("c => __DS.S.P[__DS.S.ask.w].hand.indexOf(c)", c[1:])}); press(c)
                         else: T(f'[data-act=code][data-k="{c}"]')
                     pg.wait_for_function('n => __DS.G.moves.length>n', arg=before, timeout=6000)
                 except Exception as e: shot('bad'); bad.append(f'{way} {n}: {k} {c} did nothing: {str(e).splitlines()[0]} · {errs[:2]}'); break
