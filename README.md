@@ -34,6 +34,7 @@ of its own, with their own costs and powers, on the same painted birds.
 - Computer players in three levels, which only know what a player in their seat would know.
 - One device passed around, several devices online with a code, nearby in the Pocket Table app, by sound for two, and a spare
   device as the table that never shows a hand. Turn alerts, rematch, and it works without internet.
+- All your cards and all the birds on show in one list you can scroll, one touch away at every question.
 - Every touch first shows what it would do, and only its button does it. Undo takes back your own steps, one after another, until
   something hidden comes to light or, with other players, your turn ends.
 
@@ -51,6 +52,7 @@ GitHub Pages serves. Don’t edit those by hand. `DESIGN.md` has the rules in sh
 | `src/paint.js`, `src/art.js`, `src/art1.js`, `src/art2.js` | how each bird is painted, and what each species looks like |
 | `src/sfx.js` | songs, sounds and music, all made in code |
 | `src/guide.js`, `src/deep.js`, `src/lessons.js`, `src/learn.js` | the guide, the explanations and the lessons |
+| `src/preview.js`, `src/cardlist.js` | the look before every move, and the list of every card |
 | `src/ui1.js` to `src/ui5.js`, `src/style.css` | everything you tap: `ui4` is the valley, `ui2` the simple view, `ui5` the short game |
 | `bird-*.webp`, `src/places.js` | the finished paintings, and where each one’s parts are |
 
@@ -62,4 +64,4 @@ Card, goal and aim ids are for life once released: add at the end, never reuse o
 Rules, without a page: `tests/run_engine.py`, `tests/run_rules.py`, `tests/run_words.py`, `tests/run_ai.py`, `tests/run_balance.py`.
 On the page (need Playwright): `tests/e2e.py` devices together, `tests/valley.py` whole games by touch in the valley,
 `tests/short_play.py` whole short games by touch in both views, `tests/old_new.py` old games and copies against the new version,
-`tests/learn.py` lessons and guide, `tests/hidden.py` nothing private shows, `tests/offline.py` no internet and updates.
+`tests/preview.py` the look before a move, `tests/cardlist.py` the list of every card, `tests/learn.py` lessons and guide, `tests/hidden.py` nothing private shows, `tests/offline.py` no internet and updates.

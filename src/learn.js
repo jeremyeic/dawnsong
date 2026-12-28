@@ -29,10 +29,10 @@ Object.assign(SHEET,{
   guide:() => { if(G?isShort(G):prefs.short) return `<h2>The short game</h2><nav class="toc" aria-label="Chapters">${SAY.toc.map(t => `<button data-act="gto" data-g="${t.id}">${t.title}</button>`).join('')}</nav><div class="guide">${SAY.guide(G?G.x:prefs.sgoals?E.X.AIMED:0)}</div>`; const g=G||{x:ui.x,n:ui.n}; return `<h2>How to play</h2><nav class="toc" aria-label="Chapters">${GUIDE.toc.map(t => `<button data-act="gto" data-g="${t.id}">${t.title}</button>`).join('')}</nav><div class="guide">${GUIDE.html({x:g.x,n:Math.max(1,g.n)})}</div>`; },
   bird:s => { const c=C[s.c]; return `${s.back?'<button class="tx gback" data-act="gback">‹ Back</button>':''}${big(s.c,s.q)}${prefs.explain?`<div class="guide">${c.short?SAY.card(s.c):GUIDE.card(s.c)}</div>`:''}`; }
 });
-const sheetTop=() => { const e=$('#lsheet .sheet'); return e?e.scrollTop:0; };
+const sheetTop=() => { const e=listBox(); return e?e.scrollTop:0; };
 Object.assign(DO,{
   learn:() => openSheet({k:'learn'}), guide:() => openSheet({k:'guide'}), gto:d => { const e=document.getElementById(d.g); if(e) e.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); },
-  gcard:d => { if(!C[d.c]) return; const from=ui.sheet; if(from) from.top=sheetTop(); openSheet({k:'bird',c:d.c,back:from}); }, gback:() => { const b=ui.sheet&&ui.sheet.back; if(!b) return closeSheet(); openSheet(b); const e=$('#lsheet .sheet'); if(e) e.scrollTop=b.top||0; },
+  gcard:d => { if(!C[d.c]) return; const from=ui.sheet; if(from) from.top=sheetTop(); openSheet({k:'bird',c:d.c,back:from}); }, gback:() => { const b=ui.sheet&&ui.sheet.back; if(!b) return closeSheet(); openSheet(b); const e=listBox(); if(e) e.scrollTop=b.top||0; },
   hear:d => { try{ SX.unlock(); }catch(_){} sing(d.c); }, lesson:d => { closeSheet(); startLesson(d.l); }, lagain:() => { const l=G.lesson; closeSheet(); startLesson(l); }, lhome:() => { closeSheet(); goHome(); },
   lnext:() => { const L=lessonOf(); if(!L||!lessonWaits()||stepNow().want!=null) return; G.step++; ui.nudge=0; snd('tap'); if(G.step>=L.steps.length){ prefs.seen['l-'+L.id]=1; savePrefs(); openSheet({k:'ldone',l:L.id}); } render(); },
   more:() => { ui.more=!ui.more; render(); }

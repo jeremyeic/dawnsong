@@ -3,7 +3,7 @@
 // everything a finger can meet in passing is data-act="pick". act() stays immediate: computer players, lessons' replies and tests go through it.
 // ui.at: when the look began. Its button takes a moment to answer, so a quick double touch in one spot stays a look.
 const LOOK_MS=240, PRE=() => ui.pre&&legalNow().includes(ui.pre)?ui.pre:null;
-function preview(code){ if(!live()||!legalNow().includes(code)){ snd('no'); return; } if(G.lesson&&!lessonMay(code)) return; const lay=ui.lay, all=ui.all; if(ui.pre!==code){ hap('light'); snd('tap'); } clearPick(); ui.lay=lay; ui.all=all; ui.pre=code; ui.at=performance.now(); ui.look=null; render(); }
+function preview(code){ if(!live()||!legalNow().includes(code)){ snd('no'); return; } if(G.lesson&&!lessonMay(code)){ if(ui.sheet) closeSheet(); return; } const lay=ui.lay; if(ui.pre!==code){ hap('light'); snd('tap'); } clearPick(); ui.lay=lay; ui.pre=code; ui.at=performance.now(); ui.look=null; render(); }
 // the food it is about, to mark where it goes or comes from in the basket
 const preFood=() => { const c=PRE(); return !c?null:c[0]==='f'?c[1]:c[0]==='p'&&S.ask.k!=='tuck'?S.tray[+c[1]]:null; };
 // One step back: from the preview to the question, or from a chosen bird to nothing chosen
@@ -36,8 +36,8 @@ function about(code){
   return {i:'',t:'Do this',b:'Yes'};
 }
 // The line that says it, with its button beside it. low enough to leave the other things to touch free
-function preHTML(){ const code=PRE(); if(!code) return ''; let o; try{ o=about(code); }catch(e){ console.warn('preview',code,e); o={i:'',t:'Do this',b:'Yes'}; }
-  const own=o.c&&v3()&&code[0]==='h'?tagHTML(o.c):'', long=o.s&&o.s.length>64;
+function preHTML(bare){ const code=PRE(); if(!code) return ''; let o; try{ o=about(code); }catch(e){ console.warn('preview',code,e); o={i:'',t:'Do this',b:'Yes'}; }
+  const own=!bare&&o.c&&v3()&&code[0]==='h'?tagHTML(o.c):'', long=o.s&&o.s.length>64;
   return `${own}<div class="pre ${long?'long':''} ${o.h!=null?'h'+o.h:''}" role="status"><span class="pi">${o.i||''}</span><span class="pt"><b>${o.t}</b>${o.n||''}${o.s?`<small ${long?'data-act="more"':''} class="${ui.more?'all':''}">${o.s}</small>`:''}</span><span class="pb"><button class="btn main" data-act="code" data-k="${code}">${o.b}</button><button class="btn no" data-act="unpre" aria-label="Not now">${ic('x')}</button></span></div>`; }
 // In the simple view it lies over the hand, so that nothing on the page moves
 const lookHTML=() => { const h=ui.pay?payHTML():preHTML(); return h?`<div class="look">${h}</div>`:''; };

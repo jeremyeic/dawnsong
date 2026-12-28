@@ -63,6 +63,6 @@ function onWing(f,dt){                                        // one moment of t
   f.x=x; f.y=y; f.k=mix(f.s.k,f.to.k,h); f.side+=((f.t>.88||Math.abs(vx)<30?1:Math.sign(vx))-f.side)*q; f.tip+=((f.t>.86?0:Math.max(-.5,Math.min(.5,Math.atan2(vy,Math.abs(vx)+60)*.6)))-f.tip)*q; if(f.t>.93&&!f.down){ f.down=true; f.l.b.fly(false); }
   const z=f.k/f.s.k*(1+f.near*Math.sin(Math.PI*f.t)), side=Math.abs(f.side)<.08?.08*(f.side<0?-1:1):f.side; f.c.style.transform=`translate(${(x-f.n).toFixed(1)}px,${(y-f.n).toFixed(1)}px) scale(${z.toFixed(3)}) rotate(${(f.tip*side).toFixed(3)}rad) scaleX(${side.toFixed(3)})`; return true;
 }
-document.addEventListener('click',e => { const q=e.target.closest&&e.target.closest('.card,.bird,.bigc .bp'); if(q&&fly(q)) snd('wings'); },true);
+document.addEventListener('click',e => { const q=e.target.closest&&e.target.closest('.card,.cm,.bird,.bigc .bp'); if(q&&fly(q)) snd('wings'); },true);
 return {wake,fly,get flying(){ return trips.length; },sing:(id,s) => { const l=live[id]; if(l) l.b.sing(s||1.4); },hop:id => { const l=live[id]; if(l) l.b.hop(); },get on(){ return !!raf; },get n(){ return list.length; },stop};
 })();

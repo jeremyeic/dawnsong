@@ -57,7 +57,7 @@ async function pump(){
 const open4 = f => { if(f.c==null||f.k==='invite'||f.k==='hunt'||(f.k==='draw'&&f.from!=null&&f.from!=='d')||(f.w&&sees(f.w))) return f; const o=Object.assign({},f); delete o.c; return o; };
 const model = () => { if(short()) return modelS(); const w=looking(), p=V.P[w]; return {seat:w,x:V.x,season:Math.min(3,V.season),lamp:V.lamp,tray:V.tray,beds:p.beds,first:V.first===w,colour:HUE[w],show:V.show,deck:V.deck.length,basket:p.food,goals:V.goals.map((_,i) => ({state:i<V.season||V.over?'past':i===V.season?'now':'next'})),trellis:V.trellis||null}; };
 function jump(){ tok++; Q.length=0; playing=false; ui.cap=''; ui.wake=null; S=V=stack[stack.length-1]; ui.follow=null; clearTimeout(followT); clearPick(); if(v3()){ WD.rush(); modK=JSON.stringify(model()); WD.sync(model(),{quiet:true}); } saveStore(); render(); after(); }
-function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=ui.pre=null; ui.at=0; ui.lay=ui.all=false; }
+function clearPick(){ ui.sel=ui.pay=ui.keep=ui.peek=ui.pre=null; ui.at=0; ui.lay=false; }
 // A season ends with the whole garden singing, softly, over the next thing that happens
 const wakeAll = () => { const w=looking(), b=[0,1,2].sort((x,y) => V.P[w].beds[y].length-V.P[w].beds[x].length)[0], ids=V.P[w].beds[b].map(q => q.c); if(ids.length>1) try{ SX.chorus(ids.map(artOf),{b,v:.6}); }catch(_){} };
 let botT=0, botOff=null, turnSeen='';

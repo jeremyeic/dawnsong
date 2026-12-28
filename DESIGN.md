@@ -172,6 +172,14 @@ The page knows where each bird's parts are on its exact picture, so page and pic
 asks for `bird-<id>.webp?v=<fingerprint>`. The service worker keeps them in their own store, `dawnsong-birds`, across updates: an update downloads only the birds that
 changed. After about 20 seconds the website fetches the rest quietly so a game works without internet (not on a device that saves data). `tests/offline.py` checks all this.
 
+### Every card at once (`src/cardlist.js`, since 2026-12-27)
+The user: "When choosing birds to keep have button to show all cards (scroll if needed)", "if you hunt etc is there also the birds on show button", "Also a button to show all cards in hand".
+- `cardsB()` puts the same two buttons in the same place at every question of both games: "Your cards N" ("Show all N cards" while choosing the first birds) and "Birds on show N".
+- They open `SHEET.cards`: two tabs, one row for each card with everything on it, and a footer that never scrolls away. Touching a row does what touching the bird itself does (keep or let go, look at a
+  catch or a card to give, choose whom to invite), so nothing here makes a move but the look's own button. The round i opens the bird's page and Back leads to the same place in the list.
+- `handW()` decides at every drawing whose hand may be shown: never before a passed device has changed hands, never on a table, never another player's. `tests/hidden.py` opens both tabs all through its games.
+- `renderLayer` keeps the scroll position when the same list is drawn again; `inSight` keeps the touched card visible when the footer grows. Tests: `tests/cardlist.py [WxH]`.
+
 ### A look before every move, and Undo (`src/preview.js`, since 2026-12-27)
 The user: "Always have a preview before an action like taking food don't just take immediately."
 - What a finger meets has `data-act="pick"`: it sets `ui.pre` and shows what the move would do (`about(code)`: words and numbers before and after). Only a button with `data-act="code"`
