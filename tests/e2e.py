@@ -66,8 +66,8 @@ def play(devs, stop='false', watch=(), limit=900, seen=None):
     return limit
 def pair(b):
     a, c = Dev(b, 'Ann'), Dev(b, 'Ben'); code = a.host('Ann'); c.join('Ben', code); return a, c, code, c.wait('X.G&&X.G.mySeat==="B"') and a.wait('X.G.roster.B')
-# Names of cards only this player may know: hand and aims, for every other seat
-HIDDEN = """(() => { const S=X.S, me=X.G.mySeat, out=[], t=document.body.innerText, open=new Set(S.show); for(const w of E.seatsOf(S)) for(const b of [0,1,2]) for(const q of S.P[w].beds[b]) open.add(q.c); const mine=new Set(me&&!X.G.table?S.P[me].hand:[]); for(const w of E.seatsOf(S)) if(w!==me||X.G.table) for(const c of S.P[w].hand) if(!open.has(c)&&!mine.has(c)&&(t.includes(C[c].name)||document.querySelector('[data-c="'+c+'"],[src*="bird-'+c+'."]'))) out.push(w+':'+C[c].name); return out; })()"""
+# Names of cards only this player may know: hand and aims, for every other seat. Whole names: a Kingfisher in a hand isn't shown by an African Pygmy Kingfisher on the table
+HIDDEN = """(() => { const S=X.S, me=X.G.mySeat, out=[], t=document.body.innerText, names=[...new Set(Object.values(C).map(z=>z.name))], shows=n=>names.filter(z=>z!==n&&z.includes(n)).reduce((q,z)=>q.split(z).join('#'),t).includes(n), open=new Set(S.show); for(const w of E.seatsOf(S)) for(const b of [0,1,2]) for(const q of S.P[w].beds[b]) open.add(q.c); const mine=new Set(me&&!X.G.table?S.P[me].hand:[]); for(const w of E.seatsOf(S)) if(w!==me||X.G.table) for(const c of S.P[w].hand) if(!open.has(c)&&!mine.has(c)&&(shows(C[c].name)||document.querySelector('[data-c="'+c+'"],[src*="bird-'+c+'."]'))) out.push(w+':'+C[c].name); return out; })()"""
 
 def t_two(b):
     a, c, code, ok = pair(b); check('joins by code in the second seat', ok); check('names agree', settle(a, c) and a.ev('JSON.stringify(X.G.names)') == c.ev('JSON.stringify(X.G.names)'), (a.ev('X.G.names'), c.ev('X.G.names')))
