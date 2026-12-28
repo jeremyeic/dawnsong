@@ -20,8 +20,9 @@ function step(stack,code){
   return [...stack.slice(-UNDO_DEPTH),E.apply(top,code)];
 }
 // What a step from a to b brought to light that nobody could know before: a step that brought nothing may be taken back.
-// Luck and new cards always come from S.rng or the deck, so it is enough to look at those.
-const news = (a,b) => a.season!==b.season?'season':a.rng!==b.rng?'luck':a.deck.length!==b.deck.length||a.deck[a.deck.length-1]!==b.deck[b.deck.length-1]?'card':'';
+// Luck and new cards always come from S.rng or the deck, so it is enough to look at those. With an empty deck a lone card given up earlier can come
+// back without either changing, so then every step stays.
+const news = (a,b) => a.season!==b.season?'season':a.rng!==b.rng?'luck':!a.deck.length?'empty':a.deck.length!==b.deck.length||a.deck[a.deck.length-1]!==b.deck[b.deck.length-1]?'card':'';
 function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto; for(let i=0;i<n;i++) st=step(st,G.moves[i]); return st; }
 // ---- messages: one line each, at most 20 characters, except the internet-only snapshot S. Move numbers have two base-36 digits
 // (1295 at most): the shared SYNC block reads them that way.

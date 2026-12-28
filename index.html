@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dawnsong">
-<meta name="build" content="20261227-1624-7a3e342c">
+<meta name="build" content="20261227-1717-1c269b71">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -97,7 +97,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 @media (max-width:440px){.bar{gap:7px;padding-left:9px;padding-right:9px}.ttl{min-width:0;margin-left:3px}.goal{padding:4px 9px}.ib.un{min-width:46px;padding:3px 4px 2px}}
 @media (max-width:374px){.goal{font-size:13px;line-height:1.15}.goal small{font-size:12px}}
 @media (max-height:700px) and (max-aspect-ratio:108/100){.pre.long .pt>small{-webkit-line-clamp:2}}
-@media (max-height:500px) and (min-aspect-ratio:108/100){.plain #g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);max-width:none}.plain #top{grid-column:1/-1}.plain #say{grid-column:1;grid-row:2;padding:0 8px 2px}.plain #say span{padding:4px 12px;font-size:14px}.plain #board{grid-column:1;grid-row:3;min-height:0}.plain #deck{grid-column:2;grid-row:2/4;border-radius:22px 0 0 0;overflow:hidden;min-height:0}.plain #top .bar{padding-top:6px}.plain .pl{padding-top:3px;padding-bottom:3px}}
+@media (max-height:500px) and (min-aspect-ratio:108/100){.in-game.plain:not(.table) #g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);max-width:none}.in-game.plain:not(.table) #top{grid-column:1/-1}.in-game.plain:not(.table) #say{grid-column:1;grid-row:2;padding:0 8px 2px}.in-game.plain:not(.table) #say span{padding:4px 12px;font-size:14px}.in-game.plain:not(.table) #board{grid-column:1;grid-row:3;min-height:0}.in-game.plain:not(.table) #deck{grid-column:2;grid-row:2/4;border-radius:22px 0 0 0;overflow:hidden auto;overscroll-behavior:contain;min-height:0;padding-bottom:calc(var(--sab) + 10px)}.in-game.plain:not(.table) .look{position:fixed;left:54.55%;right:0;border-radius:0}.in-game.plain:not(.table) #top .bar{padding-top:6px}.in-game.plain:not(.table) .pl{padding-top:3px;padding-bottom:3px}}
 
 </style>
 </head>
@@ -969,8 +969,9 @@ function step(stack,code){
   return [...stack.slice(-UNDO_DEPTH),E.apply(top,code)];
 }
 // What a step from a to b brought to light that nobody could know before: a step that brought nothing may be taken back.
-// Luck and new cards always come from S.rng or the deck, so it is enough to look at those.
-const news = (a,b) => a.season!==b.season?'season':a.rng!==b.rng?'luck':a.deck.length!==b.deck.length||a.deck[a.deck.length-1]!==b.deck[b.deck.length-1]?'card':'';
+// Luck and new cards always come from S.rng or the deck, so it is enough to look at those. With an empty deck a lone card given up earlier can come
+// back without either changing, so then every step stays.
+const news = (a,b) => a.season!==b.season?'season':a.rng!==b.rng?'luck':!a.deck.length?'empty':a.deck.length!==b.deck.length||a.deck[a.deck.length-1]!==b.deck[b.deck.length-1]?'card':'';
 function replay(G,upto){ let st=fresh(G); const n=upto==null?G.moves.length:upto; for(let i=0;i<n;i++) st=step(st,G.moves[i]); return st; }
 // ---- messages: one line each, at most 20 characters, except the internet-only snapshot S. Move numbers have two base-36 digits
 // (1295 at most): the shared SYNC block reads them that way.
@@ -4880,7 +4881,7 @@ const SECTIONS = [
   +p(`${n===1?'':'Then the next player has a turn. '}When a turn ends, empty places among the 3 birds on show are filled from the deck.`)],
 
 ['touch','Looking first, and Undo',() => p('<b>A touch only shows.</b> Touch a food, a habitat, a bird on show or a place for an egg, and you see what it would do. It happens only when you press the button. The ×, or a touch anywhere else, leaves everything as it was.',
-  '<b>Undo</b> is at the top right. During your own turn it takes back your last step, and you can press it again for the one before. A step stays once something new has come to light, such as a card from the deck or food that fell by chance, and once your turn is over. When Undo is pale, touch it and it tells you why.')],
+  '<b>Undo</b> is at the top right. During your own turn it takes back your last step, and you can press it again for the one before. A step stays once something new has come to light, such as a card from the deck or food that fell by chance. With other players, it also stays once your turn is over. When Undo is pale, touch it and it tells you why.')],
 
 ['invite','Inviting a bird',() => { const c=pick(named('Blackbird'),c => c.cost.length===2&&c.beds.length>1), at=[...c.beds].map(z => 'cms'.indexOf(z)), up=b => [2,3,1,4].find(k => EGGCOST[k]&&POWER[b][k+1]>POWER[b][k]), b=at.find(b => up(b)===2)||at[0]||0, k=up(b), what=[['food','foods'],['egg','eggs'],['card','cards']][b]; return p(
   `Choose a card from your hand and a habitat it can live in. It takes the next free place there. You pay the food on the card, and <b>later places also cost eggs</b>, which you take off any of your birds.`)
@@ -5385,7 +5386,7 @@ const SECTIONS = [
 ['s-cards','A card has two sides',() => { const c=some(c => c.cost.length===2&&c.ec); return p_(`On one side is a bird, on the other a food: ${list(FOOD4.map(f => FOOD[f][0]))}. Once a card is in your <b>reserve</b> it stays on the side you took. Everybody can see all reserves.`,'On a bird you find:')+ul('<b>Points</b>: what it’s worth at the end.','<b>Cost</b>: food, and sometimes an egg.','<b>Nest</b>: what kind it is, and how many eggs fit.','<b>Wingspan</b>: hunters only catch smaller birds.','<b>Power</b>: “Every turn” wakes on each of your turns. “Always” helps all the time.')+(c?ex(`${bird(c)} costs ${costWords(c)} and is worth ${n_(c.pts,'point')}.`):''); }],
 ['s-start','The start',() => p_('You get 6 cards. Keep 2 as birds. The other 4 turn over and are your first food. There’s already 1 egg in your nest.',`On show for everybody are ${SHOW} birds and ${SHOW} foods. Who begins is drawn by lot.`)],
 ['s-turn','Your turn',() => p_('Do <b>one</b> of these three things:')+ul('<b>Invite a bird</b> from your reserve. Pay its cost, and it lands at the right end of your flock.','<b>Take 2 cards</b> on show, birds or foods in any mix. A new food appears at once, new birds when your turn ends.','<b>Lay up to 3 eggs</b>, each on a different bird with room.')+p_('Then your flock wakes <b>from left to right</b>, the bird you’ve just invited too. You can skip any of them.')],
-['s-touch','Looking first, and Undo',() => p_('<b>A touch only shows.</b> You see what a card, a food or an egg would do, and it happens only when you press the button. The ×, or a touch anywhere else, leaves everything as it was.','<b>Undo</b>, at the top right, takes back your last step during your own turn, and then the one before. A food stays once a new one has come up in its place, and everything stays once your turn is over. When Undo is pale, touch it and it tells you why.')],
+['s-touch','Looking first, and Undo',() => p_('<b>A touch only shows.</b> You see what a card, a food or an egg would do, and it happens only when you press the button. The ×, or a touch anywhere else, leaves everything as it was.','<b>Undo</b>, at the top right, takes back your last step during your own turn, and then the one before. A food stays once a new one has come up in its place. With other players, everything stays once your turn is over. When Undo is pale, touch it and it tells you why.')],
 ['s-pay','Paying',() => p_('Pay the foods on the card. Any food pays for a grey sign. If a food is missing, <b>any 2 other foods stand in for it</b>. An egg comes from your nest or from a bird.')],
 ['s-order','The order matters',() => { const g=some(c => c.pow&&c.pow.on==='visit'&&c.pow.do[0][0]==='take'&&c.pow.do.length===1&&c.pow.do[0][1]==='s'), n=some(c => c.pow&&c.pow.on==='visit'&&c.pow.do[0][0]==='pay'&&c.pow.do[0][1]==='s'); return p_('Birds always land at the right end and never change places. Those that bring something should come before those that need it.')+(g&&n?ex(`${bird(g)} brings a seed. ${bird(n)} further right can give it away on the same turn.`):''); }],
 ['s-end','The end and the score',x => p_('When somebody has 6 birds, the round is finished, so everybody has had the same number of turns. The same happens if the cards ever run out. Then count:')+ul('the points on your birds','1 point for each egg, those in your nest too','1 point for each card in a flock',x&64&&'1 point for each egg on a bird that fits a goal, for each goal')+p_('If it’s a tie, whoever has more cards left in the reserve wins.')],
@@ -6082,7 +6083,7 @@ function whyNotBack(){
   if(!G||!S) return 'There’s nothing to undo.'; if(G.lesson) return 'A lesson only goes forward. You can start it again from the menu.'; if(S.over) return 'The game is over.'; const prev=stack[stack.length-2], mine=S.by&&S.by===(shared()?ui.lastMe:me());
   if(!prev||S.phase!=='turn'||prev.phase!=='turn') return 'You haven’t done anything yet.'; if(S.by!==S.cur||prev.cur!==S.cur) return mine?'Your turn is over, so it stays.':'You haven’t done anything yet this turn.'; if(!live()) return playing||V!==S?'Wait until everything has settled.':'It isn’t your turn.';
   if(G.moves.reduce((n,c) => n+(c==='u'),0)>=UNDOS) return 'Undo has been used too often in this game.';
-  return {season:'A new season has begun, so it stays.',luck:'Something came by luck, so it stays.',card:'A new card came to light, so it stays.','':''}[P.news(prev,S)];
+  return {season:'A new season has begun, so it stays.',luck:'Something came by luck, so it stays.',card:'A new card came to light, so it stays.',empty:'The deck has run out. From now on every step stays.','':''}[P.news(prev,S)];
 }
 const canUndo=() => !whyNotBack();
 // Always in the same place. Pale when there is nothing to take back, and then it says why

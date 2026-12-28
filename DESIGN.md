@@ -78,7 +78,7 @@ Under half an hour, two to five players, any of them the computer. No seasons, h
   smaller than that, under this bird; `egg where n` (me, any, left, right, or a nest); `eggs nest n` n in every nest of that kind; `swarm deck` / `swarm hand`; `pay f` / `pay e`, then the rest;
   `all effect` everybody, without a question. `always` powers have `is`: `[key, food or number]`, listed in `short.js`.
 - **On the page**: `src/ui5.js` has its screens and `src/shortsay.js` its words. The shared screens ask `short()` and hand over. Nothing in a reserve is
-  hidden; what stays secret is the deck and the bird behind each food on show (`S.pile`), so taking a food can't be taken back.
+  hidden; what stays secret is the deck and the bird behind each food on show (`S.pile`), so taking a food can't be taken back once a new one lies in its place.
 - **Between devices**: a turn alert's link always has the game's code as `g=`: the app and the relay know the game by it. With a newer card set it also has `j=` (the code again),
   `v=` (set letter) and `c=` for the number of players instead of `n=`. A copy from before finds no `n`, looks the game up by `j` and asks for an update.
 - **In the valley** the short game has its own place by the lake: a bough for birds 1 to 3, one for 4 to 6, the birds on show on stones, the foods on lily pads.
@@ -178,7 +178,7 @@ The user: "Always have a preview before an action like taking food don't just ta
   makes the move. A second touch on the same thing never does. ×, a touch elsewhere and Escape leave it. Dragging a bird or an egg ends in the same look.
 - The gate stands **in front of** `act()`, never inside it: computer players, lessons, tests and the app's own bots call `act(code)` as before.
 - Two guards against slips (`src/ui3.js`): a touch counts only for the thing it began on, and a look's button answers after `LOOK_MS`. Tests have to wait that long before they press.
-- **Undo** (`whyNotBack`, `P.news`): your own steps in your own turn, one after another, up to the first that brought something hidden to light (season, luck, a card). Always in the
+- **Undo** (`whyNotBack`, `P.news`): your own steps in your own turn (alone, also in the turn before), one after another, up to the first that brought something hidden to light (season, luck, a card). Always in the
   same place; pale when it can't, and then a touch says why. The step itself (`u`) is the one older copies already know.
   At most `UNDOS` a game, because move numbers between devices end at 1295.
 - **The view comes back by itself** `BACK_MS` after the last drag or zoom (`goBack` in `src/ui4.js`), but not while a look, a sheet or a finger is there. There is no button for it.

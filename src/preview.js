@@ -60,7 +60,7 @@ function whyNotBack(){
   if(!G||!S) return 'There’s nothing to undo.'; if(G.lesson) return 'A lesson only goes forward. You can start it again from the menu.'; if(S.over) return 'The game is over.'; const prev=stack[stack.length-2], mine=S.by&&S.by===(shared()?ui.lastMe:me());
   if(!prev||S.phase!=='turn'||prev.phase!=='turn') return 'You haven’t done anything yet.'; if(S.by!==S.cur||prev.cur!==S.cur) return mine?'Your turn is over, so it stays.':'You haven’t done anything yet this turn.'; if(!live()) return playing||V!==S?'Wait until everything has settled.':'It isn’t your turn.';
   if(G.moves.reduce((n,c) => n+(c==='u'),0)>=UNDOS) return 'Undo has been used too often in this game.';
-  return {season:'A new season has begun, so it stays.',luck:'Something came by luck, so it stays.',card:'A new card came to light, so it stays.','':''}[P.news(prev,S)];
+  return {season:'A new season has begun, so it stays.',luck:'Something came by luck, so it stays.',card:'A new card came to light, so it stays.',empty:'The deck has run out. From now on every step stays.','':''}[P.news(prev,S)];
 }
 const canUndo=() => !whyNotBack();
 // Always in the same place. Pale when there is nothing to take back, and then it says why

@@ -79,6 +79,7 @@ with sync_playwright() as p:
         print(f'     {view}: undo cap looked at: {can}')
         # ---- a question that is open stays in front of the scores
         I("void (() => { const g=makeGame({n:1,x:32,names:{A:'You'},bots:{}}); let st=P.fresh(g); while(!st[st.length-1].over){ const L=E.legal(st[st.length-1]), i=L.filter(c => c[0]==='i'), k=(i.length?i:L)[g.moves.length*7%(i.length||L.length)]; g.moves.push(k); st=P.step(st,k); } games[g.gid]=g; openGame(g.gid); DO.askagain(); ui.over=true; renderLayer(); })()"); check(f'{view}: the scores wait behind the question', 'Start a new game?' in pg.inner_text('#lsheet')); pg.locator('#lsheet .x').tap(); check(f'{view}: and come up when it is closed', J('!!__DS.ui.over') and not J('!!__DS.ui.sheet')); I('void closeSheet()')
+        I('void (ui.sheet=null,ui.over=false,goHome())'); pg.wait_for_timeout(400); check(f'{view}: no game shows through on the home screen', J("(() => { const e=document.querySelector('#g'), s=getComputedStyle(e); return s.display==='none'||s.visibility==='hidden'; })()"))
         check(f'{view}: no page errors', not errs, list(dict.fromkeys(errs))[:5]); c.close()
     b.close()
 print('all passed' if not fails else f'{len(fails)} failed: {fails}'); sys.exit(bool(fails))

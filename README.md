@@ -35,7 +35,7 @@ of its own, with their own costs and powers, on the same painted birds.
 - One device passed around, several devices online with a code, nearby in the Pocket Table app, by sound for two, and a spare
   device as the table that never shows a hand. Turn alerts, rematch, and it works without internet.
 - Every touch first shows what it would do, and only its button does it. Undo takes back your own steps, one after another, until
-  something hidden comes to light or your turn ends.
+  something hidden comes to light or, with other players, your turn ends.
 
 ## Work on it
 `src/` is the source. `python3 build.py` (needs Pillow) writes `index.html`, `sw.js`, the manifest and the icons at the root, which
