@@ -60,6 +60,10 @@ with sync_playwright() as p:
                     pg.wait_for_timeout(260); pg.locator('.pays [data-k]').first.tap()      # a look's button answers after LOOK_MS (240 ms)
             else:
                 q = pg.evaluate(SPOT, c)
+                for _ in range(30):                                       # asked during another player's turn, the view first travels back (about 3 s): nobody touches a bird that is still off the page or moving
+                    pg.wait_for_timeout(120); z = pg.evaluate(SPOT, c)
+                    if not z or q and abs(z['x'] - q['x']) + abs(z['y'] - q['y']) < 2 and 0 <= z['x'] <= W and 0 <= z['y'] <= HH: q = z; break
+                    q = z
                 if q: pg.touchscreen.tap(q['x'], q['y'])
                 elif c[0] == 'b': pg.locator(f'.sign[data-b="{c[1]}"]').tap()
                 elif c in 'yn': pg.locator(f'[data-act=code][data-k="{c}"]').first.tap()
