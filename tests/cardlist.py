@@ -29,7 +29,7 @@ with sync_playwright() as p:
         top = lambda: J("document.querySelector('.cl').scrollTop"); drag = lambda: (J("document.querySelector('.cl').scrollTop=1e5"), pg.wait_for_timeout(150))
         # nothing that says something may hang out of the list, and the buttons must be there to touch
         inside = lambda: J("[...document.querySelectorAll('#lsheet .cb,#lsheet .cc,#lsheet .ctabs button,#lsheet .cfoot *')].filter(e => e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>innerWidth).length")
-        free = lambda: J("[...document.querySelectorAll('.pk')].every(e => { const r=e.getBoundingClientRect(), q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return q&&q.closest('.pk')===e; })")
+        free = lambda: J("[...document.querySelectorAll('.pk')].every(e => { const r=e.getBoundingClientRect(), q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return r.top>=0&&r.bottom<=innerHeight&&r.right<=innerWidth&&q&&q.closest('.pk')===e; })")
         # ---- the short game: choosing 2 of 6
         new('list1', 96); m = n(); hand = J('__DS.S.P.A.hand'); check(f'{view}: choosing the first birds has a button for every card', pg.locator('.pk').first.inner_text() == 'Show all 6 cards' and free(), pg.locator('.pk').first.inner_text()); shot('keep'); T('.pk')
         check(f'{view}: the list has all six', J("[...document.querySelectorAll('.cm')].map(e => e.dataset.c)") == hand); check(f'{view}: each with its words and its food', C('.cr .cp') == 6 and C('.cr .note .fd') == 6 and not inside(), inside()); long_ = J("(e => e.scrollHeight>e.clientHeight+2)(document.querySelector('.cl'))")
@@ -41,12 +41,15 @@ with sync_playwright() as p:
         r = ahead('hunt', 96, 0, "L.filter(c => c[0]==='d').length<s.show.filter(Boolean).length&&L.some(c => c[0]==='d')"); m = n(); check(f'{view}: a hunt has the button too', r >= 0 and C('.pk[data-t=show]') == 1, r); shot('hunt'); T('.pk[data-t=show]'); can = [k for k in J('__DS.legal()') if k[0] == 'd']
         check(f'{view}: only birds small enough can be caught', C('.cm[data-act=pick]') == len(can) and C('.cr.off .note') == J('__DS.S.show.filter(Boolean).length') - len(can)); shot('huntlist'); T('.cm[data-act=pick]'); check(f'{view}: a touch only shows the catch', n() == m and J('__DS.ui.pre') == can[0] and C('.cfoot .pre') == 1); shot('catch'); pg.wait_for_timeout(260); T('.cfoot [data-act=code]'); idle(); check(f'{view}: its button catches it', J('__DS.G.moves')[m] == can[0] and not C('#lsheet .sheet'))
         # ---- a turn: every question has both buttons
+        # opened at a question that isn't a turn, the hand has no word on inviting, which nobody asked about; and the buttons never lie on a card
+        def at(): n_ = J("__DS.S.ask.k!=='turn'"); T('.pk[data-t=hand]') if C('.pk[data-t=hand]') else None; q = C('.cr .note') if n_ else 0; T('#lsheet .x') if C('#lsheet .x') else None; return q == 0
+        clear = lambda: J("(() => { const P=[...document.querySelectorAll('.pk')].map(e => e.getBoundingClientRect()); return ![...document.querySelectorAll('#deck .card')].some(c => { const r=c.getBoundingClientRect(); return P.some(q => q.left<r.right-1&&q.right>r.left+1&&q.top<r.bottom-1&&q.bottom>r.top+1); }); })()")
         kinds = {}
-        for k in ('turn', 'take', 'tray', 'draw', 'lay', 'hand', 'yes', 'tuck'):
-            if ahead(k, 96) >= 0: kinds[k] = [C('.pk[data-t=show]') == 1, C('.pk[data-t=hand]') == int(J('__DS.S.P.A.hand.length>0')), free()]
+        for k in ('turn', 'take', 'tray', 'draw', 'lay', 'hand', 'hunt', 'yes', 'tuck'):
+            if ahead(k, 96) >= 0: kinds[k] = [C('.pk[data-t=show]') == 1, C('.pk[data-t=hand]') == int(J('__DS.S.P.A.hand.length>0')), free(), clear(), at()]
         check(f'{view}: the short game has them on every question ({len(kinds)})', len(kinds) > 5 and all(all(v) for v in kinds.values()), kinds); kinds = {}
         for k in ('turn', 'tray', 'draw', 'lay', 'hand', 'toss', 'yes', 'give', 'food', 'unlay', 'again', 'move'):
-            if ahead(k, 0) >= 0: kinds[k] = [C('.pk[data-t=show]') == int(J('__DS.S.show.some(Boolean)')), C('.pk[data-t=hand]') == int(J('__DS.S.P.A.hand.length>0')), free()]
+            if ahead(k, 0) >= 0: kinds[k] = [C('.pk[data-t=show]') == int(J('__DS.S.show.some(Boolean)')), C('.pk[data-t=hand]') == int(J('__DS.S.P.A.hand.length>0')), free(), clear(), at()]
         check(f'{view}: and the long game ({len(kinds)})', len(kinds) > 7 and all(all(v) for v in kinds.values()), kinds)
         # ---- inviting from the list still ends on the price
         for x, name in ((96, 'short'), (0, 'long')):
