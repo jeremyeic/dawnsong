@@ -213,6 +213,11 @@ The user: "improve the layout for all games in iPhone Duo still show the time/st
   `visibilitychange` goes no further, so NEAR never tells the app an empty alert topic from that hidden page.
 - **The app's sound settings** (section 5): `sounds()` in `src/ui3.js` switches SFX on only when `prefs.fx`/`prefs.music` and `window.__appAudio` both
   allow it, and runs again on `appaudio`. Settings says "Off in Pocket Table’s settings" under a switch the app has turned off. tests/e2e.py `app`, `audio`.
+- **One name for every game** (section 6): `appName()` in `src/link.js` makes a non-empty `window.__appPlayer.name` this device's `myName`, cleaned by
+  `P.cleanName` as the name box cleans it and saved as `LS 'name'`, and puts it in the box unless it is being typed in; again on `appplayer`. Games already
+  started keep their names. `readName()` tells the app `{op:'name'}` 700 ms after the typing stops, when the name is new and not empty; a saved name is told
+  once at start while the app's is "". The Names sheet of a one-device game tells nothing. Only with `__appPlayer`, so the website and older apps hear
+  nothing. tests/e2e.py `name`.
 
 ## Working together
 Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.

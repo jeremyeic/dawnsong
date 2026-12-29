@@ -65,7 +65,16 @@ function joinHTML(){ if(!G||ui.home||G.role!=='join'||G.known&&(G.mySeat||G.tabl
   return K&&!K.none?joinBox(`Looking for ${G.gid}…`,'Reading the game so far.'):joinBox(`Waiting for ${G.gid}`,near?'Keep the game open on the other device, close by.':'Check the code, and keep the game open on the other device.',st); }
 
 // ---------- hosting ----------
-const readName=() => { const e=$('#myname'); if(e){ myName=P.cleanName(e.value); LS.set('name',myName); } };
+const readName=() => { const e=$('#myname'); if(e){ myName=P.cleanName(e.value); LS.set('name',myName); clearTimeout(nameT); nameT=setTimeout(tellName,700); } };
+// Pocket Table's one name for every game (games-ios/docs/LAYOUT.md section 6): window.__appPlayer.name, when it has one, is this device's own name here
+// too, cleaned as the name box cleans it (P.cleanName) and saved as it saves it; 'appplayer' says it changed, and the box follows unless it is being
+// typed in. Names in games already started stay. A name typed in the box goes to the app once the typing stops; a saved name goes once at start
+// while the app has none. The website has no __appPlayer: nothing changes there.
+let toldName='', nameT=0; const toApp=m => { try{ const a=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.app; if(a) a.postMessage(m); }catch(_){} };
+function tellName(){ clearTimeout(nameT); if(myName&&myName!==toldName&&window.__appPlayer){ toldName=myName; toApp({op:'name',name:myName}); } }
+function appName(){ const n=P.cleanName((window.__appPlayer||{}).name), e=$('#myname'); if(!n) return false; toldName=n; if(e&&document.activeElement===e) return true;
+  if(n!==myName){ myName=n; LS.set('name',n); } if(e) e.value=n; return true; }
+if(!appName()) tellName(); addEventListener('appplayer',appName);
 function startGame(){ readName(); const via=ui.via, here=via==='here', kinds=here?prefs.seats:prefs.nseats, sg=prefs.short, n=Math.min(sg?5:7,here&&!sg?ui.n:Math.max(2,via==='sound'?2:ui.n)), names={}, bots={}; for(let i=1;i<n;i++){ const s=E.SEATS[i], k=kinds[i]||(here?'1':'p'); if(k!=='p') bots[s]=+k; }
   names.A=myName||(here?Object.keys(bots).length===n-1?'You':'Player 1':'Host');
   const g=makeGame({n,x:sg?E.X.SHORT|(prefs.sgoals?E.X.AIMED:0):ui.x|E.X.MORE,names,bots,...(here?{}:{role:'host',hostSeat:'A',mySeat:'A',roster:{A:{nonce:HOST}},net:{internet:via!=='sound',sound:via==='sound'}})}); if(via==='nearby') NEAR.mark(g.gid,true); games[g.gid]=g; openGame(g.gid); if(!here){ sendAll([...inviteLines(g),alertLine(g)]); openSheet({k:'link'}); } }

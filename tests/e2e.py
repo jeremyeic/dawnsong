@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dawnsong end to end: real pages in Chrome, tests/mock_relay.py standing in for the relay. e2e.py [test names]
 LIVE=1 plays on the published site through the real relay (alerts are caught, so no device buzzes): LIVE=1 e2e.py two table undo"""
-import functools, http.server, os, sys, threading, time
+import functools, http.server, json, os, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from mock_relay import RELAY, serve_relay
@@ -19,12 +19,14 @@ PLAIN = os.environ.get('DS_PLAIN', '1') == '1'       # the simple view: many pag
 APP = """(() => { window.__sent = []; const keep = n => ({postMessage: m => { try { window.__sent.push([n, JSON.parse(JSON.stringify(m))]); } catch (_) {} }});
   window.webkit = {messageHandlers: {app: keep('app'), nearby: keep('nearby')}}; })();"""
 class Dev:
-    def __init__(s, b, name, prefs='{"fast":true}', app=False, audio=None):
+    def __init__(s, b, name, prefs='{"fast":true}', app=False, audio=None, player=None, saved=None):
         s.ctx = b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, service_workers='block', reduced_motion='reduce'); s.name = name
         if LIVE: s.ctx.route('**/alert', lambda q: q.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'}))
         s.ctx.add_init_script(('' if LIVE else f"self.__RELAY='http://127.0.0.1:{rel.server_address[1]}'; ") + f"if(!localStorage.getItem('dawnsong.prefs')) localStorage.setItem('dawnsong.prefs','{prefs}');" + ("HTMLCanvasElement.prototype.getContext=(f=>function(k,...a){ return /webgl/.test(k)?null:f.call(this,k,...a); })(HTMLCanvasElement.prototype.getContext);" if PLAIN else ''))
         if app: s.ctx.add_init_script(APP)
         if audio is not None: s.ctx.add_init_script('window.__appAudio=' + audio)
+        if player is not None: s.ctx.add_init_script('window.__appPlayer=' + player)       # section 6: the app's one name, before the page's scripts
+        if saved is not None: s.ctx.add_init_script("localStorage.getItem('dawnsong.name')===null&&localStorage.setItem('dawnsong.name',%s)" % json.dumps(json.dumps(saved)))
         s.app = app; s.open()
     def open(s, q=''):
         s.p = s.ctx.new_page(); s.p.on('pageerror', lambda e: ERRS.append(f'{s.name}: {e}'))
@@ -207,6 +209,42 @@ def t_audio(b):
     check('audio: the game’s own switches off, the app’s on: silent', fx(d) == 0 and tune(d) is None, [fx(d), tune(d)])
     say(d, '{fx:true,music:true}'); check('audio: and an appaudio event doesn’t switch them on', fx(d) == 0 and tune(d) is None); d.ctx.close()
     d = Dev(b, 'Web'); up(d); run(d); check('website: effects, songs and music as before', fx(d) > 0 and tune(d) == 'home'); d.ev('(X.DO.settings(),0)'); check('website: no word of Pocket Table', 'Pocket Table' not in d.p.locator('#lsheet').inner_text())
+
+def t_name(b):
+    """Pocket Table's one name for every game (games-ios/docs/LAYOUT.md section 6): __appPlayer before load, appplayer after, {op:'name'} posts"""
+    told = lambda d, p=None: [m[1]['name'] for m in d.sent('name', p)]
+    saved = lambda d: json.loads(d.store().get('dawnsong.name', 'null'))
+    say = lambda d, n: d.p.evaluate(f"(window.__appPlayer={{name:{json.dumps(n)}}},dispatchEvent(new Event('appplayer')),0)")
+    box = lambda d: d.p.evaluate("(document.querySelector('#myname')||{}).value")
+    me = lambda d: d.p.evaluate("JSON.parse(localStorage.getItem('dawnsong.name'))")       # myName, as it was last saved (the page keeps it out of reach)
+    d = Dev(b, 'Ann', app=True, player='{name:"  Jeremy!! Eichhorn "}', saved='Ann'); time.sleep(.3)
+    check('app name: this device’s name here, cleaned as the name box cleans it', me(d) == 'Jeremy E' and saved(d) == 'Jeremy E', (me(d), saved(d)))
+    check('app name: the name box on home shows it, nothing told back', box(d) == 'Jeremy E' and told(d) == [], (box(d), d.sent('name')))
+    say(d, 'Zed'); check('appplayer: the box and the saved name follow', box(d) == 'Zed' and me(d) == 'Zed' and saved(d) == 'Zed' and told(d) == [], (box(d), saved(d), told(d)))
+    d.p.focus('#myname'); say(d, 'Quin'); check('appplayer: a box being typed in keeps what is typed', box(d) == 'Zed', box(d)); d.p.locator('#myname').blur(); say(d, 'Zed')
+    d.ev("(X.ui.via='internet',X.ui.n=2,X.DO.start(),0)"); d.wait('X.G&&!X.ui.home')
+    check('a game started now uses it', d.ev('X.G.names.A') == 'Zed', d.ev('X.G.names'))
+    say(d, 'Yan'); time.sleep(.2); check('appplayer: a game already going keeps its names', d.ev('X.G.names.A') == 'Zed' and me(d) == 'Yan' and told(d) == [], (d.ev('X.G.names'), me(d), told(d)))
+    d.ev('(X.goHome(),0)'); check('and home shows the new one', box(d) == 'Yan', box(d)); d.ctx.close()
+    d = Dev(b, 'Ann', app=True, player='{name:""}', saved='Ann'); time.sleep(.3)
+    check('no app name yet: the saved name is told once', told(d) == ['Ann'] and box(d) == 'Ann', d.sent('name'))
+    d.p.fill('#myname', ''); d.p.locator('#myname').press_sequentially('Annie', delay=60); time.sleep(.3); check('typing: nothing told while the fingers move', told(d) == ['Ann'], told(d))
+    time.sleep(.8); check('once the typing stops: told once, saved as before', told(d) == ['Ann', 'Annie'] and saved(d) == 'Annie', (told(d), saved(d)))
+    d.p.fill('#myname', 'Annie'); time.sleep(1); check('the same name again: not told again', told(d) == ['Ann', 'Annie'], told(d))
+    d.p.fill('#myname', ''); time.sleep(1); check('an empty box: not told', told(d) == ['Ann', 'Annie'] and saved(d) == '', (told(d), saved(d)))
+    d.p.fill('#myname', 'Bea'); d.ev("(X.ui.via='here',X.ui.n=2,X.prefs.seats={1:'p'},X.DO.start(),0)"); d.wait('X.G&&!X.ui.home'); time.sleep(1); n0 = told(d)
+    d.ev("(X.DO.names(),0)"); d.p.fill('#lsheet [data-name=A]', 'Cy'); d.p.fill('#lsheet [data-name=B]', 'Dot'); d.ev('(X.DO.rename(),0)'); time.sleep(1)
+    check('names changed in a one-device game: not told', n0 == ['Ann', 'Annie', 'Bea'] and told(d) == n0 and d.ev('X.G.names.B') == 'Dot' and me(d) == 'Bea', (n0, told(d), d.ev('X.G.names'), me(d)))
+    d.ctx.close()
+    d = Dev(b, 'Ann', app=True, player='{name:""}'); time.sleep(.3); check('no name anywhere: nothing told', told(d) == [], d.sent('name')); d.ctx.close()
+    d = Dev(b, 'Ann', app=True, player='{name:"Zed"}', saved='Ann'); time.sleep(.3); s0 = d.store()
+    for q in ('?applist=1', '?appdelete=zzzzz'):
+        p = d.bare(q); check(f'{q}: no name told, nothing written', told(d, p) == [] and d.store() == s0, (d.sent(None, p), d.store())); p.close()
+    d.ctx.close()
+    d = Dev(b, 'Ann', app=True, saved='Ann'); time.sleep(.3)
+    check('an app without the one name: as before, nothing told', me(d) == 'Ann' and told(d) == [], d.sent('name'))
+    d.p.fill('#myname', 'Bea'); time.sleep(1); check('and typing a name tells nothing', told(d) == [] and saved(d) == 'Bea', d.sent('name')); d.ctx.close()
+    d = Dev(b, 'Ann', saved='Ann'); check('website: the name as before', me(d) == 'Ann' and box(d) == 'Ann'); d.ctx.close()
 
 if __name__ == '__main__':
     want = sys.argv[1:]
