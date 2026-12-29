@@ -32,8 +32,8 @@ with sync_playwright() as p:
         sign(2); check(f'{view}: another one takes its place', n() == m and J('__DS.ui.pre') == 'b2'); pg.locator('[data-act=unpre]').first.tap(); check(f'{view}: and × leaves everything as it was', n() == m and not J('__DS.ui.pre') and not pg.locator('.pre').count() and hash0() == h0)
         sign(0); pg.keyboard.press('Escape'); check(f'{view}: Escape too', not J('__DS.ui.pre') and n() == m)
         if view == 'valley':
-            q = J("WORLD.at('food',2)")
-            if J("q => (document.elementFromPoint(q.x,q.y)||{}).id==='world'", q): pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(200); check('valley: a food touched before the visit shows the visit', J('__DS.ui.pre') == 'b0' and n() == m, J('__DS.ui.pre'))      # sideways the stone lies below the page
+            q = J("() => [2,3,1,4,0].map(k => [k,WORLD.at('food',k)]).filter(([k,q]) => { const t=q&&(document.elementFromPoint(q.x,q.y)||{}).id==='world'&&WORLD.pick(q.x,q.y); return t&&t.kind==='food'&&t.k===k; }).map(z => z[1])[0]||null")      # on an upright iPad the birds on the branch stand before some of the foods
+            if q: pg.touchscreen.tap(q['x'], q['y']); pg.wait_for_timeout(200); check('valley: a food touched before the visit shows the visit', J('__DS.ui.pre') == 'b0' and n() == m, J('__DS.ui.pre'))      # sideways the stone lies below the page
             q = J("WORLD.at('bed',1)"); pg.touchscreen.tap(W * (.6 if HH > W else .3), q['y']); pg.wait_for_timeout(200); check('valley: touching elsewhere never acts', n() == m, J('__DS.ui.pre')); J('__DS.DO.unsel()'); J('__DS.DO.close()')
         sign(0); press(); check(f'{view}: the button does it', n() == m + 1 and J('__DS.S.ask.k') == 'tray'); h1 = hash0()
         k = J("__DS.S.tray.findIndex(d => d.length===1)"); f = J(f'__DS.S.tray[{k}]'); before = J(f"__DS.S.P.A.food['{f}']")
