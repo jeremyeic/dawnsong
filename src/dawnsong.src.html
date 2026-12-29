@@ -831,6 +831,26 @@ const SYNC = (() => {
 /*@@SYNC-END@@*/
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
+// ===== Pocket Table's list of games in progress (games-ios/docs/LAYOUT.md). The app is told every unfinished saved game,
+// latest first; ?applist=1 only tells it and stops here: no valley, no sound, no connecting, nothing written.
+// On the website there is no app to tell, and this does nothing. Only saved fields, E, P and NEAR are used. =====
+const ONGOING = (() => {
+  const seen = {};                                         // who is asked and whether it is over, once per game and length
+  const now = g => { const k = g.gid + ':' + g.moves.length; if (!(k in seen)) { let w = null, over = false; try { const st = P.replay(g), s = st[st.length - 1]; over = !!s.over; w = over ? null : s.ask && s.ask.w || s.cur || null; } catch (_) {} seen[k] = {w, over}; } return seen[k]; };
+  const who = g => { const L = P.seatsN(g.n).map(s => String(g.names && g.names[s] || s)); return L.length === 2 ? L.join(' vs ') : L.length > 4 ? `${L.slice(0, 3).join(', ')} and ${L.length - 3} more` : L.length > 2 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || ''; };
+  const mode = g => g.table ? 'Table' : g.role === 'local' ? (P.seatsN(g.n).filter(s => !(s in (g.bots || {}))).length > 1 || g.n < 2 ? 'One device' : 'Vs computer')
+    : NEAR.has(g.gid) || g.net && g.net.sound && !g.net.internet ? 'Nearby' : 'Online';      // a game by sound is played side by side: Nearby
+  function list(games, cur){ const out = [];
+    for (const g of Object.values(games || {})) { if (!g || !g.gid || !Array.isArray(g.moves) || g.lesson || g.done) continue;
+      const s = cur && cur.g === g && cur.s, a = s ? {w: s.over ? null : s.ask && s.ask.w || s.cur || null, over: !!s.over} : now(g); if (a.over) continue;
+      const e = {id: String(g.gid), title: who(g), detail: String(g.sum || ''), mode: mode(g), at: g.updated || g.created || 0};
+      if ((e.mode === 'Online' || e.mode === 'Nearby') && g.mySeat && !g.oneSeat && g.known && a.w) e.turn = a.w === g.mySeat;
+      out.push(e); }
+    return out.sort((x, y) => y.at - x.at).slice(0, 20); }
+  function tell(list){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list}); } catch (_) {} }
+  return {list, tell};
+})();
+if (/[?&]applist=1/.test(location.search)) { let gs = {}; try { gs = JSON.parse(localStorage.getItem('dawnsong.games') || '{}') || {}; } catch (_) {} ONGOING.tell(ONGOING.list(gs)); throw new Error('applist: the list is told, nothing else runs'); }
 /*@@INCLUDE ai.js@@*/
 /*@@INCLUDE art.js@@*/
 /*@@INCLUDE art1.js@@*/

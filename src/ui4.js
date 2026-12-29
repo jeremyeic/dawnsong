@@ -47,7 +47,7 @@ function branchList(){ if(short()) return branchS(); const w=me(); if(!w||isTabl
 // A question about the garden doesn't need the hand: the words go down into the branch's place and leave every bird free to touch
 let low=false; function setLow(){ const a=mineNow()?S.ask:null; if(!playing) low=!!a&&['lay','unlay','again','move','climb'].includes(a.k)&&!short(); document.body.classList.toggle('q-low',low); return low; }
 function renderValley(){ const dq=!short()&&mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq); document.body.classList.toggle('tabled',isTable()); document.body.classList.toggle('k-keep',!!(mineNow()&&S.ask.k==='keep'&&!gate()));
-  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div>${cardsB()}<div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o,chosenKey()); drawTags(); aimView(); fitValley(); pointOut();
+  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div>${cardsB()}<div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o,chosenKey()); drawTags(); aimView(); fitValley(); dodgePanel(); pointOut();
 }
 let modK=''; function setModel(){ if(playing) return; const m=model(), k=JSON.stringify(m); if(k===modK) return; modK=k; WD.sync(m); }
 // The view goes where the question is
@@ -58,8 +58,16 @@ const BACK_MS=3500; let backT=0;
 const strayed=() => { ui.moved=true; clearTimeout(backT); backT=setTimeout(goBack,BACK_MS); };
 function goBack(){ clearTimeout(backT); if(!ui.moved||ui.home||!V||!v3()) return; if(fingers.size||ghost||playing||ui.pre||ui.pay||ui.peek||ui.sheet){ backT=setTimeout(goBack,1200); return; } viewK=''; aimView(1000); }
 // How much of the page the valley may use, and where the branch goes. Only sizes that don't change with the words count, so the view holds still.
-let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), pt=Math.round($('#panel').getBoundingClientRect().top)-4, bot=side?H-8:document.body.classList.contains('q-draw')?pt:short()?Math.min(pt,Math.round(b.top)-92):Math.round(b.top)-46, F={x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)}, k=[F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); const pk=$('.peeks'), over=pk?Math.max(0,Math.round(pk.getBoundingClientRect().bottom-b.top)-20):0; WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height,top:over}:null); if(!handL.length) fitK=''; }
+let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), pt=Math.round($('#panel').getBoundingClientRect().top)-4, bot=side?H-8:document.body.classList.contains('q-draw')?pt:short()?Math.min(pt,Math.round(b.top)-92):Math.round(b.top)-46, F=clearOf({x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)},bot), k=[F.x,F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); const pk=$('.peeks'), over=pk?Math.max(0,Math.round(pk.getBoundingClientRect().bottom-b.top)-20):0; WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height,top:over}:null); if(!handL.length) fitK=''; }
 
+// Pocket Table's clock corner (games-ios/docs/LAYOUT.md): the valley's places to touch are framed beside it or below it,
+// whichever leaves the bigger frame, and the panel over the branch keeps to the side of it when it grows up that far
+const corner=() => { const k=window.__sbox||{}; return {l:+k.l||0,r:+k.r||0,h:+k.h||0}; };
+function clearOf(F,bot){ const K=corner(), W=innerWidth; if(!K.h||F.y>=K.h+4||!(K.r&&F.x+F.w>W-K.r-4||K.l&&F.x<K.l+4)) return F;
+  const lo={x:F.x,y:K.h+4,w:F.w,h:Math.max(120,bot-K.h-4)}, x0=K.l?Math.max(F.x,K.l+4):F.x, x1=K.r?Math.min(F.x+F.w,W-K.r-4):F.x+F.w, nar={x:x0,y:F.y,w:x1-x0,h:F.h};
+  return lo.w*lo.h>=nar.w*nar.h?lo:nar; }
+function dodgePanel(){ const p=$('#panel'); if(!p) return; p.classList.remove('dodge'); const K=corner(), W=innerWidth; if(!K.h||!(K.r||K.l)) return;
+  for(const c of p.children){ const b=c.getBoundingClientRect(); if(b.height&&b.top<K.h+4&&(K.r&&b.right>W-K.r-4||K.l&&b.left<K.l+4)){ p.classList.add('dodge'); return; } } }
 // ---------- labels that stay on their places while the view moves ----------
 let tagL=[];
 function drawTags(){ const L=[], a=mineNow()?S.ask:null, p=a&&S.P[a.w], say=(k,t,cls,act,x='') => L.push({k,h:`<button class="pin ${cls}" data-act="${act}" ${x}>${t}</button>`});

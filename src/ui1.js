@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} }};
+const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} if(k==='games') soonTell(); }};
 const prefs = Object.assign({simple:false,short:false,sgoals:false,follow:true,hide:true,explain:true,alerts:null,nseats:{},via:'here',seen:{},fx:true,music:true,haptic:true,gfx:'auto',fast:false,lvl:1,n:2,x:0,seats:{}},LS.get('prefs',{})||{});
 const savePrefs = () => LS.set('prefs',prefs);
 const NOP = () => {}, WD = typeof WORLD!=='undefined'?WORLD:null, SX = typeof SFX!=='undefined'?SFX:{init:NOP,unlock:NOP,play:NOP,song:()=>0,music:NOP,on:NOP,musicOn:NOP,hold:NOP,place:NOP,ready:NOP,chorus:()=>0};
@@ -12,6 +12,11 @@ function hap(kind){ if(!prefs.haptic) return; try{ if(NEAR.on){ window.webkit.me
 // S is the real state, always up to date. V is what the screen shows: it follows S as each move is played out.
 const isShort = st => !!st&&!!(st.x&E.X.SHORT), short = () => isShort(V||S);          // the short game: its own screens are in ui5.js
 let games = LS.get('games',{})||{}, G=null, S=null, V=null, stack=[], applied=0, myName=LS.get('name','');
+// Pocket Table's clock corner (games-ios/docs/LAYOUT.md): 'sboxed' while there is one, so the players' row wraps instead of running under it
+const markCorner=() => { const k=window.__sbox||{}; document.documentElement.classList.toggle('sboxed',!!(+k.h&&(+k.r||+k.l))); }; markCorner(); addEventListener('sbox',markCorner);
+// Pocket Table's list of games in progress (ONGOING, in dawnsong.src.html): told again a moment after the saved games change
+let tellT=0; const soonTell=() => { clearTimeout(tellT); tellT=setTimeout(tellNow,250); };
+function tellNow(){ clearTimeout(tellT); for(const g of Object.values(games)) if(g&&g.sum==null&&!g.lesson) summarize(g); ONGOING.tell(ONGOING.list(games,{g:G,s:S})); }
 const ui = {home:true,sheet:null,sel:null,pay:null,keep:null,peek:null,from:null,look:null,follow:null,moved:false,w3:false,open:-1,toastQ:[],over:false,overSeen:null,cap:'',wake:null,n:prefs.n,x:prefs.x,via:prefs.via==='sound'?'here':prefs.via,joining:null,invite:null,jcode:'',nearBox:false,asTable:false,quietUntil:0,quietCap:0};
 // ---------- who is who ----------
 const seats = () => E.seatsOf(V||S), bot = s => !!(G&&G.bots&&G.bots[s]!=null), isNet = () => !!(G&&G.role!=='local'), isTable = () => !!(G&&G.table);

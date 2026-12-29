@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dawnsong">
-<meta name="build" content="20261228-0030-f749dee9">
+<meta name="build" content="20261228-2254-a363d444">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -108,6 +108,36 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 @media (max-height:500px) and (min-aspect-ratio:108/100){.v3 .peeks{top:4px;margin-bottom:-14px}.v3.q-draw .peeks{top:0;margin-bottom:3px}.v3.q-draw #panel{gap:5px}.v3.q-draw #panel .say small{display:none}.cm .bp{height:74px}.plain .pk{font-size:14px;padding:0 9px}.in-game.plain:not(.table) #deck{display:flex;flex-direction:column;padding-top:0}.in-game.plain:not(.table) #deck>*{flex:none}.in-game.plain .peeks{order:-1;position:sticky;top:0;padding:8px 4px 7px;background:linear-gradient(#22384a 78%,#22384a00)}}
 @media (max-height:500px) and (max-width:780px){.v3 .peeks{gap:6px;padding:0 4px}.v3 .pk{font-size:13.5px;padding:0 8px;gap:5px}}
 @media (max-height:700px) and (max-aspect-ratio:108/100){.plain .pk{min-height:34px}.plain .peeks{padding:0 10px 3px}.shortg.plain .show .card.sm{height:110px}.shortg.plain .tray{padding-top:3px;padding-bottom:3px}.plain #g:has(.keep) #board{visibility:hidden}.shortg.plain .flockb{grid-template-columns:1.2fr repeat(6,1fr);grid-template-rows:minmax(0,1fr);gap:4px;max-height:92px}.shortg.plain .flockb .bird>b{display:none}.shortg.plain #deck .yn .btn{min-height:38px;padding:4px 16px}.shortg.plain #deck .yn{padding-top:0;padding-bottom:3px}.shortg.plain .hand .card{height:112px}.shortg.plain .hand .ch{display:none}.plain:not(.shortg) .show .card.sm{height:116px}.shortg.plain .hand{padding-top:2px}}
+/* Pocket Table's screens (games-ios/docs/LAYOUT.md). The clock corner, --sbox-r (or -l) wide and --sbox-h high at the top, holds
+   nothing to touch or read; the valley's picture may run under it. Without the corner each value here is 0 and nothing moves */
+#g{--gx:max(0px,(100vw - 900px)/2)}.v3 #g{--gx:0px}
+#top{padding-right:max(0px,calc(var(--sbox-r,0px) - var(--gx)));padding-left:max(0px,calc(var(--sbox-l,0px) - var(--gx)))}.sboxed .pls{flex-wrap:wrap;overflow:visible}
+.plain #board{margin-right:max(0px,calc(var(--sbox-r,0px) - 4px - var(--gx)));margin-left:max(0px,calc(var(--sbox-l,0px) - 4px - var(--gx)))}
+#panel.dodge{padding-right:max(10px,calc(var(--sbox-r,0px) + 6px));padding-left:max(10px,calc(var(--sbox-l,0px) + 6px))}
+#home .hbar{padding-right:max(0px,calc(var(--sbox-r,0px) - 10px));padding-left:max(0px,calc(var(--sbox-l,0px) - 10px))}
+.hero{padding-top:max(9vh,min(calc(var(--sbox-h,0px) - var(--sat) - 44px),calc((max(var(--sbox-r,0px),var(--sbox-l,0px)) - 50vw + 190px)*999)))}
+.toast{left:max(16px,calc(var(--sbox-l,0px) + 6px));right:max(16px,calc(var(--sbox-r,0px) + 6px))}
+.scrim{--shw:520px;--shr:max(0px,calc(max(var(--sbox-r,0px),var(--sbox-l,0px)) - (100vw - var(--shw)) / 2));padding-top:min(var(--sbox-h,0px),calc(var(--shr) * 999))}.scrim:has(.cl){--shw:560px}
+.scrim.mid{padding-top:max(16px,min(var(--sbox-h,0px),calc(var(--shr) * 999)))}
+@media (min-width:760px){.scrim:has(.cl){--shw:min(980px,96vw)}}
+.col>.ca,.col>.cb,.col>.cc,.xps{display:contents}
+/* a narrow screen with the corner (the shut iPhone Duo): the top bar as tight as on a phone, so the goal keeps its two lines */
+@media (min-width:441px) and (max-width:600px){.bar{gap:max(7px,calc(10px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}.ttl{min-width:max(0px,calc(92px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}
+  .goal{padding-left:max(9px,calc(12px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999));padding-right:max(9px,calc(12px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}.ib.un{min-width:max(46px,calc(52px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}}
+/* wide sideways screens: the simple view's garden and hand side by side (as on a sideways phone), the home screen in two columns */
+@media (min-width:900px) and (min-height:501px) and (min-aspect-ratio:108/100){
+  .in-game.plain:not(.table) #g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);max-width:none;--gx:0px}
+  .in-game.plain:not(.table) #top{grid-column:1/-1;min-height:var(--sbox-h,0px)}.in-game.plain:not(.table) #say{grid-column:1;grid-row:2}
+  .in-game.plain:not(.table) #board{grid-column:1;grid-row:3;min-height:0;margin:0}
+  .in-game.plain:not(.table) #deck{grid-column:2;grid-row:2/4;border-radius:22px 0 0 0;overflow:hidden auto;overscroll-behavior:contain;min-height:0;padding-bottom:calc(var(--sab) + 10px)}
+  .in-game.plain:not(.table) .look{position:fixed;left:54.55%;right:0;border-radius:0}
+  #home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:30px;align-content:start}
+  #home .hbar{grid-column:1/-1}.hero{grid-column:1;grid-row:2;padding:max(3vh,min(calc(var(--sbox-h,0px) - var(--sat) - 44px),calc(var(--sbox-l,0px) * 999))) 0 3vh}
+  .col{display:contents}.col>.ca,.col>.cb,.col>.cc{display:grid;gap:12px;align-content:start;min-width:0}
+  .col>.ca{grid-column:1;grid-row:3}.col>.cc{grid-column:1;grid-row:4;margin-top:12px}
+  .cb .xps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px}.cb .xps .set{min-width:0}
+  .col>.cb{grid-column:2;grid-row:2/5;margin-top:max(0px,calc(var(--sbox-h,0px) + 6px - var(--sat) - 108px))}
+}
 
 </style>
 </head>
@@ -1811,6 +1841,26 @@ const SYNC = (() => {
 /*@@SYNC-END@@*/
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
+// ===== Pocket Table's list of games in progress (games-ios/docs/LAYOUT.md). The app is told every unfinished saved game,
+// latest first; ?applist=1 only tells it and stops here: no valley, no sound, no connecting, nothing written.
+// On the website there is no app to tell, and this does nothing. Only saved fields, E, P and NEAR are used. =====
+const ONGOING = (() => {
+  const seen = {};                                         // who is asked and whether it is over, once per game and length
+  const now = g => { const k = g.gid + ':' + g.moves.length; if (!(k in seen)) { let w = null, over = false; try { const st = P.replay(g), s = st[st.length - 1]; over = !!s.over; w = over ? null : s.ask && s.ask.w || s.cur || null; } catch (_) {} seen[k] = {w, over}; } return seen[k]; };
+  const who = g => { const L = P.seatsN(g.n).map(s => String(g.names && g.names[s] || s)); return L.length === 2 ? L.join(' vs ') : L.length > 4 ? `${L.slice(0, 3).join(', ')} and ${L.length - 3} more` : L.length > 2 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] || ''; };
+  const mode = g => g.table ? 'Table' : g.role === 'local' ? (P.seatsN(g.n).filter(s => !(s in (g.bots || {}))).length > 1 || g.n < 2 ? 'One device' : 'Vs computer')
+    : NEAR.has(g.gid) || g.net && g.net.sound && !g.net.internet ? 'Nearby' : 'Online';      // a game by sound is played side by side: Nearby
+  function list(games, cur){ const out = [];
+    for (const g of Object.values(games || {})) { if (!g || !g.gid || !Array.isArray(g.moves) || g.lesson || g.done) continue;
+      const s = cur && cur.g === g && cur.s, a = s ? {w: s.over ? null : s.ask && s.ask.w || s.cur || null, over: !!s.over} : now(g); if (a.over) continue;
+      const e = {id: String(g.gid), title: who(g), detail: String(g.sum || ''), mode: mode(g), at: g.updated || g.created || 0};
+      if ((e.mode === 'Online' || e.mode === 'Nearby') && g.mySeat && !g.oneSeat && g.known && a.w) e.turn = a.w === g.mySeat;
+      out.push(e); }
+    return out.sort((x, y) => y.at - x.at).slice(0, 20); }
+  function tell(list){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list}); } catch (_) {} }
+  return {list, tell};
+})();
+if (/[?&]applist=1/.test(location.search)) { let gs = {}; try { gs = JSON.parse(localStorage.getItem('dawnsong.games') || '{}') || {}; } catch (_) {} ONGOING.tell(ONGOING.list(gs)); throw new Error('applist: the list is told, nothing else runs'); }
 // ===== AI: the computer players. Needs cards.js and engine.js. =====
 // It knows only what its own seat may know (AI.view) and learns what a move does by asking the engine (E.apply), so there is no
 // second copy of the rules. A turn is judged where it ends, by a judge of positions (JUDGE, fitted to games it played against itself).
@@ -5686,7 +5736,7 @@ return {wake,fly,get flying(){ return trips.length; },sing:(id,s) => { const l=l
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} }};
+const LS = {get(k,d){ try{ const v=localStorage.getItem('dawnsong.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('dawnsong.'+k,JSON.stringify(v)); }catch(e){} if(k==='games') soonTell(); }};
 const prefs = Object.assign({simple:false,short:false,sgoals:false,follow:true,hide:true,explain:true,alerts:null,nseats:{},via:'here',seen:{},fx:true,music:true,haptic:true,gfx:'auto',fast:false,lvl:1,n:2,x:0,seats:{}},LS.get('prefs',{})||{});
 const savePrefs = () => LS.set('prefs',prefs);
 const NOP = () => {}, WD = typeof WORLD!=='undefined'?WORLD:null, SX = typeof SFX!=='undefined'?SFX:{init:NOP,unlock:NOP,play:NOP,song:()=>0,music:NOP,on:NOP,musicOn:NOP,hold:NOP,place:NOP,ready:NOP,chorus:()=>0};
@@ -5696,6 +5746,11 @@ function hap(kind){ if(!prefs.haptic) return; try{ if(NEAR.on){ window.webkit.me
 // S is the real state, always up to date. V is what the screen shows: it follows S as each move is played out.
 const isShort = st => !!st&&!!(st.x&E.X.SHORT), short = () => isShort(V||S);          // the short game: its own screens are in ui5.js
 let games = LS.get('games',{})||{}, G=null, S=null, V=null, stack=[], applied=0, myName=LS.get('name','');
+// Pocket Table's clock corner (games-ios/docs/LAYOUT.md): 'sboxed' while there is one, so the players' row wraps instead of running under it
+const markCorner=() => { const k=window.__sbox||{}; document.documentElement.classList.toggle('sboxed',!!(+k.h&&(+k.r||+k.l))); }; markCorner(); addEventListener('sbox',markCorner);
+// Pocket Table's list of games in progress (ONGOING, in dawnsong.src.html): told again a moment after the saved games change
+let tellT=0; const soonTell=() => { clearTimeout(tellT); tellT=setTimeout(tellNow,250); };
+function tellNow(){ clearTimeout(tellT); for(const g of Object.values(games)) if(g&&g.sum==null&&!g.lesson) summarize(g); ONGOING.tell(ONGOING.list(games,{g:G,s:S})); }
 const ui = {home:true,sheet:null,sel:null,pay:null,keep:null,peek:null,from:null,look:null,follow:null,moved:false,w3:false,open:-1,toastQ:[],over:false,overSeen:null,cap:'',wake:null,n:prefs.n,x:prefs.x,via:prefs.via==='sound'?'here':prefs.via,joining:null,invite:null,jcode:'',nearBox:false,asTable:false,quietUntil:0,quietCap:0};
 // ---------- who is who ----------
 const seats = () => E.seatsOf(V||S), bot = s => !!(G&&G.bots&&G.bots[s]!=null), isNet = () => !!(G&&G.role!=='local'), isTable = () => !!(G&&G.table);
@@ -5815,11 +5870,11 @@ const LV=typeof AI!=='undefined'&&AI.levels?AI.levels:[['Fledgling','Plays by fe
 const XP=[[1,'Lamplight','A lamp makes one habitat sing twice'],[2,'The Hive','Brew honey that pays for any food'],[4,'The Trellis','Climb a shared vine for gifts'],[8,'The Long Table','Seats six and seven']];
 function homeHTML(){ const list=Object.values(games).sort((a,b) => (b.updated||0)-(a.updated||0)), cur=list.find(g => !g.done&&g.known), sg=prefs.short, top=sg?5:E.maxSeats(ui.x), here=ui.via==='here', snds=SND.available(), n=Math.min(top,ui.via==='sound'?2:here&&!sg?ui.n:Math.max(2,ui.n)), pk=here?prefs.seats:prefs.nseats, v=(k,t) => `<button data-act="via" data-v="${k}" class="${ui.via===k?'on':''}">${t}</button>`;
   const kinds=[...Array(n)].map((_,i) => i===0?'p':pk[i]||(here?'1':'p'));
-  return `<div class="hbar">${NEAR.on?'<button class="tx" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div><div class="hero"><h1>Dawnsong</h1><p>Invite the birds. Wake the valley.</p></div><div class="col">${prefs.seen['l-'+LESSONS[0].id]||list.length?'':btn('learn','Learn to play','A few short lessons in the valley','main')}${cur?btn('gopen','Carry on',esc(cur.sum||''),'main',`data-g="${cur.gid}"`):''}
-  <div class="pan"><h3>New game</h3><div class="seg modes" role="group" aria-label="Which game"><button data-act="mode" data-v="0" class="${sg?'':'on'}">Full game<small>Four seasons, three habitats</small></button><button data-act="mode" data-v="1" class="${sg?'on':''}">Short game<small>First to six birds, under half an hour</small></button></div><div class="seg ways">${v('here','This device')}${NEAR.on?v('nearby','Nearby'):''}${v('internet','Online')}${snds?v('sound','By sound'):''}</div>${ui.via==='sound'?'':`<div class="seg" role="group" aria-label="Players">${[...Array(top)].map((_,i) => here&&!sg||i?`<button data-act="n" data-n="${i+1}" class="${n===i+1?'on':''}" aria-label="${sN(i+1,'player')}">${i+1}</button>`:'').join('')}</div>`}${kinds.map((k,i) => i?`<button class="who" data-act="kind" data-j="${i}" style="--h:${HUE[E.SEATS[i]]}"><b>${k==='p'?here?'Someone here':'Someone else':BN[i-1]}</b><small>${k==='p'?here?'Shares this device':'Joins on their own device':`Computer, ${lv(+k)[0].toLowerCase()}`}</small></button>`:`<div class="who" style="--h:${HUE.A}"><input id="myname" maxlength="8" value="${esc(myName)}" placeholder="Your name" autocomplete="off" aria-label="Your name"></div>`).join('')}
-  ${sg?`<div class="set"><span>Goals<small>Two goals reward eggs on the right birds. Leave them out for your first game</small></span>${sw(prefs.sgoals,'sgoals','Goals')}</div>`:`<h3 class="gap">Expansions</h3>${XP.map(([b,t,s]) => `<div class="set"><span>${t}<small>${s}</small></span><button class="swt ${ui.x&b?'on':''}" data-act="xp" data-b="${b}" role="switch" aria-checked="${!!(ui.x&b)}" aria-label="${t}"></button></div>`).join('')}`}<div class="stack">${btn('start',here?'Begin':'Start and invite','',cur?'':'main')}${sg?btn('lesson','Learn the short game','A few guided turns','','data-l="short"'):''}</div></div>
-  <div class="pan"><h3>Join a game</h3><div class="row1"><input id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Code, e.g. k3x9q" aria-label="Game code" value="${esc(ui.jcode||'')}">${btn('joingo','Join')}</div><div class="set"><span>Be the table<small>Shows the valley for everybody, never a hand</small></span>${sw(ui.asTable,'astable','Be the table')}</div>${NEAR.on?`${btn('joinnear',ui.nearBox?'Stop looking':'Find games nearby')}${ui.nearBox?`<div id="nearlist">${nearListHTML()}</div>`:''}`:''}${snds?btn('joinsnd','Listen for a game by sound'):''}</div>
-  ${list.length?`<div class="pan"><h3>Your games</h3>${list.map(g => `<div class="gl"><div><b>${E.SEATS.slice(0,g.n).map(s => esc(g.names[s])).join(', ')}</b><small>${esc(g.sum||'')}${g.role==='local'?'':` · ${g.table?'table, ':''}code ${g.gid}`}</small></div>${btn('gopen','Open','','',`data-g="${g.gid}"`)}<button class="ib" data-act="gdel" data-g="${g.gid}" aria-label="Delete">${ic('trash')}</button></div>`).join('')}</div>`:''}</div>`; }
+  return `<div class="hbar">${NEAR.on?'<button class="tx" data-act="apphome">‹ All games</button>':'<span></span>'}<button class="ib" data-act="settings" aria-label="Settings">${ic('gear')}</button></div><div class="hero"><h1>Dawnsong</h1><p>Invite the birds. Wake the valley.</p></div><div class="col"><div class="ca">${prefs.seen['l-'+LESSONS[0].id]||list.length?'':btn('learn','Learn to play','A few short lessons in the valley','main')}${cur?btn('gopen','Carry on',esc(cur.sum||''),'main',`data-g="${cur.gid}"`):''}</div>
+  <div class="cb"><div class="pan"><h3>New game</h3><div class="seg modes" role="group" aria-label="Which game"><button data-act="mode" data-v="0" class="${sg?'':'on'}">Full game<small>Four seasons, three habitats</small></button><button data-act="mode" data-v="1" class="${sg?'on':''}">Short game<small>First to six birds, under half an hour</small></button></div><div class="seg ways">${v('here','This device')}${NEAR.on?v('nearby','Nearby'):''}${v('internet','Online')}${snds?v('sound','By sound'):''}</div>${ui.via==='sound'?'':`<div class="seg" role="group" aria-label="Players">${[...Array(top)].map((_,i) => here&&!sg||i?`<button data-act="n" data-n="${i+1}" class="${n===i+1?'on':''}" aria-label="${sN(i+1,'player')}">${i+1}</button>`:'').join('')}</div>`}${kinds.map((k,i) => i?`<button class="who" data-act="kind" data-j="${i}" style="--h:${HUE[E.SEATS[i]]}"><b>${k==='p'?here?'Someone here':'Someone else':BN[i-1]}</b><small>${k==='p'?here?'Shares this device':'Joins on their own device':`Computer, ${lv(+k)[0].toLowerCase()}`}</small></button>`:`<div class="who" style="--h:${HUE.A}"><input id="myname" maxlength="8" value="${esc(myName)}" placeholder="Your name" autocomplete="off" aria-label="Your name"></div>`).join('')}
+  ${sg?`<div class="set"><span>Goals<small>Two goals reward eggs on the right birds. Leave them out for your first game</small></span>${sw(prefs.sgoals,'sgoals','Goals')}</div>`:`<h3 class="gap">Expansions</h3><div class="xps">${XP.map(([b,t,s]) => `<div class="set"><span>${t}<small>${s}</small></span><button class="swt ${ui.x&b?'on':''}" data-act="xp" data-b="${b}" role="switch" aria-checked="${!!(ui.x&b)}" aria-label="${t}"></button></div>`).join('')}</div>`}<div class="stack">${btn('start',here?'Begin':'Start and invite','',cur?'':'main')}${sg?btn('lesson','Learn the short game','A few guided turns','','data-l="short"'):''}</div></div></div>
+  <div class="cc"><div class="pan"><h3>Join a game</h3><div class="row1"><input id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Code, e.g. k3x9q" aria-label="Game code" value="${esc(ui.jcode||'')}">${btn('joingo','Join')}</div><div class="set"><span>Be the table<small>Shows the valley for everybody, never a hand</small></span>${sw(ui.asTable,'astable','Be the table')}</div>${NEAR.on?`${btn('joinnear',ui.nearBox?'Stop looking':'Find games nearby')}${ui.nearBox?`<div id="nearlist">${nearListHTML()}</div>`:''}`:''}${snds?btn('joinsnd','Listen for a game by sound'):''}</div>
+  ${list.length?`<div class="pan"><h3>Your games</h3>${list.map(g => `<div class="gl"><div><b>${E.SEATS.slice(0,g.n).map(s => esc(g.names[s])).join(', ')}</b><small>${esc(g.sum||'')}${g.role==='local'?'':` · ${g.table?'table, ':''}code ${g.gid}`}</small></div>${btn('gopen','Open','','',`data-g="${g.gid}"`)}<button class="ib" data-act="gdel" data-g="${g.gid}" aria-label="Delete">${ic('trash')}</button></div>`).join('')}</div>`:''}</div></div>`; }
 const pline2=c => { if(c.short) return SAY.line(c.pow); try{ return DEEP.line(c.pow); }catch(_){ return power(c.id,true); } };
 const big=(id,q) => { const c=C[id]; return `<div class="bigc">${pimg(id,null,640)}<h2>${esc(c.name)}</h2><p class="lat">${esc(c.latin)}</p><button class="btn hear" data-act="hear" data-c="${id}">Hear its song</button><p class="pw">${c.pow?`<b class="w-${c.pow.on}">${whenOf(c)}</b> ${pline2(c)}`:'No power, but plenty of points.'}</p><div class="facts"><span>${c.pts} points</span><span>${c.w} cm wingspan</span><span>${ic(c.sh)} ${c.sh==='any'?'any nest':c.sh+' nest'}</span><span>${q?q.e+' of ':''}${c.eggs} ${ic('egg')}</span><span>${c.short?costS(c):[...c.cost].map(k => fd(k)).join('')||'free'}</span>${c.short?'':`<span>${HAB.filter((_,b) => c.beds.includes('cms'[b])).join(', ')}</span>`}${q&&q.s?`<span>${q.s} stored</span>`:''}${q&&q.u?`<span>${q.u} in its flock</span>`:''}</div></div>`; };
 const PARTS=[['birds','Birds'],['aims','Secret aim'],['goals','Season goals'],['eggs','Eggs'],['stored','Stored food'],['swarm','Flocks'],['trellis','The Trellis']];
@@ -5850,6 +5905,7 @@ let pressed=null; const actKey=t => t?JSON.stringify(t.dataset):'';
 document.addEventListener('pointerdown',e => { pressed={k:actKey(e.target.closest&&e.target.closest('[data-act]')),up:0}; },true); document.addEventListener('pointerup',e => { if(pressed) pressed.up=e.timeStamp; },true);
 document.addEventListener('click',e => { try{ SX.unlock(); }catch(_){} const t=e.target.closest('[data-act]'), was=pressed; pressed=null; if(!t) return; if(e.detail&&was&&was.up&&e.timeStamp-was.up<900&&was.k!==actKey(t)) return; const a=t.dataset.act; if(a==='scrim'){ if(e.target===t&&!(ui.sheet&&ui.sheet.k==='seat')) closeSheet(); return; } if(DO[a]&&t.getAttribute('aria-disabled')!=='true') DO[a](t.dataset,t); });
 addEventListener('resize',() => { if(!WD||!ui.w3) return; WD.resize(); fitK=''; if(!ui.home&&V){ last.deck=''; render(); } }); document.addEventListener('visibilitychange',() => { if(WD) WD.pause(document.hidden); });
+addEventListener('sbox',() => { fitK=''; if(!ui.home&&V){ last.deck=''; render(); } });      // Pocket Table's clock corner came or went
 try{ SX.init(); SX.on(prefs.fx); SX.musicOn(prefs.music); }catch(_){} if(WD) try{ ui.w3=WD.init($('#world'),{gfx:prefs.gfx,still:RM,onMove:() => { if(!ui.home) onValleyMove(); }})!==false; if(typeof BIRDS!=='undefined') BIRDS.still=RM; if(ui.w3){ WD.home(0); if(prefs.simple) WD.pause(true); } }catch(e){ console.warn('no 3D valley here',e); }
 // The website keeps itself for later without internet: the page at once, the bird pictures one by one while nothing else is going on
 if('serviceWorker' in navigator&&(location.protocol==='https:'||window.DS_SW)) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(keepBirds,window.DS_SW?500:20000)).catch(NOP);
@@ -5904,7 +5960,7 @@ function branchList(){ if(short()) return branchS(); const w=me(); if(!w||isTabl
 // A question about the garden doesn't need the hand: the words go down into the branch's place and leave every bird free to touch
 let low=false; function setLow(){ const a=mineNow()?S.ask:null; if(!playing) low=!!a&&['lay','unlay','again','move','climb'].includes(a.k)&&!short(); document.body.classList.toggle('q-low',low); return low; }
 function renderValley(){ const dq=!short()&&mineNow()&&S.ask.k==='draw'&&!playing; document.body.classList.toggle('q-draw',dq); document.body.classList.toggle('tabled',isTable()); document.body.classList.toggle('k-keep',!!(mineNow()&&S.ask.k==='keep'&&!gate()));
-  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div>${cardsB()}<div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o,chosenKey()); drawTags(); aimView(); fitValley(); pointOut();
+  put('top',topHTML()); put('board',''); put('say',''); put('deck',`<div id="panel" class="${ui.look?'away':''}">${panelHTML()}</div>${cardsB()}<div id="branch"></div>${basketHTML()}`); const h=dq||setLow()?null:branchList(); handL=h||[]; WD.branch(h&&h.length?h:null); setModel(); const [o,m]=offersNow(); offMap=m; WD.offer(o,chosenKey()); drawTags(); aimView(); fitValley(); dodgePanel(); pointOut();
 }
 let modK=''; function setModel(){ if(playing) return; const m=model(), k=JSON.stringify(m); if(k===modK) return; modK=k; WD.sync(m); }
 // The view goes where the question is
@@ -5915,8 +5971,16 @@ const BACK_MS=3500; let backT=0;
 const strayed=() => { ui.moved=true; clearTimeout(backT); backT=setTimeout(goBack,BACK_MS); };
 function goBack(){ clearTimeout(backT); if(!ui.moved||ui.home||!V||!v3()) return; if(fingers.size||ghost||playing||ui.pre||ui.pay||ui.peek||ui.sheet){ backT=setTimeout(goBack,1200); return; } viewK=''; aimView(1000); }
 // How much of the page the valley may use, and where the branch goes. Only sizes that don't change with the words count, so the view holds still.
-let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), pt=Math.round($('#panel').getBoundingClientRect().top)-4, bot=side?H-8:document.body.classList.contains('q-draw')?pt:short()?Math.min(pt,Math.round(b.top)-92):Math.round(b.top)-46, F={x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)}, k=[F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); const pk=$('.peeks'), over=pk?Math.max(0,Math.round(pk.getBoundingClientRect().bottom-b.top)-20):0; WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height,top:over}:null); if(!handL.length) fitK=''; }
+let fitK=''; function fitValley(){ const top=$('#top'), br=$('#branch'); if(!top||!br) return; const W=innerWidth, H=innerHeight, side=W>H*1.08, t=top.getBoundingClientRect(), b=br.getBoundingClientRect(), y=Math.round(t.bottom), pt=Math.round($('#panel').getBoundingClientRect().top)-4, bot=side?H-8:document.body.classList.contains('q-draw')?pt:short()?Math.min(pt,Math.round(b.top)-92):Math.round(b.top)-46, F=clearOf({x:6,y,w:side?W*.55:W-12,h:Math.max(120,bot-y)},bot), k=[F.x,F.y,F.w,F.h,b.left,b.top,b.width,b.height].map(Math.round).join(); if(k===fitK) return; fitK=k; WD.frame(F); const pk=$('.peeks'), over=pk?Math.max(0,Math.round(pk.getBoundingClientRect().bottom-b.top)-20):0; WD.frame2(handL.length?{x:b.left,y:b.top,w:b.width,h:b.height,top:over}:null); if(!handL.length) fitK=''; }
 
+// Pocket Table's clock corner (games-ios/docs/LAYOUT.md): the valley's places to touch are framed beside it or below it,
+// whichever leaves the bigger frame, and the panel over the branch keeps to the side of it when it grows up that far
+const corner=() => { const k=window.__sbox||{}; return {l:+k.l||0,r:+k.r||0,h:+k.h||0}; };
+function clearOf(F,bot){ const K=corner(), W=innerWidth; if(!K.h||F.y>=K.h+4||!(K.r&&F.x+F.w>W-K.r-4||K.l&&F.x<K.l+4)) return F;
+  const lo={x:F.x,y:K.h+4,w:F.w,h:Math.max(120,bot-K.h-4)}, x0=K.l?Math.max(F.x,K.l+4):F.x, x1=K.r?Math.min(F.x+F.w,W-K.r-4):F.x+F.w, nar={x:x0,y:F.y,w:x1-x0,h:F.h};
+  return lo.w*lo.h>=nar.w*nar.h?lo:nar; }
+function dodgePanel(){ const p=$('#panel'); if(!p) return; p.classList.remove('dodge'); const K=corner(), W=innerWidth; if(!K.h||!(K.r||K.l)) return;
+  for(const c of p.children){ const b=c.getBoundingClientRect(); if(b.height&&b.top<K.h+4&&(K.r&&b.right>W-K.r-4||K.l&&b.left<K.l+4)){ p.classList.add('dodge'); return; } } }
 // ---------- labels that stay on their places while the view moves ----------
 let tagL=[];
 function drawTags(){ const L=[], a=mineNow()?S.ask:null, p=a&&S.P[a.w], say=(k,t,cls,act,x='') => L.push({k,h:`<button class="pin ${cls}" data-act="${act}" ${x}>${t}</button>`});
@@ -6305,11 +6369,17 @@ NET.me=() => (G&&G.gid===NET.gid&&G.net.internet&&!G.oneSeat&&G.mySeat)||'';
 // ---------- start ----------
 document.addEventListener('input',e => { if(e.target.id==='myname') readName(); if(e.target.id==='jcode') ui.jcode=e.target.value; });
 document.addEventListener('keydown',e => { if(e.key==='Enter'&&e.target.id==='jcode') DO.joingo(); if(e.key==='Escape'&&!ui.home){ if(ui.sheet&&ui.sheet.k!=='seat'||ui.over) closeSheet(); else if(ui.pre) backOff(); else if(ui.sel||ui.pay||ui.peek) DO.unsel(); } });
+// Pocket Table opens a game from its list of games in progress, as its Open button in Your games does, from whatever is showing
+window.__openSaved=id => { const g=games[id]; if(!g||g.lesson) return false; ui.sheet=null; ui.over=false; ui.invite=null;
+  if(G&&G.gid===id&&!ui.home){ render(); return true; }
+  if(!ui.home) goHome(); openGame(id); return true; };
 window.__DS={get S(){ return S; },get V(){ return V; },get G(){ return G; },get games(){ return games; },get stack(){ return stack; },get playing(){ return playing; },ui,prefs,act,canAct,sees,tableMay,openGame,goHome,legal:legalNow,onText,NET,NEAR,SND,SYNC,P,E,DO,artOf}; window.NET=NET; window.NEAR=NEAR;
 { const q=new URLSearchParams(location.search), j=(q.get('j')||'').toLowerCase(), v=q.get('v')||'', set=v.length===1&&P.SETS.includes(v), g=q.get('g')||'', s=q.get('s')||'', h=q.get('h')||'', n=+q.get(set?'c':'n'), x=set?P.bigX(v,parseInt(q.get('x'),16)||0):+q.get('x'); if(g||j) try{ history.replaceState(null,'',location.pathname); }catch(_){}
   if(/^[0-9a-z]{5}$/.test(g)&&/^[A-G]$/.test(s)&&/^[A-G]$/.test(h)&&n>1&&n<=E.maxSeats(x)){ if(!games[g]) games[g]=makeGame({gid:g,n,x,role:s===h?'host':'join',hostSeat:h,mySeat:s,known:true,roster:{[h]:{nonce:HOST},[s]:{nonce:HOST}},net:{internet:true,sound:false}}); else if(games[g].role!=='local') games[g].net.internet=true; openGame(g); }
   else if(/^[0-9a-z]{5}$/.test(j)){ if(games[j]) openGame(j); else { ui.jcode=j; render(); if(myName) joinCode(j); else { const e=$('#jcode'); if(e) e.scrollIntoView({block:'center'}); toast('You’re invited','Type your name, then tap Join.'); } } }
-  else { const c=LS.get('cur',null); if(c&&games[c]) openGame(c); else { SX.music('home'); render(); } } }
+  else if(q.has('open')){ const o=q.get('open')||''; if(games[o]&&!games[o].lesson) openGame(o); else { SX.music('home'); render(); } }      // the app's list of games in progress: this one, not the last one open
+  else { const c=LS.get('cur',null); if(c&&games[c]) openGame(c); else { SX.music('home'); render(); } }
+  tellNow(); }
 
 }
 /*@@UI-END@@*/

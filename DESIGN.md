@@ -195,6 +195,18 @@ The user: "Always have a preview before an action like taking food don't just ta
 A panel never covers a bird that can be touched: while eggs are laid, given back, or a bird moves or climbs, the branch steps aside and the panel takes its place (`q-low`).
 `tests/valley.py` plays by touch and reports anything covered or blocked, at any screen size and with any expansions.
 
+### Pocket Table's screens (since 2026-12-28; the contract is `../games-ios/docs/LAYOUT.md`)
+The user: "improve the layout for all games in iPhone Duo still show the time/status bar but take full screen and make sure it doesn't overlap any buttons. In large screen try to fit more horizontally for each game. Also to app Home page add list of all ongoing games."
+- **The clock corner** (`--sbox-r` or `--sbox-l` wide, `--sbox-h` high; `window.__sbox`; the event `sbox`): nothing to touch or read lies under it, the valley's picture may. The top bar and the home bar keep beside it,
+  the simple view's garden too (on the shut Duo), a pop-up that would reach it starts below it, toasts keep beside it, the title on home comes down. In the valley `clearOf()` (`src/ui4.js`) frames the places
+  to touch beside or below it, whichever leaves the bigger frame, and `dodgePanel()` moves a panel that grows up that far to its side. `sboxed` on `<html>` lets the players' row wrap instead of running under it.
+  Without the corner every value is 0: nothing moves on phones or on the website.
+- **Wide sideways screens** (900 px and wider, over 500 high): the simple view's garden and hand side by side, as the sideways-phone rules do; home in two columns (title, Carry on, Join and Your games on the
+  left, New game on the right with its expansions two by two). Upright tablets keep one column.
+- **Games in progress**: `ONGOING`, the first thing in the UI block of `src/dawnsong.src.html`, makes the list from the saved games with `P.replay`, `E` and `NEAR` only. It is told at start and 250 ms after
+  each `LS.set('games')`. `?applist=1` tells it and stops before anything else runs. `window.__openSaved(gid)` and `?open=<gid>` open a saved game as its Open button does; lessons are never listed.
+  A game by sound counts as Nearby.
+
 ## Working together
 Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.
 Don't push. Don't open the Browser pane; use Playwright from `../games-ios/.venv/bin/python` with `channel='chrome'`, headless, and look at your own pictures in `shots/`.

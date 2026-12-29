@@ -87,3 +87,33 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 @media (max-height:500px) and (min-aspect-ratio:108/100){.v3 .peeks{top:4px;margin-bottom:-14px}.v3.q-draw .peeks{top:0;margin-bottom:3px}.v3.q-draw #panel{gap:5px}.v3.q-draw #panel .say small{display:none}.cm .bp{height:74px}.plain .pk{font-size:14px;padding:0 9px}.in-game.plain:not(.table) #deck{display:flex;flex-direction:column;padding-top:0}.in-game.plain:not(.table) #deck>*{flex:none}.in-game.plain .peeks{order:-1;position:sticky;top:0;padding:8px 4px 7px;background:linear-gradient(#22384a 78%,#22384a00)}}
 @media (max-height:500px) and (max-width:780px){.v3 .peeks{gap:6px;padding:0 4px}.v3 .pk{font-size:13.5px;padding:0 8px;gap:5px}}
 @media (max-height:700px) and (max-aspect-ratio:108/100){.plain .pk{min-height:34px}.plain .peeks{padding:0 10px 3px}.shortg.plain .show .card.sm{height:110px}.shortg.plain .tray{padding-top:3px;padding-bottom:3px}.plain #g:has(.keep) #board{visibility:hidden}.shortg.plain .flockb{grid-template-columns:1.2fr repeat(6,1fr);grid-template-rows:minmax(0,1fr);gap:4px;max-height:92px}.shortg.plain .flockb .bird>b{display:none}.shortg.plain #deck .yn .btn{min-height:38px;padding:4px 16px}.shortg.plain #deck .yn{padding-top:0;padding-bottom:3px}.shortg.plain .hand .card{height:112px}.shortg.plain .hand .ch{display:none}.plain:not(.shortg) .show .card.sm{height:116px}.shortg.plain .hand{padding-top:2px}}
+/* Pocket Table's screens (games-ios/docs/LAYOUT.md). The clock corner, --sbox-r (or -l) wide and --sbox-h high at the top, holds
+   nothing to touch or read; the valley's picture may run under it. Without the corner each value here is 0 and nothing moves */
+#g{--gx:max(0px,(100vw - 900px)/2)}.v3 #g{--gx:0px}
+#top{padding-right:max(0px,calc(var(--sbox-r,0px) - var(--gx)));padding-left:max(0px,calc(var(--sbox-l,0px) - var(--gx)))}.sboxed .pls{flex-wrap:wrap;overflow:visible}
+.plain #board{margin-right:max(0px,calc(var(--sbox-r,0px) - 4px - var(--gx)));margin-left:max(0px,calc(var(--sbox-l,0px) - 4px - var(--gx)))}
+#panel.dodge{padding-right:max(10px,calc(var(--sbox-r,0px) + 6px));padding-left:max(10px,calc(var(--sbox-l,0px) + 6px))}
+#home .hbar{padding-right:max(0px,calc(var(--sbox-r,0px) - 10px));padding-left:max(0px,calc(var(--sbox-l,0px) - 10px))}
+.hero{padding-top:max(9vh,min(calc(var(--sbox-h,0px) - var(--sat) - 44px),calc((max(var(--sbox-r,0px),var(--sbox-l,0px)) - 50vw + 190px)*999)))}
+.toast{left:max(16px,calc(var(--sbox-l,0px) + 6px));right:max(16px,calc(var(--sbox-r,0px) + 6px))}
+.scrim{--shw:520px;--shr:max(0px,calc(max(var(--sbox-r,0px),var(--sbox-l,0px)) - (100vw - var(--shw)) / 2));padding-top:min(var(--sbox-h,0px),calc(var(--shr) * 999))}.scrim:has(.cl){--shw:560px}
+.scrim.mid{padding-top:max(16px,min(var(--sbox-h,0px),calc(var(--shr) * 999)))}
+@media (min-width:760px){.scrim:has(.cl){--shw:min(980px,96vw)}}
+.col>.ca,.col>.cb,.col>.cc,.xps{display:contents}
+/* a narrow screen with the corner (the shut iPhone Duo): the top bar as tight as on a phone, so the goal keeps its two lines */
+@media (min-width:441px) and (max-width:600px){.bar{gap:max(7px,calc(10px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}.ttl{min-width:max(0px,calc(92px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}
+  .goal{padding-left:max(9px,calc(12px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999));padding-right:max(9px,calc(12px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}.ib.un{min-width:max(46px,calc(52px - max(var(--sbox-r,0px),var(--sbox-l,0px)) * 999))}}
+/* wide sideways screens: the simple view's garden and hand side by side (as on a sideways phone), the home screen in two columns */
+@media (min-width:900px) and (min-height:501px) and (min-aspect-ratio:108/100){
+  .in-game.plain:not(.table) #g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);max-width:none;--gx:0px}
+  .in-game.plain:not(.table) #top{grid-column:1/-1;min-height:var(--sbox-h,0px)}.in-game.plain:not(.table) #say{grid-column:1;grid-row:2}
+  .in-game.plain:not(.table) #board{grid-column:1;grid-row:3;min-height:0;margin:0}
+  .in-game.plain:not(.table) #deck{grid-column:2;grid-row:2/4;border-radius:22px 0 0 0;overflow:hidden auto;overscroll-behavior:contain;min-height:0;padding-bottom:calc(var(--sab) + 10px)}
+  .in-game.plain:not(.table) .look{position:fixed;left:54.55%;right:0;border-radius:0}
+  #home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:30px;align-content:start}
+  #home .hbar{grid-column:1/-1}.hero{grid-column:1;grid-row:2;padding:max(3vh,min(calc(var(--sbox-h,0px) - var(--sat) - 44px),calc(var(--sbox-l,0px) * 999))) 0 3vh}
+  .col{display:contents}.col>.ca,.col>.cb,.col>.cc{display:grid;gap:12px;align-content:start;min-width:0}
+  .col>.ca{grid-column:1;grid-row:3}.col>.cc{grid-column:1;grid-row:4;margin-top:12px}
+  .cb .xps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px}.cb .xps .set{min-width:0}
+  .col>.cb{grid-column:2;grid-row:2/5;margin-top:max(0px,calc(var(--sbox-h,0px) + 6px - var(--sat) - 108px))}
+}
