@@ -128,6 +128,12 @@ document.addEventListener('keydown',e => { if(e.key==='Enter'&&e.target.id==='jc
 window.__openSaved=id => { const g=games[id]; if(!g||g.lesson) return false; ui.sheet=null; ui.over=false; ui.invite=null;
   if(G&&G.gid===id&&!ui.home){ render(); return true; }
   if(!ui.home) goHome(); openGame(id); return true; };
+// Pocket Table deletes a game from its list of games in progress, as Delete in Your games does (the app has asked): the open
+// game goes home first, as a player would; anything else on the screen stays. Then the new list goes to the app at once.
+window.__deleteSaved=id => { const g=games[id]; if(!g||g.lesson||!Object.prototype.hasOwnProperty.call(games,id)) return false;
+  if(G&&G.gid===id&&!ui.home) goHome();
+  if(ui.sheet&&ui.sheet.del===id){ ui.pending=null; closeSheet(); }      // its own "Delete this game?" is answered
+  delGame(id); tellNow(); return true; };
 window.__DS={get S(){ return S; },get V(){ return V; },get G(){ return G; },get games(){ return games; },get stack(){ return stack; },get playing(){ return playing; },ui,prefs,act,canAct,sees,tableMay,openGame,goHome,legal:legalNow,onText,NET,NEAR,SND,SYNC,P,E,DO,artOf}; window.NET=NET; window.NEAR=NEAR;
 { const q=new URLSearchParams(location.search), j=(q.get('j')||'').toLowerCase(), v=q.get('v')||'', set=v.length===1&&P.SETS.includes(v), g=q.get('g')||'', s=q.get('s')||'', h=q.get('h')||'', n=+q.get(set?'c':'n'), x=set?P.bigX(v,parseInt(q.get('x'),16)||0):+q.get('x'); if(g||j) try{ history.replaceState(null,'',location.pathname); }catch(_){}
   if(/^[0-9a-z]{5}$/.test(g)&&/^[A-G]$/.test(s)&&/^[A-G]$/.test(h)&&n>1&&n<=E.maxSeats(x)){ if(!games[g]) games[g]=makeGame({gid:g,n,x,role:s===h?'host':'join',hostSeat:h,mySeat:s,known:true,roster:{[h]:{nonce:HOST},[s]:{nonce:HOST}},net:{internet:true,sound:false}}); else if(games[g].role!=='local') games[g].net.internet=true; openGame(g); }

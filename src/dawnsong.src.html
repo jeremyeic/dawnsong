@@ -833,7 +833,9 @@ const SYNC = (() => {
 /*@@UI-BEGIN@@*/
 // ===== Pocket Table's list of games in progress (games-ios/docs/LAYOUT.md). The app is told every unfinished saved game,
 // latest first; ?applist=1 only tells it and stops here: no valley, no sound, no connecting, nothing written.
-// On the website there is no app to tell, and this does nothing. Only saved fields, E, P and NEAR are used. =====
+// ?appdelete=<gid> (the app's Delete, when the page isn't open) first deletes that game as Delete in Your games does
+// (ONGOING.forget), writes nothing else and tells the list once. On the website there is no app to tell, this does
+// nothing, and ?appdelete is ignored. Only saved fields, E, P and NEAR are used. =====
 const ONGOING = (() => {
   const seen = {};                                         // who is asked and whether it is over, once per game and length
   const now = g => { const k = g.gid + ':' + g.moves.length; if (!(k in seen)) { let w = null, over = false; try { const st = P.replay(g), s = st[st.length - 1]; over = !!s.over; w = over ? null : s.ask && s.ask.w || s.cur || null; } catch (_) {} seen[k] = {w, over}; } return seen[k]; };
@@ -847,10 +849,20 @@ const ONGOING = (() => {
       if ((e.mode === 'Online' || e.mode === 'Nearby') && g.mySeat && !g.oneSeat && g.known && a.w) e.turn = a.w === g.mySeat;
       out.push(e); }
     return out.sort((x, y) => y.at - x.at).slice(0, 20); }
-  function tell(list){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list}); } catch (_) {} }
-  return {list, tell};
+  function tell(list){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list, canDelete: true}); } catch (_) {} }
+  // Deleting a saved game, from this device only: Delete in Your games (after its question), the app's Delete
+  // (window.__deleteSaved) and ?appdelete all come here. The game leaves the saved games (save writes them) and its nearby
+  // marks go with it (SYNC's tick forgets them within a second anyway; ?appdelete stops before that runs). Nobody else is
+  // told, and turn alerts stay as they are: their topic is this device's own, for all its games.
+  function forget(games, gid, save){ if (!games || !Object.prototype.hasOwnProperty.call(games, gid)) return false; delete games[gid]; save(); if (NEAR.on) NEAR.keep(x => x !== gid); return true; }
+  return {list, tell, forget};
 })();
-if (/[?&]applist=1/.test(location.search)) { let gs = {}; try { gs = JSON.parse(localStorage.getItem('dawnsong.games') || '{}') || {}; } catch (_) {} ONGOING.tell(ONGOING.list(gs)); throw new Error('applist: the list is told, nothing else runs'); }
+{ const H = window.webkit && window.webkit.messageHandlers, del = H && H.app ? new URLSearchParams(location.search).get('appdelete') : null;
+  if (/[?&]applist=1/.test(location.search) || del !== null) {
+    addEventListener('visibilitychange', e => e.stopImmediatePropagation(), true);     // NEAR's own listener would tell the app an empty alert topic: only the list goes out
+    let gs = {}; try { gs = JSON.parse(localStorage.getItem('dawnsong.games') || '{}') || {}; } catch (_) {}
+    if (del && gs[del] && !gs[del].lesson) ONGOING.forget(gs, del, () => { try { localStorage.setItem('dawnsong.games', JSON.stringify(gs)); } catch (_) {} });
+    ONGOING.tell(ONGOING.list(gs)); throw new Error((del !== null ? 'appdelete' : 'applist') + ': the list is told, nothing else runs'); } }
 /*@@INCLUDE ai.js@@*/
 /*@@INCLUDE art.js@@*/
 /*@@INCLUDE art1.js@@*/

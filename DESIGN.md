@@ -206,6 +206,13 @@ The user: "improve the layout for all games in iPhone Duo still show the time/st
 - **Games in progress**: `ONGOING`, the first thing in the UI block of `src/dawnsong.src.html`, makes the list from the saved games with `P.replay`, `E` and `NEAR` only. It is told at start and 250 ms after
   each `LS.set('games')`. `?applist=1` tells it and stops before anything else runs. `window.__openSaved(gid)` and `?open=<gid>` open a saved game as its Open button does; lessons are never listed.
   A game by sound counts as Nearby.
+- **Deleting** (2026-12-29, LAYOUT.md section 4): every list says `canDelete: true`. `ONGOING.forget(games, gid, save)` is the one delete: Delete in Your
+  games (`delGame` in `src/ui3.js`), `window.__deleteSaved(gid)` (the open game goes home first; another open game stays and keeps its time) and
+  `?appdelete=<gid>` (before anything else runs; it tells the list once and stops; the website ignores it). The game goes from the saved games and its
+  NEAR marks with it (`NEAR.keep`); nobody is told and the alert topic stays, as it is this device's own. With `?applist=1` or `?appdelete` a
+  `visibilitychange` goes no further, so NEAR never tells the app an empty alert topic from that hidden page.
+- **The app's sound settings** (section 5): `sounds()` in `src/ui3.js` switches SFX on only when `prefs.fx`/`prefs.music` and `window.__appAudio` both
+  allow it, and runs again on `appaudio`. Settings says "Off in Pocket Table’s settings" under a switch the app has turned off. tests/e2e.py `app`, `audio`.
 
 ## Working together
 Edit only the files you own. Keep `notes/<name>.md` up to date (what is done, what is next), so work can be picked up again. Commit only your own files, by name.
