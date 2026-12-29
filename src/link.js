@@ -72,7 +72,9 @@ const readName=() => { const e=$('#myname'); if(e){ myName=P.cleanName(e.value);
 // while the app has none. The website has no __appPlayer: nothing changes there.
 let toldName='', nameT=0; const toApp=m => { try{ const a=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.app; if(a) a.postMessage(m); }catch(_){} };
 function tellName(){ clearTimeout(nameT); if(myName&&myName!==toldName&&window.__appPlayer){ toldName=myName; toApp({op:'name',name:myName}); } }
-function appName(){ const n=P.cleanName((window.__appPlayer||{}).name), e=$('#myname'); if(!n) return false; toldName=n; if(e&&document.activeElement===e) return true;
+function appName(){ const raw=String((window.__appPlayer||{}).name||'').trim(), n=P.cleanName(raw), e=$('#myname'); if(!raw) return false;
+  if(!n){ toldName=myName; return true; }      // the app has a name, but none of its letters fit the box: the name here stays, and isn't sent over the app's
+  toldName=n; if(e&&document.activeElement===e) return true;
   if(n!==myName){ myName=n; LS.set('name',n); } if(e) e.value=n; return true; }
 if(!appName()) tellName(); addEventListener('appplayer',appName);
 function startGame(){ readName(); const via=ui.via, here=via==='here', kinds=here?prefs.seats:prefs.nseats, sg=prefs.short, n=Math.min(sg?5:7,here&&!sg?ui.n:Math.max(2,via==='sound'?2:ui.n)), names={}, bots={}; for(let i=1;i<n;i++){ const s=E.SEATS[i], k=kinds[i]||(here?'1':'p'); if(k!=='p') bots[s]=+k; }

@@ -237,6 +237,9 @@ def t_name(b):
     check('names changed in a one-device game: not told', n0 == ['Ann', 'Annie', 'Bea'] and told(d) == n0 and d.ev('X.G.names.B') == 'Dot' and me(d) == 'Bea', (n0, told(d), d.ev('X.G.names'), me(d)))
     d.ctx.close()
     d = Dev(b, 'Ann', app=True, player='{name:""}'); time.sleep(.3); check('no name anywhere: nothing told', told(d) == [], d.sent('name')); d.ctx.close()
+    d = Dev(b, 'Ann', app=True, player='{name:"李"}', saved='Ann'); time.sleep(.3); d.tap('[data-act=via][data-v=internet]'); time.sleep(1)
+    check('an app name with no letters the box keeps: the saved name stays and isn’t sent over it', told(d) == [] and saved(d) == 'Ann' and box(d) == 'Ann', (d.sent('name'), saved(d), box(d)))
+    say(d, 'Зоя'); d.tap('[data-act=via][data-v=here]'); time.sleep(1); check('and the same after appplayer', told(d) == [] and saved(d) == 'Ann', (d.sent('name'), saved(d))); d.ctx.close()
     d = Dev(b, 'Ann', app=True, player='{name:"Zed"}', saved='Ann'); time.sleep(.3); s0 = d.store()
     for q in ('?applist=1', '?appdelete=zzzzz'):
         p = d.bare(q); check(f'{q}: no name told, nothing written', told(d, p) == [] and d.store() == s0, (d.sent(None, p), d.store())); p.close()
