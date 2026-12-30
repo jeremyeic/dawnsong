@@ -41,7 +41,10 @@ const DO={report:() => { if(ui.sheet) closeSheet(); REPORT.open(); },menu:() => 
 let pressed=null; const actKey=t => t?JSON.stringify(t.dataset):'';
 document.addEventListener('pointerdown',e => { pressed={k:actKey(e.target.closest&&e.target.closest('[data-act]')),up:0}; },true); document.addEventListener('pointerup',e => { if(pressed) pressed.up=e.timeStamp; },true);
 document.addEventListener('click',e => { try{ SX.unlock(); }catch(_){} const t=e.target.closest('[data-act]'), was=pressed; pressed=null; if(!t) return; if(e.detail&&was&&was.up&&e.timeStamp-was.up<900&&was.k!==actKey(t)) return; const a=t.dataset.act; if(a==='scrim'){ if(e.target===t&&!(ui.sheet&&ui.sheet.k==='seat')) closeSheet(); return; } if(DO[a]&&t.getAttribute('aria-disabled')!=='true') DO[a](t.dataset,t); });
-addEventListener('resize',() => { if(!WD||!ui.w3) return; WD.resize(); fitK=''; if(!ui.home&&V){ last.deck=''; render(); } }); document.addEventListener('visibilitychange',() => { if(WD) WD.pause(document.hidden); });
+const resized=() => { if(!WD||!ui.w3) return; WD.resize(); fitK=''; if(!ui.home&&V){ last.deck=''; render(); } }; addEventListener('resize',resized);
+// Opened with an iPhone already sideways, Safari lays out what is fixed to the screen 750 wide, then 874, and says nothing: an empty box that is fixed too tells
+if(self.ResizeObserver){ const f=document.createElement('i'), k=() => f.offsetWidth+'x'+f.offsetHeight; f.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none'; f.setAttribute('aria-hidden','true'); document.body.appendChild(f); let was=k(); new ResizeObserver(() => { if(k()!==was){ was=k(); resized(); } }).observe(f); }
+document.addEventListener('visibilitychange',() => { if(WD) WD.pause(document.hidden); });
 addEventListener('sbox',() => { fitK=''; if(!ui.home&&V){ last.deck=''; render(); } });      // Pocket Table's clock corner came or went
 // Pocket Table's own Settings (games-ios/docs/LAYOUT.md section 5): window.__appAudio = {fx, music} counts on top of the switches
 // here, and an appaudio event says it changed: the music fades or starts again and the effects and songs stop, at once. The websites have none.

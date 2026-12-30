@@ -277,10 +277,10 @@ def t_report(b):
     if d.p.locator('[data-act=menu]').count() == 0 or not d.p.locator('[data-act=menu]').first.is_visible(): d.p.wait_for_timeout(1500)
     menu(); check('report: the menu closes and the sheet opens', here() and d.ev('!X.ui.sheet')); shot('menu')
     d.p.keyboard.press('Escape'); check('report: Escape closes it, and only it', not here() and d.ev('!X.ui.home'))
-    d.ev('(X.G.alertIds={B:"alert-secret-1"},X.G.nonce="seat-secret-2",X.wasA=X.G.sentA,X.G.sentA="mine3333",0)')
+    d.ev('(X.G.alertIds={B:"alert-secret-1"},X.G.nonce="seat-secret-2",X.wasA=X.G.sentA,X.G.sentA="mine3333",X.G.held=[["A"+X.G.gid+"Bheld-secret-3","internet",0]],0)')
     menu(); send('A move went wrong'); ok = got(2); g = ((RELAY.reports[1].get('state') or {}).get('game') or {}) if ok else {}
     check('report: from a game, its record goes with it', ok and g.get('gid') == d.ev('X.G.gid') and len(g.get('moves', [])) == d.ev('X.G.moves.length') > 0, str(g)[:300]); away()
-    st = json.dumps(RELAY.reports[1].get('state')) if ok else 'secret'; check('report: no seat or alert secrets go with it', all(w not in st for w in ('secret', '"alertIds"', '"nonce"', 'mine3333')) and g.get('sentA') == 'set', st[:200]); check('report: the game itself keeps its alert id', d.ev('X.G.sentA') == 'mine3333'); d.ev('(delete X.G.alertIds,delete X.G.nonce,X.G.sentA=X.wasA,0)')
+    st = json.dumps(RELAY.reports[1].get('state')) if ok else 'secret'; check('report: no seat or alert secrets go with it', all(w not in st for w in ('secret', '"alertIds"', '"nonce"', 'mine3333')) and g.get('sentA') == 'set' and g.get('held') == 1, st[:200]); check('report: the game itself keeps its alert id', d.ev('X.G.sentA') == 'mine3333'); d.ev('(delete X.G.alertIds,delete X.G.nonce,delete X.G.held,X.G.sentA=X.wasA,0)')
     menu(); d.p.locator('#report-sheet input.st').uncheck(); send('No game please'); check('report: unticked, no game goes', got(3) and RELAY.reports[2].get('state') is None); away()
     n = len(ERRS); d.p.evaluate('() => { setTimeout(() => { throw new Error("boom in a test"); }); }'); d.p.wait_for_timeout(300); del ERRS[n:]
     menu(); send('After an error'); check('report: recent errors go with it', got(4) and any('boom in a test' in e for e in RELAY.reports[3]['errors'])); away()

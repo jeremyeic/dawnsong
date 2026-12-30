@@ -64,4 +64,5 @@ Card, goal and aim ids are for life once released: add at the end, never reuse o
 Rules, without a page: `tests/run_engine.py`, `tests/run_rules.py`, `tests/run_words.py`, `tests/run_ai.py`, `tests/run_balance.py`.
 On the page (need Playwright): `tests/e2e.py` devices together, `tests/valley.py` whole games by touch in the valley,
 `tests/short_play.py` whole short games by touch in both views, `tests/old_new.py` old games and copies against the new version,
-`tests/preview.py` the look before a move, `tests/cardlist.py` the list of every card, `tests/learn.py` lessons and guide, `tests/hidden.py` nothing private shows, `tests/offline.py` no internet and updates.
+`tests/preview.py` the look before a move, `tests/cardlist.py` the list of every card, `tests/learn.py` lessons and guide, `tests/hidden.py` nothing private shows, `tests/offline.py` no internet and updates,
+`tests/sideways.py` the picture when it is opened with an iPhone already sideways.
