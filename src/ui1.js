@@ -19,7 +19,7 @@ let tellT=0; const soonTell=() => { clearTimeout(tellT); tellT=setTimeout(tellNo
 function tellNow(){ clearTimeout(tellT); for(const g of Object.values(games)) if(g&&g.sum==null&&!g.lesson) summarize(g); ONGOING.tell(ONGOING.list(games,{g:G,s:S})); }
 const ui = {home:true,sheet:null,sel:null,pay:null,keep:null,peek:null,from:null,look:null,follow:null,moved:false,w3:false,open:-1,toastQ:[],over:false,overSeen:null,cap:'',wake:null,n:prefs.n,x:prefs.x,via:prefs.via==='sound'?'here':prefs.via,joining:null,invite:null,jcode:'',nearBox:false,asTable:false,quietUntil:0,quietCap:0};
 // Report a problem (REPORT, games-ios/docs/LAYOUT.md section 7): the open game's record, the settings and what is on screen go with it
-REPORT.setup({game:'dawnsong',name:() => myName,state:() => ({home:ui.home,sheet:ui.sheet&&ui.sheet.k,over:!!ui.over,seat:me(),picked:{sel:ui.sel,pre:ui.pre||null,pay:ui.pay,keep:ui.keep,peek:ui.peek},valley:!!ui.w3,applied,ask:S?S.ask:null,prefs,game:G||null,count:Object.keys(games).length})});
+REPORT.setup({game:'dawnsong',name:() => myName,state:() => ({home:ui.home,sheet:ui.sheet&&ui.sheet.k,over:!!ui.over,seat:me(),picked:{sel:ui.sel,pre:ui.pre||null,pay:ui.pay,keep:ui.keep,peek:ui.peek},valley:!!ui.w3,applied,ask:S?S.ask:null,prefs,game:G?{...G,sentA:G.sentA?'set':G.sentA}:null,count:Object.keys(games).length})});
 // ---------- who is who ----------
 const seats = () => E.seatsOf(V||S), bot = s => !!(G&&G.bots&&G.bots[s]!=null), isNet = () => !!(G&&G.role!=='local'), isTable = () => !!(G&&G.table);
 const people = () => seats().filter(s => !bot(s)), oneHere = () => !!(G&&G.oneSeat&&G.oneSeat===G.mySeat), shared = () => !!(G&&(G.role==='local'||oneHere())&&people().length>1);       // several people on this device
