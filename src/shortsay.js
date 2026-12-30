@@ -4,7 +4,7 @@ const SAY = (() => {
 const {FOOD,NEST} = DEEP, {FLOCK,FOOD4,SHOW} = SHORT;
 const n_ = (n,w,ws) => n+' '+(n===1?w:ws||w+'s'), list = (a,and='and') => a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+and+' '+a[a.length-1], cap = s => s[0].toUpperCase()+s.slice(1);
 const one = f => f==='*'?'any 1 food':'1 '+FOOD[f][0], either = fs => fs==='*'?'any 1 food':'1 '+list([...fs].map(f => FOOD[f][0]),'or'), a_ = fs => fs==='*'?'any food':'a '+list([...fs].map(f => FOOD[f][0]),'or');
-const IN = {cup:['a cup nest','cup nests'],hollow:['a hollow','hollows'],scrape:['a nest on the ground','nests on the ground'],ledge:['a nest on a ledge','nests on ledges']};
+const IN = {cup:['a cup nest','cup nests'],hollow:['a hollow nest','hollow nests'],scrape:['a ground nest','ground nests'],ledge:['a ledge nest','ledge nests']};
 const WHERE = {me:'on this bird',any:'on any of your birds',left:'on the bird to its left',right:'on the bird to its right'};
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 
@@ -73,7 +73,7 @@ function why(S,id,w){
 
 // ---------- the guide ----------
 const p_ = (...s) => s.filter(Boolean).map(x => `<p>${x}</p>`).join(''), ul = (...s) => `<ul>${s.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, ex = t => `<div class="ex"><b>Example</b> ${t}</div>`;
-const some = f => SHORT_CARDS.map(a => C[a[0]]).find(c => c&&f(c)), bird = c => `<button class="cl" data-act="gcard" data-c="${c.id}">${c.name}</button>`;
+const some = f => SHORT_CARDS.map(a => C[a[0]]).find(c => c&&f(c)), bird = c => `<button class="glink" data-act="gcard" data-c="${c.id}">${c.name}</button>`;
 const SECTIONS = [
 ['s-aim','What you’re trying to do',() => p_(`Birds join you one by one, in a single row: your flock. When somebody’s <b>sixth bird</b> lands, the round is finished and the game is over. Whoever has the most points wins.`,'Every turn your whole flock wakes and helps you. So a bird you invite early helps many times, and a quick player can end the game before the others are ready.')],
 ['s-cards','A card has two sides',() => { const c=some(c => c.cost.length===2&&c.ec); return p_(`On one side is a bird, on the other a food: ${list(FOOD4.map(f => FOOD[f][0]))}. Once a card is in your <b>reserve</b> it stays on the side you took. Everybody can see all reserves.`,'On a bird you find:')+ul('<b>Points</b>: what it’s worth at the end.','<b>Cost</b>: food, and sometimes an egg.','<b>Nest</b>: what kind it is, and how many eggs fit.','<b>Wingspan</b>: hunters only catch smaller birds.','<b>Power</b>: “Every turn” wakes on each of your turns. “Always” helps all the time.')+(c?ex(`${bird(c)} costs ${costWords(c)} and is worth ${n_(c.pts,'point')}.`):''); }],

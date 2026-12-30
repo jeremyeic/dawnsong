@@ -10,8 +10,8 @@
 const DEEP = (() => {
 const {FOODS,BEDS,POWER,EGGCOST,ROOM,TURNS} = E;
 const FOOD = {s:['seed','seeds'],b:['berry','berries'],g:['grub','grubs'],f:['fish','fish'],n:['nectar','nectar'],h:['honey','honey'],'*':['food','foods']};
-const NEST = {cup:'cup nest',hollow:'nest in a hollow',scrape:'nest on the ground',ledge:'nest on a ledge',any:'nest of any kind'};
-const IN = {cup:['in a cup nest','in cup nests'],hollow:['in a hollow','in hollows'],scrape:['in a nest on the ground','in nests on the ground'],ledge:['in a nest on a ledge','in nests on ledges']};
+const NEST = {cup:'cup nest',hollow:'hollow nest',scrape:'ground nest',ledge:'ledge nest',any:'nest of any kind'};      // the same names everywhere: on cards, in powers, goals and aims
+const IN = {cup:['in a cup nest','in cup nests'],hollow:['in a hollow nest','in hollow nests'],scrape:['in a ground nest','in ground nests'],ledge:['in a ledge nest','in ledge nests']};
 const HOME = (b,whose='your') => `${b===2?'on':'in'} ${whose} ${BEDS[b]}`;                       // in the canopy, in the meadow, on the shore
 // ---------- small words ----------
 const n_ = (n,w,ws) => n+' '+(n===1?w:ws||w+'s'), fd = (f,n=1) => n+' '+FOOD[f][n===1?0:1];

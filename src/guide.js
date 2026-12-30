@@ -33,7 +33,7 @@ const SECTIONS = [
   `Your garden has 3 habitats: the <b>canopy</b> brings food, the <b>meadow</b> brings eggs and the <b>shore</b> brings cards. Each has room for ${ROOM} birds.`,
   `There are ${FOODS.length} foods: ${list(FOODS.map(f => FOOD[f][0]))}.`,`Every card is a bird. On it you find:`)+ul(
   `<b>Points</b>: what it’s worth at the end.`,`<b>Cost</b>: the food you pay to invite it.`,`<b>Habitats</b>: where it can live. Some birds give you a choice.`,
-  `<b>Nest</b>: a cup, a hollow, a scrape on the ground or a ledge, and how many eggs fit. A few birds nest anywhere, and they count as every kind.`,
+  `<b>Nest</b>: a cup nest, a hollow nest, a ground nest or a ledge nest, and how many eggs fit. A few birds nest anywhere, and they count as every kind.`,
   `<b>Wingspan</b>: in centimetres. It matters for hunting, and for some goals.`,`<b>Power</b>: what it does, and when. Some birds have none.`)
   +ex(`${c.name} costs ${costWords(c)} and can live ${live(c)}. It’s worth ${n_(c.pts,'point')}, and its nest holds ${n_(c.eggs,'egg')}.`); }],
 
@@ -147,7 +147,7 @@ const toc = SECTIONS.map(([id,title]) => ({id:'g-'+id,title}));
 function html(o){ const x=(o&&o.x)|0, n=Math.min(E.maxSeats(x),Math.max(1,(o&&o.n)|0||2)); return SECTIONS.map(([id,title,body]) => `<section id="g-${id}"><h3>${title}</h3>${body.length>1?body(x,n):body(x)}</section>`).join(''); }
 
 // ---------- one bird ----------
-const link = c => `<button class="cl" data-act="gcard" data-c="${c.id}">${c.name}</button>`;
+const link = c => `<button class="glink" data-act="gcard" data-c="${c.id}">${c.name}</button>`;
 const deeds = c => c.pow?c.pow.do.map(d => d[0]==='all'?d[1]:d):[], does = (c,k,u) => deeds(c).some(d => d[0]===k&&(u==null||d[1]===u)), together = (a,b) => [...a.beds].some(k => b.beds.includes(k));
 const visits = c => !!c.pow&&c.pow.on==='visit';
 // a few others that fit, best first, the same every time

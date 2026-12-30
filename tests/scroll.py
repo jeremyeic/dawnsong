@@ -29,6 +29,13 @@ with sync_playwright() as p:
                     pg.evaluate("() => { const L=__DS.legal(); if(L.length) __DS.act(L[0]); }")
                 name = f"{W}x{HH} {'simple' if simple == 'true' else 'valley'}, {n} players{', short' if x == 32 else ''} ({len(seen)} questions)"
                 print(('FAIL ' if bad else 'ok   ') + name, *bad, flush=True); bad and fails.append(name)
+        # every page that opens over the game: what doesn't fit can be scrolled to
+        for x in (0, 32):
+            pg.evaluate('s => __IN(s)', "void (() => { prefs.simple=false; prefs.explain=true; const g=makeGame({n:2,x:%d,names:{A:'A',B:'B'},bots:{}}); g.gid='p%d'; games[g.gid]=g; openGame(g.gid); })()" % (x, x)); pg.wait_for_timeout(500)
+            bad = pg.evaluate('s => __IN(s)', """(() => { const bad=[], look=(n,s) => { openSheet(s); const e=document.querySelector('#lsheet .cl')||document.querySelector('#lsheet .sheet'), c=getComputedStyle(e); if(e.scrollHeight>e.clientHeight+1&&(!/auto|scroll/.test(c.overflowY)||c.pointerEvents==='none')||(e.scrollTop=9e9,s.k!=='cards'&&document.querySelector('#lsheet .sheet').scrollHeight-1>document.querySelector('#lsheet .sheet').clientHeight&&!/auto|scroll/.test(getComputedStyle(document.querySelector('#lsheet .sheet')).overflowY))) bad.push(n); };
+              for(const k of ['menu','settings','guide','goals','names','log']) if(SHEET[k]) try{ look(k,{k}); }catch(e){ if(k==='guide'||k==='settings') bad.push(k+' '+e.message); }
+              for(const id of G.x&32?Object.keys(C).filter(i => C[i].short):CARDS.map(a => a[0])) look(C[id].name,{k:'bird',c:id}); closeSheet(); return bad; })()""")
+            name = f"{W}x{HH} pages{', short' if x else ''}"; print(('FAIL ' if bad else 'ok   ') + name, len(bad) or '', *bad[:4], flush=True); bad and fails.append(name)
         c.close()
     b.close()
 print('all passed' if not fails else f'{len(fails)} failed'); sys.exit(bool(fails))

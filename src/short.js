@@ -122,7 +122,7 @@ const artOf = id => C[id]&&C[id].art||id;                              // whose 
 // goals of the short game: 1 point for each egg on a bird that fits
 const fitsNest = s => c => c.sh===s||c.sh==='any', eggsOnly = f => L => L.reduce((t,q,j) => t+(f(C[q.c],q,j,L)?q.e:0),0);
 const SHORT_GOALS = [
-  ['A','in hollows',fitsNest('hollow')],['B','in cups',fitsNest('cup')],['C','on the ground',fitsNest('scrape')],['D','on ledges',fitsNest('ledge')],
+  ['A','in hollow nests',fitsNest('hollow')],['B','in cup nests',fitsNest('cup')],['C','in ground nests',fitsNest('scrape')],['D','in ledge nests',fitsNest('ledge')],
   ['E','of birds that eat berries',c => c.cost.includes('b')],['F','of birds that eat grubs',c => c.cost.includes('g')],['G','of birds that eat seeds',c => c.cost.includes('s')],['H','of birds that eat fish',c => c.cost.includes('f')],
   ['I','of birds with wingspans under 30 cm',c => c.w<30],['J','of birds with wingspans over a metre',c => c.w>100],['K','of birds with wingspans from 30 cm to a metre',c => c.w>=30&&c.w<=100],
   ['L','of birds worth 1 point or less',c => c.pts<=1],['M','of birds worth 4 points or more',c => c.pts>=4],['N','of birds that help all the time or not at all',c => !c.pow||c.pow.on==='always'],
