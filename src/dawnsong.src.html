@@ -845,6 +845,8 @@ const SYNC = (() => {
 const REPORT = (() => {
   const RELAY = (typeof self !== 'undefined' && self.__RELAY) || 'https://game-relay.jeremyeichhorn.workers.dev';
   const QK = 'report.queue.v1', MAXQ = 6, MAXSHOT = 600000, MAXSTATE = 280000;
+  // Never in a report, at any depth of state(): what lets a device claim a seat or send the players alerts.
+  const SECRET = new Set(['nonce', 'nonces', 'alertIds', 'alertId', 'alertTopic', 'pushToken', 'deviceToken']);
   const cfg = { game: '', build: '', state: null, name: null }, errs = [];
   const hidden = /[?&](applist|appdelete)=/.test(location.search);
   const app = () => { try { return (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app) || null; } catch (_) { return null; } };
@@ -875,7 +877,7 @@ const REPORT = (() => {
     corner: window.__sbox || null, audio: window.__appAudio || null, body: document.body ? String(document.body.className).slice(0, 200) : '', time: new Date().toString() });
   const stateNow = () => {
     if (!cfg.state) return null;
-    try { const s = JSON.stringify(cfg.state()); return s === undefined ? null : s.length > MAXSTATE ? { cut: s.length, start: s.slice(0, MAXSTATE) } : JSON.parse(s); }
+    try { const s = JSON.stringify(cfg.state(), (k, v) => SECRET.has(k) ? undefined : v); return s === undefined ? null : s.length > MAXSTATE ? { cut: s.length, start: s.slice(0, MAXSTATE) } : JSON.parse(s); }
     catch (e) { return { error: str(e).slice(0, 400) }; }
   };
   const nameNow = () => { try { return String((cfg.name && cfg.name()) || (window.__appPlayer && window.__appPlayer.name) || '').slice(0, 24); } catch (_) { return ''; } };
