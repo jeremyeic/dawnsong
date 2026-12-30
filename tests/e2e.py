@@ -249,6 +249,53 @@ def t_name(b):
     d.p.fill('#myname', 'Bea'); time.sleep(1); check('and typing a name tells nothing', told(d) == [] and saved(d) == 'Bea', d.sent('name')); d.ctx.close()
     d = Dev(b, 'Ann', saved='Ann'); check('website: the name as before', me(d) == 'Ann' and box(d) == 'Ann'); d.ctx.close()
 
+def t_report(b):
+    """Report a problem (games-ios/docs/LAYOUT.md section 7): from home and the menu, with a picture, kept while offline, and in the app"""
+    if LIVE: return
+    RELAY.reports.clear(); d = Dev(b, 'Ann', saved='Ann'); box = '#report-sheet textarea'; pics = os.environ.get('SHOTS')
+    here = lambda: d.p.locator('#report-sheet').count() == 1
+    said = lambda w, x=None: (x or d).p.wait_for_function('w => { const h=document.querySelector("#report-sheet"); return h&&h.shadowRoot.querySelector(".say").textContent.includes(w); }', arg=w, timeout=9000)
+    away = lambda: d.p.wait_for_function('() => !document.querySelector("#report-sheet")', timeout=6000)
+    kept = lambda: json.loads(d.p.evaluate("localStorage.getItem('report.queue.v1')") or '[]')
+    def send(t): d.p.fill(box, t); d.p.locator('#report-sheet .go').click()
+    def menu(): d.tap('[data-act=menu]'); d.tap('#lsheet [data-act=report]')
+    def got(n, t=9):
+        e = time.time() + t
+        while time.time() < e and len(RELAY.reports) < n: time.sleep(.1)
+        return len(RELAY.reports) == n
+    def shot(n):
+        if pics: d.p.wait_for_timeout(900); d.p.screenshot(path=os.path.join(pics, f'dawnsong-{n}.png'))
+    d.tap('#home [data-act=report]'); check('report: opens from home', here()); check('report: Send waits for words', d.p.locator('#report-sheet .go').is_disabled()); shot('home')
+    d.p.locator('#report-sheet .no').click(); check('report: Cancel closes it', not here()); d.tap('#home [data-act=report]')
+    d.p.locator('#report-sheet input[type=file]').set_input_files(os.path.join(ROOT, 'icon-512.png')); d.p.wait_for_function('() => !document.querySelector("#report-sheet").shadowRoot.querySelector(".pic img").hidden')
+    send('Home looks odd'); ok = got(1); r = RELAY.reports[0] if ok else {}; s = r.get('state') or {}
+    check('report: from home it arrives, with build, name, screen and picture', ok and (r['game'], r['where'], r['text'], r['name']) == ('dawnsong', 'web', 'Home looks odd', 'Ann') and r['build'] == d.p.evaluate('document.querySelector("meta[name=build]").content') and r['device']['w'] == 393 and r['shot'].startswith('data:image/jpeg'), {k: str(v)[:80] for k, v in r.items()})
+    check('report: at home there is no game in it', s.get('home') is True and s.get('game') is None and 'prefs' in s, s); away()
+    d.ev("(X.prefs.hide=false,X.ui.via='here',X.ui.n=2,X.prefs.seats={1:'p'},X.DO.start(),0)"); d.wait('X.G&&!X.ui.home'); d.p.wait_for_timeout(500); gate = d.p.locator('#lsheet .x')
+    if gate.count(): gate.first.click()
+    d.ev('(X.act(X.legal()[0]),0)'); d.wait('X.G.moves.length>0&&!X.playing'); d.p.wait_for_timeout(500)
+    if d.p.locator('[data-act=menu]').count() == 0 or not d.p.locator('[data-act=menu]').first.is_visible(): d.p.wait_for_timeout(1500)
+    menu(); check('report: the menu closes and the sheet opens', here() and d.ev('!X.ui.sheet')); shot('menu')
+    d.p.keyboard.press('Escape'); check('report: Escape closes it, and only it', not here() and d.ev('!X.ui.home'))
+    menu(); send('A move went wrong'); ok = got(2); g = ((RELAY.reports[1].get('state') or {}).get('game') or {}) if ok else {}
+    check('report: from a game, its record goes with it', ok and g.get('gid') == d.ev('X.G.gid') and len(g.get('moves', [])) == d.ev('X.G.moves.length') > 0, str(g)[:300]); away()
+    menu(); d.p.locator('#report-sheet input.st').uncheck(); send('No game please'); check('report: unticked, no game goes', got(3) and RELAY.reports[2].get('state') is None); away()
+    n = len(ERRS); d.p.evaluate('() => { setTimeout(() => { throw new Error("boom in a test"); }); }'); d.p.wait_for_timeout(300); del ERRS[n:]
+    menu(); send('After an error'); check('report: recent errors go with it', got(4) and any('boom in a test' in e for e in RELAY.reports[3]['errors'])); away()
+    look = 'JSON.stringify([X.G.moves.length,X.ui.sel,X.ui.pre,X.ui.sheet,X.ui.peek,X.ui.home])'; was = d.ev(look); menu(); d.p.locator(box).click()
+    for k in ('t', 'a', 'k', 'e', 'Space', 'Enter', '1', 'Backspace', 'ArrowLeft', 'u'): d.p.keyboard.press(k)
+    typed = d.p.locator(box).input_value(); d.p.keyboard.press('Escape'); check('report: typing stays in the sheet, the game is as it was', typed == 'take u\n' and d.ev(look) == was, (typed, was, d.ev(look)))
+    n = len(ERRS); RELAY.report_status = 404; menu(); send('An old relay'); said('Kept on this device'); check('report: a relay that can’t take it yet: kept', len(kept()) == 1); away()
+    RELAY.report_status = 400; menu(); send('Not a report'); said('refused'); check('report: refused as not a report: dropped', kept() == []); away(); RELAY.report_status = 0
+    RELAY.go_down(); menu(); send('Sent while offline'); said('Kept on this device'); check('report: offline it is kept', len(RELAY.reports) == 4 and len(kept()) == 1); RELAY.come_up()
+    d.p.reload(); check('report: back online it goes by itself', got(5, 14) and RELAY.reports[4]['text'] == 'Sent while offline' and (d.p.wait_for_timeout(400) or kept() == []))
+    ERRS[n:] = [e for e in ERRS[n:] if 'Failed to load resource' not in e]; d.ctx.close()
+    a = Dev(b, 'Ann', app=True); a.tap('#home [data-act=report]'); a.p.wait_for_function('() => window.__sent.some(m => m[1].op==="snap")', timeout=4000)
+    a.p.evaluate('() => window.__reportSnapped("data:image/jpeg;base64,/9j/4AAQ")'); a.p.wait_for_selector('#report-sheet input.sh', timeout=4000); check('report: in the app no file box, the app’s picture instead', a.p.locator('#report-sheet input[type=file]').count() == 0)
+    a.p.fill(box, 'From the app'); a.p.locator('#report-sheet .go').click(); a.p.wait_for_function('() => window.__sent.some(m => m[1].op==="report")', timeout=4000); m = a.sent('report')[0][1]
+    check('report: the app is handed it, the relay isn’t', m['shot'] is True and (m['report']['game'], m['report']['text'], m['report']['where']) == ('dawnsong', 'From the app', 'app') and len(RELAY.reports) == 5, str(m)[:300])
+    a.p.evaluate('() => window.__reportDone({sent:true})'); said('Sent', a); ERRS[n:] = [e for e in ERRS[n:] if 'data:image' not in e]; a.ctx.close()
+
 if __name__ == '__main__':
     want = sys.argv[1:]
     with sync_playwright() as p:
