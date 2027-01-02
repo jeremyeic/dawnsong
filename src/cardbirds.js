@@ -11,13 +11,13 @@ function start(){
     c.addEventListener('webglcontextlost',e => { e.preventDefault(); stop(); }); return true; }catch(_){ off=true; R=null; return false; }
 }
 // back to still pictures
-function stop(){ off=true; trips.forEach(f => f.c.remove()); trips=[]; cancelAnimationFrame(raf); raf=0; for(const id in live){ live[id].b.free(); delete live[id]; } R=null; document.querySelectorAll('canvas.bp').forEach(c => { const i=document.createElement('img'); i.className=c.className; Object.assign(i.dataset,c.dataset); i.alt=''; i.draggable=false; c.replaceWith(i); }); fillPics(); }
+function stop(){ off=true; trips.forEach(f => f.c.remove()); trips=[]; halt(); for(const id in live){ live[id].b.free(); delete live[id]; } R=null; document.querySelectorAll('canvas.bp').forEach(c => { const i=document.createElement('img'); i.className=c.className; Object.assign(i.dataset,c.dataset); i.alt=''; i.draggable=false; c.replaceWith(i); }); fillPics(); }
 const shown = e => { const r=e.getBoundingClientRect(); return r.width>8&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null; };
 function look(t){                                             // which birds are on screen now. A card that has just been drawn again keeps its bird, and the bird its pose
   seen=t; list=[]; const dp=Math.min(2,devicePixelRatio||1);
   for(const e of document.querySelectorAll('img.bp[src],canvas.bp')){
     if(list.length>=MAX) break; const r=shown(e), id=e.dataset.bird; if(!r) continue;
-    let l=live[id]; if(!l){ l=live[id]={b:BIRDS.make(id),ok:false}; l.b.obj.visible=false; scene.add(l.b.obj); l.b.ready.then(v => { l.ok=v; }); } l.t=t; if(!l.ok||!l.b.box) continue;
+    let l=live[id]; if(!l){ l=live[id]={b:BIRDS.make(id),ok:false}; l.b.obj.visible=false; scene.add(l.b.obj); l.b.ready.then(v => { l.ok=v; wake(); }); } l.t=t; if(!l.ok||!l.b.box) continue;
     let c=e; if(e.tagName==='IMG'){ c=document.createElement('canvas'); c.className=e.className; Object.assign(c.dataset,e.dataset); c.setAttribute('aria-hidden','true'); e.replaceWith(c); }
     const w=Math.min(700,Math.round(c.clientWidth*dp)), h=Math.min(700,Math.round(c.clientHeight*dp)); if(!w||!h) continue; if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } list.push({c,l,w,h,g:c.getContext('2d')});
   }
@@ -34,15 +34,19 @@ function draw(){                                              // fill the surfac
   }
   out();
 }
+// 30 times a second, 15 after 20 seconds without a touch or anything new on the page, and not at all after a minute: the birds hold still until
+// something happens. Behind an open page 10 times, and ten seconds long. Between two pictures a timer runs. A bird on the wing has full speed.
+const REST=60000, REST2=10000, LULL=2.5; let nap=0, lively=0, lull=0, air=0; const halt=() => { cancelAnimationFrame(raf); clearTimeout(nap); raf=nap=0; }, idle=() => performance.now()-lively;
 function frame(t){
-  raf=0; if(off) return; if(document.hidden){ last=0; return; } if(!trips.length&&t-last<1000/FPS-4){ raf=requestAnimationFrame(frame); return; }
-  const dt=last?Math.min(.06,(t-last)/1000):.03; last=t; if(t-seen>240||list.some(p => !p.c.isConnected)) look(t); trips=trips.filter(f => onWing(f,dt));
+  raf=0; if(off) return; if(document.hidden){ last=0; return; } const began=performance.now(), dt=last?Math.min(.11,(t-last)/1000):.03; last=t; if(t-seen>240||list.some(p => !p.c.isConnected)) look(t); trips=trips.filter(f => onWing(f,dt));
   if(!list.length&&!trips.length&&!Object.keys(live).length){ last=0; return; }
-  try{ BIRDS.alone(() => { new Set([...list,...trips].map(p => p.l)).forEach(l => l.b.tick(dt)); draw(); }); }catch(e){ console.warn('Cards stay still',e); return stop(); }
-  raf=requestAnimationFrame(frame);
+  const top=document.querySelector('.scrim'), cover=!!top&&!list.some(p => top.contains(p.c)); lull=Math.min(1,Math.max(0,lull+(!trips.length&&idle()>(cover?REST2:REST)-LULL*1000?dt/LULL:-dt/.4))); air+=dt*(1-lull);
+  try{ BIRDS.alone(() => { new Set([...list,...trips].map(p => p.l)).forEach(l => l.b.tick(dt)); draw(); },air,lull); }catch(e){ console.warn('Cards stay still',e); return stop(); }
+  if(raf||nap) return; if(trips.length) raf=requestAnimationFrame(frame); else if(lull<1) nap=setTimeout(() => { nap=0; if(!raf) raf=requestAnimationFrame(frame); },Math.max(1,(cover?100:idle()<20000?1000/FPS:66)-6-(performance.now()-began))); else last=0;
 }
-function wake(){ if(off||raf||BIRDS.still||document.hidden||!document.querySelector('.bp')||!start()) return; seen=0; raf=requestAnimationFrame(frame); }
+function wake(){ lively=performance.now(); if(off||raf||BIRDS.still||document.hidden||!document.querySelector('.bp')&&!Object.keys(live).length||!start()) return; seen=0; halt(); raf=requestAnimationFrame(frame); }
 document.addEventListener('visibilitychange',() => { if(!document.hidden) wake(); }); addEventListener('scroll',() => { seen=0; wake(); },{capture:true,passive:true});
+for(const k of ['pointerdown','pointermove','keydown','wheel']) addEventListener(k,() => { const s=idle(); lively=performance.now(); if(s>5000) wake(); },{capture:true,passive:true});
 
 // ---------- flying off the card ----------
 const ease = x => x*x*(3-2*x), mix = (a,b,t) => a+(b-a)*t, part = (x,a,b) => ease(Math.min(1,Math.max(0,(x-a)/(b-a))));
@@ -50,7 +54,7 @@ const ease = x => x*x*(3-2*x), mix = (a,b,t) => a+(b-a)*t, part = (x,a,b) => eas
 function stand(l,e){ const r=e.getBoundingClientRect(), [bx,by,bw,bh]=l.b.box, k=1/(Math.max(bw/r.width,bh/r.height)*1.07); return {x:r.left+r.width/2+(l.b.mid[0]-bx-bw/2)*k,y:r.top+r.height/2-(l.b.mid[1]-by-bh/2)*k,k}; }
 // its picture on the page now. An open page comes first, then one in sight, then one scrolled out of sight; of several the nearest
 function home(f){ const all=[...document.querySelectorAll('.bp')].filter(e => e.dataset.bird===f.id&&e.offsetWidth), on=all.filter(shown), L=on.length?on:all, top=L.filter(e => e.closest('.sheet')), at=(document.querySelector('.sheet')?top:L).map(e => stand(f.l,e)); return at.sort((a,b) => Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0]||null; }
-function fly(card){
+function fly(card){ wake();
   const e=card&&(card.matches('.bp')?card:card.querySelector('.bp')), id=e&&e.dataset.bird, l=id&&live[id]; if(off||!raf||BIRDS.still||!l||!l.ok||!l.b.box||l.trip||trips.length>3) return false;
   const s=stand(l,e), size=l.b.reach*2*s.k, c=document.createElement('canvas'), px=Math.min(700,Math.round(size*Math.min(2,devicePixelRatio||1)*1.25)); c.className='flyer'; c.width=c.height=px; c.style.width=c.style.height=size+'px'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
   const W=innerWidth, H=innerHeight, side=q => Math.max(40,Math.min(W*.4,q-30)); l.trip=true; trips.push({id,l,c,g:c.getContext('2d'),w:px,h:px,n:size/2,near:mix(.45,-.52,Math.min(1,Math.max(0,(l.b.box[2]*s.k-110)/170))),on:true,t:0,ms:mix(1.9,2.7,Math.min(1,Math.max(W,H)/1100)),s,x:s.x,y:s.y,k:s.k,right:side(W-s.x),left:side(s.x),rise:s.y>H*.36?Math.min(H*.5,s.y-H*.14):-H*.3,side:1,tip:0,to:s});
@@ -64,5 +68,5 @@ function onWing(f,dt){                                        // one moment of t
   const z=f.k/f.s.k*(1+f.near*Math.sin(Math.PI*f.t)), side=Math.abs(f.side)<.08?.08*(f.side<0?-1:1):f.side; f.c.style.transform=`translate(${(x-f.n).toFixed(1)}px,${(y-f.n).toFixed(1)}px) scale(${z.toFixed(3)}) rotate(${(f.tip*side).toFixed(3)}rad) scaleX(${side.toFixed(3)})`; return true;
 }
 document.addEventListener('click',e => { const q=e.target.closest&&e.target.closest('.card,.cm,.bird,.bigc .bp'); if(q&&fly(q)) snd('wings'); },true);
-return {wake,fly,get flying(){ return trips.length; },sing:(id,s) => { const l=live[id]; if(l) l.b.sing(s||1.4); },hop:id => { const l=live[id]; if(l) l.b.hop(); },get on(){ return !!raf; },get n(){ return list.length; },stop};
+return {wake,fly,get flying(){ return trips.length; },sing:(id,s) => { const l=live[id]; if(l){ wake(); l.b.sing(s||1.4); } },hop:id => { const l=live[id]; if(l){ wake(); l.b.hop(); } },get on(){ return !!(raf||nap); },get lull(){ return lull; },age:ms => { lively=performance.now()-ms; },get n(){ return list.length; },stop};
 })();

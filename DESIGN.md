@@ -86,7 +86,7 @@ Under half an hour, two to five players, any of them the computer. No seasons, h
 
 ## Birds on cards move (`src/cardbirds.js`)
 `LB` finds every `.bp` picture on screen (up to 16), makes the same living bird the valley uses (`BIRDS.make`) and draws them all on one small WebGL surface,
-30 times a second; each card copies its piece. The still picture stays without WebGL, with reduced motion, or if the surface is lost. A card drawn again
+30 times a second; each card copies its piece. It slows down and rests by the same rule as the valley; only a flying bird has full speed. The still picture stays without WebGL, with reduced motion, or if the surface is lost. A card drawn again
 keeps its bird's pose. `sing()` makes the card's bird sing too. Touched, a bird takes off (`LB.fly`), circles over the page on a small canvas of its own and lands
 wherever its picture is by then: its card, an opened page, or the place the move took it to. The move itself never waits for it.
 
@@ -149,6 +149,10 @@ The valley, on `#world`, a full-screen canvas behind the page. It is the board: 
 - `touch(x, y)`: the place answers a finger (grass bends, water ripples, birds look). `lift(i|null)`: one bird looks up
 - `seen() -> [card id, ...]`: every card id it was ever handed since the page opened. Leak tests read it.
 - `branch([{c, can, sel}]|null)`: the birds in this player's hand, on a branch across the front, drawn as its own small scene in the strip given by `frame2({x,y,w,h})`. Pick kind `hand`(k). The page only calls it when this screen may see that hand; `seen()` logs those ids too.
+- **It rests (since 2027-01-01, to spare the battery).** Full speed only while something happens: a finger, a journey of the view, an fx, building. With only wind, water and the
+  birds' small movements it is 30 pictures a second, 15 after 20 seconds without a touch or a move, and none after a minute. Behind a page (`init`'s `behind()` says so) 10, and none after ten
+  seconds. In the last 2.5 seconds the breeze drops and the birds hold still (`lull`). Ambient movement runs on `time` and `air`, which pass only while pictures are drawn, never on the real
+  clock, or it would jump after a rest. **Whatever sets `dirty` must also call `wake(ms)`**, or a picture at rest never shows it. Only full-speed pictures judge how quick the device is.
 ### BIRDS (`src/birds.js`, main session): the painted birds, alive
 The paintings are made ahead (see "Painted ahead"); here they breathe, turn their heads, blink, peck, sing, hop and fly. Real 3D models were tried on 2026-12-24 and dropped: they looked like toys beside the paintings.
 - `BIRDS.make(id) -> bird`, at once; `bird.ready` when its picture is there. `BIRDS.make(null)`: a dark shape of no known kind. `bird.obj` is a THREE.Group, feet at 0,0,0, about 1 tall for a songbird (0.84 to 1.7). `obj.rotation.y` says where it is heading (+x at 0).
