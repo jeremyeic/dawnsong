@@ -40,7 +40,7 @@ const REST=60000, REST2=10000, LULL=2.5; let nap=0, lively=0, lull=0, air=0; con
 function frame(t){
   raf=0; if(off) return; if(document.hidden){ last=0; return; } const began=performance.now(), dt=last?Math.min(.11,(t-last)/1000):.03; last=t; if(t-seen>240||list.some(p => !p.c.isConnected)) look(t); trips=trips.filter(f => onWing(f,dt));
   if(!list.length&&!trips.length&&!Object.keys(live).length){ last=0; return; }
-  const top=document.querySelector('.scrim'), cover=!!top&&!list.some(p => top.contains(p.c)); lull=Math.min(1,Math.max(0,lull+(!trips.length&&idle()>(cover?REST2:REST)-LULL*1000?dt/LULL:-dt/.4))); air+=dt*(1-lull);
+  const top=document.querySelector('.scrim,#report-sheet'), cover=!!top&&!list.some(p => top.contains(p.c)); lull=Math.min(1,Math.max(0,lull+(!trips.length&&idle()>(cover?REST2:REST)-LULL*1000?dt/LULL:-dt/.4))); air+=dt*(1-lull);
   try{ BIRDS.alone(() => { new Set([...list,...trips].map(p => p.l)).forEach(l => l.b.tick(dt)); draw(); },air,lull); }catch(e){ console.warn('Cards stay still',e); return stop(); }
   if(raf||nap) return; if(trips.length) raf=requestAnimationFrame(frame); else if(lull<1) nap=setTimeout(() => { nap=0; if(!raf) raf=requestAnimationFrame(frame); },Math.max(1,(cover?100:idle()<20000?1000/FPS:66)-6-(performance.now()-began))); else last=0;
 }

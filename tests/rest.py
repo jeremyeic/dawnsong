@@ -17,18 +17,18 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, dir
 fails = []; REAL = 'real' in sys.argv
 def check(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}'), flush=True); ok or fails.append(n)
 # what is counted: pictures of the valley (its own number), pictures of the card birds (their surface is wiped once for each), and calls of requestAnimationFrame
-COUNT = """window.__RELAY='http://127.0.0.1:%d'; window.__n={raf:0,cards:0}; { const r=requestAnimationFrame.bind(window); window.requestAnimationFrame=f => { __n.raf++; return r(f); };
+COUNT = """window.__RELAY='http://127.0.0.1:%d'; window.__n={raf:0,cards:0}; { const r=requestAnimationFrame.bind(window); window.requestAnimationFrame=f => { __n.raf++; return r(!window.__slow?f:t => { const e=performance.now()+__slow; while(performance.now()<e); f(t); }); };
   const c=WebGL2RenderingContext.prototype.clear; WebGL2RenderingContext.prototype.clear=function(m){ if(!this.canvas.isConnected) __n.cards++; return c.call(this,m); }; }""" % rel.server_address[1]
 READY = "() => { const D=__DS; return D.S&&(D.S.over||D.V===D.S&&!D.playing&&D.legal().length); }"
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal']); errs = []
     class Dev:
-        def __init__(s, simple=False):
+        def __init__(s, simple=False, slow=0):
             s.c = b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, has_touch=True, service_workers='block'); s.p = s.c.new_page(); s.p.set_default_timeout(20000); s.p.on('pageerror', lambda e: errs.append(str(e)))
-            s.p.add_init_script(COUNT + "localStorage.getItem('dawnsong.prefs')||localStorage.setItem('dawnsong.prefs','{\"fx\":false,\"music\":false,\"hide\":false,\"explain\":false,\"simple\":%s}')" % str(simple).lower())
+            s.p.add_init_script(f'window.__slow={slow}; ' + COUNT + "localStorage.getItem('dawnsong.prefs')||localStorage.setItem('dawnsong.prefs','{\"fx\":false,\"music\":false,\"hide\":false,\"explain\":false,\"simple\":%s}')" % str(simple).lower())
             s.p.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html'); s.J = s.p.evaluate; s.simple = simple
             if not simple: s.J('() => WORLD._t.done')
-            s.wait(5500)                                         # at first it runs at full speed for four seconds, to judge how quick the device is
+            s.wait(0 if slow else 5500)                          # at first it runs at full speed, until it knows how quick the device is
         def wait(s, ms): s.p.wait_for_timeout(ms)
         def I(s, x): return s.J('s => __IN(s)', x)
         def n(s): return s.J("() => ({raf:__n.raf,cards:__n.cards,valley:WORLD._t.drawn,ms:performance.now()})")
@@ -57,14 +57,20 @@ with sync_playwright() as p:
     c1 = d.J("CARDS[5][0]"); d.I(f"openSheet({{k:'bird',c:'{c1}'}})"); d.wait(2500); r = d.rate(2000); check('a bird’s page: the bird moves, the valley behind it less', 15 < r['cards'] < 36 and r['valley'] < 14, r); r = d.rest(); check('a bird’s page: both rest', r['valley'] == r['cards'] == r['raf'] == 0, r)
     d.p.mouse.move(100, 200); d.wait(200); r = d.rate(); check('a bird’s page: a touch wakes both', r['cards'] > 15 and r['valley'] > 4, r); d.I('closeSheet()')
     # everything the page may ask of the valley while it rests is drawn
-    for call in ("frame({x:6,y:60,w:380,h:480})", "resize()", "home(0)", "board(0)", "board(600)", "look(0,0)", "look('tray',0)", "rush()", "gfx('auto')", "offer([])", "branch(null)", "frame2(null)", "touch(200,300)", "lift(null)", "drag(3,0)", "zoom(1.1,200,300)", "pause(false)", "sync(model())", "play({k:'food',f:'s',w:'A'})"):
+    for call in ("frame({x:6,y:60,w:380,h:480})", "resize()", "home(0)", "board(0)", "board(600)", "look(0,0)", "look('tray',0)", "rush()", "gfx('auto')", "offer([])", "branch(null)", "frame2(null)", "touch(200,300)", "lift(null)", "drag(3,0)", "release()", "zoom(1.1,200,300)", "pause(false)", "sync(model())", "play({k:'food',f:'s',w:'A'})"):
         r = d.rest(); a = d.J('WORLD._t.drawn'); d.I(f'void WORLD.{call}'); d.wait(250); z = d.J('WORLD._t.drawn'); check(f'from rest: {call} is drawn', r['valley'] == 0 and z > a, (r, a, z))
         if call.startswith('zoom'): d.J('WORLD.release()')
+    for name, do in (('a finger', lambda: d.p.touchscreen.tap(200, 330)), ('a key', lambda: d.p.keyboard.press('Shift')), ('the wheel', lambda: d.p.mouse.wheel(0, 40)), ('a new window size', lambda: d.p.set_viewport_size({'width': 430, 'height': 800}))):          # (a few seconds after a finger or the wheel moved the view, it travels back by itself)
+        d.wait(5000); r = d.rest(); a = d.J('WORLD._t.drawn'); do(); d.wait(300); z = d.J('WORLD._t.drawn'); check(f'from rest: {name} wakes it', r['valley'] == 0 and z > a + 3, (r, a, z))
+    d.p.set_viewport_size({'width': 393, 'height': 852}); d.I('closeSheet(),clearPick(),render()')
     # one loop only, however often it is woken, and it has full speed while the view travels
     d.I('void WORLD.home(0)'); d.wait(300); k = d.J("""() => new Promise(res => { let t=0; const a=WORLD._t.drawn, t0=performance.now(), f=() => { t++; WORLD.touch(200,300); WORLD.offer([]); if(performance.now()-t0<1500) requestAnimationFrame(f); else res([t,WORLD._t.drawn-a]); }; WORLD.board(1400); f(); })"""); check('full speed while the view travels, and one picture for each screen refresh', k[0] * .6 < k[1] <= k[0] + 2, k)
     # own move, and a new game, from rest
     d.game(gid='rest2'); z = d.rest(); v = d.J('__DS.G.moves.length'); d.J("() => { __DS.act('b0'); }"); d.wait(300); r = d.rate(500); check('from rest: my move is acted out at full speed', z['valley'] == 0 and r['valley'] > 20 and d.ready() and d.J('__DS.G.moves.length') == v + 1, (z, r))
-    check('no animation of the page runs for ever', d.J("document.getAnimations().every(a => a.effect.getComputedTiming().iterations<Infinity)")); d.game(gid='rest3'); z = d.rest(); d.game(n=2, x=32, gid='rest4'); check('from rest: the short game’s place is built', z['valley'] == 0 and d.J('WORLD._t.X.s6===true'), z); steps(d, 'short game', 'valley')
+    e = d.J("[...document.styleSheets].filter(s => !s.href).flatMap(s => [...s.cssRules]).filter(r => r.style&&/infinite/.test(r.style.animation+r.style.animationIterationCount)).map(r => r.selectorText)"); check('no animation of the page runs for ever', e == [], e); d.game(gid='rest3'); z = d.rest(); d.game(n=2, x=32, gid='rest4'); check('from rest: the short game’s place is built', z['valley'] == 0 and d.J('WORLD._t.X.s6===true'), z); steps(d, 'short game', 'valley')
+    # one device for two people: the small box "Pass the device to" stands in front of the valley, which is in full view around it
+    d.I("void (() => { prefs.hide=true; const g=makeGame({n:2,x:0,names:{A:'Ann',B:'Bo'},bots:{}}); g.gid='rest7'; games[g.gid]=g; openGame(g.gid); })()"); d.p.wait_for_selector('.gate'); d.wait(1500); z = d.rest(); d.p.locator('.gate [data-act=mine]').tap(); d.wait(200); r = d.rate(700)
+    check('handing over the device: rests, and the button wakes it', z['valley'] == z['raf'] == 0 and r['valley'] > 15 and d.J('__DS.legal().length>0'), (z, r)); d.I('void (prefs.hide=false)')
     # a computer player that thinks for six seconds, while the valley has gone to rest
     d.J("() => { const f=AI.moveAsync; AI.moveAsync=(...a) => { let off=null; const t=setTimeout(() => { off=f(...a); },6000); return () => { clearTimeout(t); off&&off(); }; }; }"); d.game(n=2, x=32, bots="{B:1}", gid='rest5'); d.ready()
     for _ in range(4):
@@ -85,6 +91,9 @@ with sync_playwright() as p:
     r = d.rest(); d.J("() => { __DS.act('b0'); }"); d.wait(400); z = d.rate(700); check('simple view, from rest: a move wakes the birds and is finished', r['cards'] == 0 and z['cards'] > 15 and d.ready(), (r, z))
     if REAL: d.p.mouse.move(150, 300); d.wait(75000); r = d.rate(4000); check('simple view, really left alone: at rest', r['cards'] == r['raf'] == 0, r)
     d.c.close()
+    # a slow device: it is still found out, and draws less (70 and 30 thousandths of a second for every picture)
+    for ms in (70, 30):
+        d = Dev(slow=ms); q = [(d.wait(2500), d.J('WORLD._t.q'))[1] for _ in range(8)]; d.game(gid='rest8'); check(f'a device that needs {ms} ms for a picture gets the lowest quality', q[-1] == 0 == d.J('WORLD._t.q'), q); print('     quality every 2.5 s:', *q, flush=True); d.c.close()
     # two devices: the one at rest shows what the other one does
     A, B = Dev(), Dev(True); A.p.fill('#myname', 'Ann'); A.p.locator('[data-act=via][data-v=internet]').click(); A.p.locator('[data-act=n][data-n="2"]').click(); A.p.locator('[data-act=start]').first.click(); A.wait(500); A.p.locator('#lsheet .x').click(); B.p.fill('#myname', 'Bo'); B.p.fill('#jcode', A.J('__DS.G.gid')); B.p.locator('[data-act=joingo]').click(); B.wait(2500)
     KEEP = "() => { const L=__DS.legal(); __DS.act(L.find(c => c[0]==='k'&&c!=='k000')||L[0]); }"

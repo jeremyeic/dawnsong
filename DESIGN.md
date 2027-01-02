@@ -152,7 +152,8 @@ The valley, on `#world`, a full-screen canvas behind the page. It is the board: 
 - **It rests (since 2027-01-01, to spare the battery).** Full speed only while something happens: a finger, a journey of the view, an fx, building. With only wind, water and the
   birds' small movements it is 30 pictures a second, 15 after 20 seconds without a touch or a move, and none after a minute. Behind a page (`init`'s `behind()` says so) 10, and none after ten
   seconds. In the last 2.5 seconds the breeze drops and the birds hold still (`lull`). Ambient movement runs on `time` and `air`, which pass only while pictures are drawn, never on the real
-  clock, or it would jump after a rest. **Whatever sets `dirty` must also call `wake(ms)`**, or a picture at rest never shows it. Only full-speed pictures judge how quick the device is.
+  clock, or it would jump after a rest. **Whatever sets `dirty` must also call `wake(ms)`**, or a picture at rest never shows it. Only full-speed pictures judge how quick the device is;
+  after building it stays at full speed until the first round of judging is done (`trial`), or a slow device would never be found out.
 ### BIRDS (`src/birds.js`, main session): the painted birds, alive
 The paintings are made ahead (see "Painted ahead"); here they breathe, turn their heads, blink, peck, sing, hop and fly. Real 3D models were tried on 2026-12-24 and dropped: they looked like toys beside the paintings.
 - `BIRDS.make(id) -> bird`, at once; `bird.ready` when its picture is there. `BIRDS.make(null)`: a dark shape of no known kind. `bird.obj` is a THREE.Group, feet at 0,0,0, about 1 tall for a songbird (0.84 to 1.7). `obj.rotation.y` says where it is heading (+x at 0).
